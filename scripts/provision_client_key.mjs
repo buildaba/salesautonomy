@@ -15,6 +15,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { curlRequest } from '../pipelines/lib/http_client.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const envPath = path.resolve(__dirname, '../storefront/.env.local');
@@ -85,20 +86,59 @@ async function main() {
     Prefer: 'return=representation',
   };
 
-  // 1. Create or reuse customer record
-  const existingRes = await fetch(
+  // 1. Create or reuse customer record (creating Supabase auth.users record first so customers_id_fkey succeeds)
+  const existingRes = await curlRequest(
     `${supabaseUrl}/rest/v1/customers?email=eq.${encodeURIComponent(args.email)}&select=id,company_name`,
-    { headers },
+    { method: 'GET', headers },
   );
-  const existing = await existingRes.json();
+  const existing = existingRes.ok ? JSON.parse(existingRes.text || '[]') : [];
   let customerId = Array.isArray(existing) && existing[0]?.id ? existing[0].id : null;
 
   if (!customerId) {
-    const custRes = await fetch(`${supabaseUrl}/rest/v1/customers`, {
+    // Ensure a matching Supabase auth user exists for customers.id -> auth.users(id)
+    let authUserId = null;
+    const authCreateRes = await curlRequest(`${supabaseUrl}/auth/v1/admin/users`, {
       method: 'POST',
       headers,
+      body: JSON.stringify({
+        email: args.email,
+        email_confirm: true,
+        user_metadata: {
+          full_name: args.name || args.company,
+          company_name: args.company,
+        },
+      }),
+    });
+    const authCreateData = JSON.parse(authCreateRes.text || '{}');
+    if (authCreateRes.ok && authCreateData?.id) {
+      authUserId = authCreateData.id;
+    } else {
+      // Look up existing auth user by email if already registered
+      const listRes = await curlRequest(`${supabaseUrl}/auth/v1/admin/users?page=1&per_page=200`, {
+        method: 'GET',
+        headers,
+      });
+      const listData = listRes.ok ? JSON.parse(listRes.text || '{}') : {};
+      const match = (listData.users || []).find(
+        (u) => String(u.email || '').toLowerCase() === String(args.email).toLowerCase(),
+      );
+      authUserId = match?.id || null;
+    }
+
+    if (!authUserId) {
+      console.error('Failed to provision Supabase auth user:', authCreateData);
+      process.exit(1);
+    }
+
+    const custRes = await curlRequest(`${supabaseUrl}/rest/v1/customers?on_conflict=id`, {
+      method: 'POST',
+      headers: {
+        ...headers,
+        Prefer: 'resolution=merge-duplicates,return=representation',
+      },
       body: JSON.stringify([
         {
+          id: authUserId,
           full_name: args.name || args.company,
           company_name: args.company,
           email: args.email,
@@ -110,7 +150,7 @@ async function main() {
         },
       ]),
     });
-    const custData = await custRes.json();
+    const custData = JSON.parse(custRes.text || '{}');
     if (!custRes.ok || !custData[0]?.id) {
       console.error('Failed to create customer:', custData);
       process.exit(1);
@@ -119,7 +159,7 @@ async function main() {
   }
 
   // 2. Insert hashed scoped API key into `api_keys`
-  const keyRes = await fetch(`${supabaseUrl}/rest/v1/api_keys`, {
+  const keyRes = await curlRequest(`${supabaseUrl}/rest/v1/api_keys`, {
     method: 'POST',
     headers,
     body: JSON.stringify([
@@ -150,7 +190,7 @@ async function main() {
     ]),
   });
 
-  const keyData = await keyRes.json();
+  const keyData = JSON.parse(keyRes.text || '{}');
   if (!keyRes.ok) {
     console.error('Failed to create API key:', keyData);
     process.exit(1);

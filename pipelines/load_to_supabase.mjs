@@ -16,6 +16,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { curlRequest } from './lib/http_client.mjs';
 
 function parseArgs(argv) {
   const args = {};
@@ -72,8 +73,9 @@ function chunk(arr, size) {
 }
 
 async function supabasePost(baseUrl, serviceKey, endpoint, payload, prefer) {
-  const res = await fetch(`${baseUrl}/rest/v1/${endpoint}`, {
+  const res = await curlRequest(`${baseUrl}/rest/v1/${endpoint}`, {
     method: 'POST',
+    timeoutSec: 25,
     headers: {
       apikey: serviceKey,
       Authorization: `Bearer ${serviceKey}`,
@@ -84,10 +86,10 @@ async function supabasePost(baseUrl, serviceKey, endpoint, payload, prefer) {
   });
 
   if (!res.ok) {
-    const text = await res.text();
-    if (text.includes('client_accounts') && text.includes('does not exist')) {
+    const text = res.text || '';
+    if (text.includes('client_accounts') && (text.includes('does not exist') || text.includes('PGRST205'))) {
       throw new Error(
-        'Table public.client_accounts not found yet. Run supabase/migrations/20261203000000_client_vertical_accounts.sql in Supabase SQL Editor first.',
+        'Table public.client_accounts not found yet. Run supabase/migrations/20261203000000_client_vertical_accounts.sql once in the Supabase SQL Editor first.',
       );
     }
     throw new Error(`Supabase REST error (${res.status}): ${text}`);

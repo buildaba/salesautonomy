@@ -13,22 +13,22 @@ import {
 
 const PROJECT_OPTIONS = [
   {
-    id: "live-sync",
-    label: "Custom Database + Weekly Sync",
-    priceHint: "$4,500 build + $1,500/mo · Most Popular",
-    desc: "Full vertical account database plus automated Monday updates for new locations, metro permits, tech shifts, and ownership changes.",
+    id: "proven-vertical",
+    label: "Proven Vertical Build",
+    priceHint: "$3,500 one-time · 5–7 days",
+    desc: "Start from one of our 8 ready verticals, built fresh for your exact states, buyer criteria, and up to 5 custom columns.",
   },
   {
-    id: "one-time",
-    label: "One-Time Custom Vertical Database",
-    priceHint: "$4,500 one-time build",
-    desc: "Complete, parent-matched account database built strictly around your buyer rules in 14 days.",
+    id: "custom-build",
+    label: "Custom Build From Scratch",
+    priceHint: "$4,500 one-time · 14 days",
+    desc: "Brand-new public sources and custom website verification checks built around your exact buyer criteria.",
   },
   {
     id: "sample-only",
     label: "Just show me 50 free sample accounts first",
     priceHint: "$0 · Delivered in 48 hours",
-    desc: "Test our accuracy, live source links, and custom fit columns before deciding on a full build.",
+    desc: "Test our accuracy, live proof links, and custom fit columns before deciding on a full build.",
   },
 ];
 
@@ -51,16 +51,35 @@ function FreeSampleFormInner() {
   const [contactEmail, setContactEmail] = useState("");
   const [companyWebsite, setCompanyWebsite] = useState("");
   const [isAgency, setIsAgency] = useState(false);
-  const [projectId, setProjectId] = useState("live-sync");
+  const [projectId, setProjectId] = useState("proven-vertical");
+  const [wantWeeklySync, setWantWeeklySync] = useState(true);
   const [targetBuyers, setTargetBuyers] = useState("");
   const [deliveryMethod, setDeliveryMethod] = useState("Clay");
   const [selectedVerticalName, setSelectedVerticalName] = useState<string | null>(null);
   const [selectedColLabels, setSelectedColLabels] = useState<string[]>([]);
 
   useEffect(() => {
+    const emailParam = searchParams.get("email");
+    if (emailParam && emailParam.includes("@")) {
+      setContactEmail((prev) => (prev.trim() ? prev : emailParam.trim()));
+    }
+
     const planParam = searchParams.get("plan");
-    if (planParam && PROJECT_OPTIONS.some((p) => p.id === planParam)) {
+    if (planParam === "one-time") {
+      setProjectId("custom-build");
+      setWantWeeklySync(false);
+    } else if (planParam === "live-sync") {
+      setProjectId("custom-build");
+      setWantWeeklySync(true);
+    } else if (planParam && PROJECT_OPTIONS.some((p) => p.id === planParam)) {
       setProjectId(planParam);
+    }
+
+    const syncParam = searchParams.get("sync");
+    if (syncParam === "weekly") {
+      setWantWeeklySync(true);
+    } else if (planParam === "proven-vertical" || planParam === "custom-build") {
+      setWantWeeklySync(false);
     }
 
     const nicheParam = searchParams.get("niche");
@@ -109,7 +128,10 @@ function FreeSampleFormInner() {
           contactEmail,
           companyWebsite,
           isAgency,
-          projectOption: activeProject.label,
+          projectOption:
+            projectId !== "sample-only" && wantWeeklySync
+              ? `${activeProject.label} + Weekly Monday Sync ($1,500/mo)`
+              : activeProject.label,
           targetBuyers,
           deliveryMethod,
         }),
@@ -358,6 +380,22 @@ function FreeSampleFormInner() {
                     );
                   })}
                 </div>
+
+                {projectId !== "sample-only" && (
+                  <label className="flex items-start gap-3 p-4 rounded-xl bg-[#f0eee6]/75 border border-black/[0.09] cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={wantWeeklySync}
+                      onChange={(e) => setWantWeeklySync(e.target.checked)}
+                      className="mt-0.5 rounded border-black/25 text-[#2e6f40] focus:ring-[#2e6f40]"
+                    />
+                    <span className="text-xs text-[#141413] leading-relaxed">
+                      <strong>Add optional Weekly Monday Sync (+$1,500/mo):</strong> Automatically
+                      add new companies, flag closures, and sync fresh changes every Monday. Cancel
+                      anytime and keep 100% of delivered data.
+                    </span>
+                  </label>
+                )}
               </div>
 
               {/* Step 3: Target Market & Delivery */}
@@ -478,7 +516,7 @@ function FreeSampleFormInner() {
 
                 <ul className="space-y-3 text-sm text-[#141413]">
                   {[
-                    "50 real target companies matched strictly to your fit rules",
+                    "50 real target companies matched to your exact buyer criteria",
                     "Parent-company rollups, exact location counts, and duplicates cleaned",
                     "Up to 5 custom fit columns, live source URLs, and checked dates",
                     "Verified domains and target buyer titles ready for your CRM, Clay, or API",
@@ -494,6 +532,7 @@ function FreeSampleFormInner() {
                   <div>
                     <strong className="text-[#141413]">Selected Option:</strong>{" "}
                     {activeProject.label}
+                    {projectId !== "sample-only" && wantWeeklySync ? " + Weekly Sync" : ""}
                   </div>
                   <div>
                     <strong className="text-[#141413]">Preferred Delivery:</strong>{" "}

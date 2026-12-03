@@ -19,6 +19,7 @@ import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { TiltSurface } from '@/components/ui/TiltSurface';
 import { DataPathComparison } from '@/components/DataPathComparison';
 import { InteractiveDatabaseShowcase } from '@/components/InteractiveDatabaseShowcase';
+import { PricingTierCards } from '@/components/PricingTierCards';
 import { FAQAccordion, type FAQItem } from '@/components/FAQAccordion';
 
 const USE_CASES = [
@@ -110,7 +111,7 @@ const STEPS = [
     title: 'Approve 50 accounts first',
     body: 'Tell us what makes a company a great fit. We send 50 verified sample accounts with source links so you check the quality before paying a dollar.',
     outcomes: [
-      '50 real accounts matched to your exact rules',
+      '50 real companies matched to your exact buyer criteria',
       'Grouped cleanly by parent company with source links',
       'Zero obligation until you approve the sample',
     ],
@@ -150,7 +151,7 @@ const FAQS: FAQItem[] = [
   },
   {
     q: 'Can we inspect real accounts before paying anything?',
-    a: 'Yes. Send your target market rules and we will deliver 50 real, verified sample accounts within 48 hours for free. You approve the exact format and accuracy before we build the full database.',
+    a: 'Yes. Tell us which companies you sell to and we will deliver 50 real, verified sample accounts within 48 hours for free. You approve the exact format and accuracy before we build the full database.',
   },
   {
     q: 'Do you run cold email campaigns or compete with outbound agencies?',
@@ -265,9 +266,10 @@ export default function HomePage() {
                 Stop digging through messy CRM data. Let us run the pipeline.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Think of us like a dedicated data engineering team behind your CRM. We pull
-                scattered public sources, clean and verify every account against your rules, and
-                keep your source of truth updated automatically every week.
+                Think of us as a dedicated data engineering team behind your CRM. We build a custom
+                account database from public records and live websites. We merge duplicates, verify
+                the exact facts that qualify each company, and sync weekly updates straight into
+                your tools.
               </p>
             </div>
           </ScrollReveal>
@@ -691,10 +693,10 @@ export default function HomePage() {
       >
         <div className="max-w-5xl mx-auto px-6">
           <ScrollReveal>
-            <div className="max-w-2xl mb-12">
+            <div className="max-w-2xl mb-10">
               <p className="text-xs font-medium text-[#5c5852] mb-2">Pricing</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                One clear build price. Optional weekly updates.
+                Pick a ready vertical or build from scratch.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
                 Every project starts with 50 free verified sample accounts so you approve our exact
@@ -703,118 +705,8 @@ export default function HomePage() {
             </div>
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-9 items-stretch">
-            <ScrollReveal delay={0.05} className="h-full">
-              <TiltSurface className="rounded-3xl">
-                <div className="h-full bg-white border border-black/[0.11] rounded-3xl p-8 flex flex-col justify-between shadow-[0_8px_28px_rgba(20,20,19,0.04)]">
-                  <div>
-                    <div className="text-xs font-medium text-[#6b665e] mb-2">Core Build</div>
-                    <h3 className="text-2xl font-serif font-medium text-[#141413] mb-2">
-                      Custom Vertical Database
-                    </h3>
-                    <p className="text-sm text-[#5c5852] leading-relaxed mb-6">
-                      Complete custom account database built strictly to your fit rules and
-                      delivered in 14 days.
-                    </p>
-
-                    <div className="pb-6 mb-6 border-b border-black/[0.08]">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-4xl font-serif font-medium text-[#141413]">
-                          $4,500
-                        </span>
-                        <span className="text-xs text-[#6b665e]">one-time build</span>
-                      </div>
-                      <div className="text-xs text-[#5c5852] mt-1">
-                        Half upfront after sample approval &middot; Half on Day 14 delivery
-                      </div>
-                    </div>
-
-                    <ul className="space-y-3 mb-8 text-sm text-[#141413]">
-                      {[
-                        'Clean account database researched strictly for your exact niche',
-                        'Local branches rolled up cleanly under true parent companies',
-                        'Up to 5 custom-researched fit columns with plain-English notes and proof links',
-                        'Verified domains, leadership pages, and target buyer titles ready for your email tool',
-                        'HubSpot, Salesforce, Clay, CSV, plus private REST API & MCP key included',
-                      ].map((item) => (
-                        <li key={item} className="flex items-start gap-2.5">
-                          <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <Link
-                    href="/pilot?plan=one-time"
-                    className="w-full py-3.5 px-5 rounded-xl bg-[#faf9f5] border border-black/15 hover:bg-[#f0eee6] text-[#141413] text-sm font-medium text-center transition-colors inline-flex items-center justify-center gap-2"
-                  >
-                    <span>Get 50 Free Sample Accounts</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              </TiltSurface>
-            </ScrollReveal>
-
-            <ScrollReveal delay={0.12} className="h-full">
-              <TiltSurface className="rounded-3xl">
-                <div className="h-full bg-[#141413] text-[#faf9f5] rounded-3xl p-8 flex flex-col justify-between shadow-[0_20px_48px_rgba(20,20,19,0.16)] border border-black">
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs font-medium text-[#86efac]">
-                        Live Market Monitoring
-                      </span>
-                      <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/12 text-white">
-                        Most Popular
-                      </span>
-                    </div>
-                    <h3 className="text-2xl font-serif font-medium text-white mb-2">
-                      Custom Database + Weekly Sync
-                    </h3>
-                    <p className="text-sm text-white/75 leading-relaxed mb-6">
-                      Keep your database alive every Monday with new companies, expansions, permits,
-                      tech changes, and automatic CRM cleanup.
-                    </p>
-
-                    <div className="pb-6 mb-6 border-b border-white/12">
-                      <div className="flex items-baseline gap-2 flex-wrap">
-                        <span className="text-4xl font-serif font-medium text-white">$4,500</span>
-                        <span className="text-xs text-white/65">build +</span>
-                        <span className="text-2xl font-serif font-medium text-[#86efac]">
-                          $1,500/mo
-                        </span>
-                      </div>
-                      <div className="text-xs text-white/70 mt-1">
-                        Cancel monthly sync anytime &middot; Keep 100% of every delivered record
-                      </div>
-                    </div>
-
-                    <ul className="space-y-3 mb-8 text-sm text-white/90">
-                      {[
-                        'Everything in the Custom Vertical Database build included',
-                        'Every Monday: new companies, new locations, metro permits, and tech shifts added',
-                        'Acquisitions, closures, and out-of-fit accounts flagged automatically',
-                        'Only new and changed accounts synced straight to HubSpot, Salesforce, Clay, or API',
-                        'Plain-English weekly change log showing exactly what moved in your market',
-                      ].map((item) => (
-                        <li key={item} className="flex items-start gap-2.5">
-                          <Check className="w-4 h-4 text-[#86efac] shrink-0 mt-0.5" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <Link
-                    href="/pilot?plan=live-sync"
-                    className="w-full py-3.5 px-5 rounded-xl bg-[#faf9f5] hover:bg-white text-[#141413] text-sm font-medium text-center transition-colors inline-flex items-center justify-center gap-2"
-                  >
-                    <span>Get 50 Free Sample Accounts</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              </TiltSurface>
-            </ScrollReveal>
+          <div className="mb-9">
+            <PricingTierCards />
           </div>
 
           <ScrollReveal delay={0.16}>
@@ -825,13 +717,13 @@ export default function HomePage() {
                 </div>
                 <div>
                   <div className="text-sm font-semibold text-[#141413] mb-1">
-                    Approve 50 Accounts First + 14-Day Live Guarantee
+                    Approve 50 Accounts First + On-Time Live Guarantee
                   </div>
                   <p className="text-xs sm:text-sm text-[#3d3a34] leading-relaxed">
                     You inspect 50 real accounts before paying a dollar. Once you approve the build,
-                    pay half upfront and half on Day 14&mdash;if we miss Day 14, we waive the second
-                    half and finish free. Any account that breaks your fit rules gets replaced free
-                    for 30 days.
+                    pay half upfront and half on delivery (Day 7 for proven verticals, Day 14 for
+                    custom builds)&mdash;if we miss the deadline, we waive the second half and
+                    finish free.
                   </p>
                 </div>
               </div>

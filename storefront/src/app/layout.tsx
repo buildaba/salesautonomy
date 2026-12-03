@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NavWrapper } from "@/components/NavWrapper";
 import { Header } from "@/components/Header";
+import { ExitIntentModal } from "@/components/ExitIntentModal";
 import { SalesAutonomyWordmark } from "@/components/AutonomyWingLogo";
 import "./globals.css";
 
@@ -40,6 +41,7 @@ export default function RootLayout({
       <body className="font-sans bg-[#faf9f5] text-[#141413] antialiased min-h-screen flex flex-col tracking-[-0.012em] selection:bg-[#e5e2d9] selection:text-[#141413]">
         <NavWrapper>
           <Header />
+          <ExitIntentModal />
         </NavWrapper>
 
         <main className="flex-grow">{children}</main>
