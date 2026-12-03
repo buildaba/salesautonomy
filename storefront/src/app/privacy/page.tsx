@@ -103,9 +103,11 @@ export default function PrivacyPage() {
           </h2>
           <p className="text-sm text-[#5c5852] leading-relaxed mb-5">
             Sales Autonomy indexes public corporate entities—never personal emails, mobile numbers,
-            or consumer profiles. Suppression requests write straight to our{" "}
-            <code className="font-mono text-xs text-[#141413]">domain_suppressions</code> registry
-            and block that domain from future builds. You can also email{" "}
+            or consumer profiles. Every request is logged in{" "}
+            <code className="font-mono text-xs text-[#141413]">privacy_requests</code>, verified for
+            domain ownership to prevent third-party abuse, and added to{" "}
+            <code className="font-mono text-xs text-[#141413]">domain_suppressions</code> within 2
+            business days. You can also email{" "}
             <a
               href="mailto:privacy@salesautonomy.com"
               className="text-[#2e6f40] font-medium underline underline-offset-4"

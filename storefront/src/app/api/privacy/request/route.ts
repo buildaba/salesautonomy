@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { normalizeRootDomain } from '@/lib/crypto-vault';
 import { getSupabaseAdmin } from '@/lib/tenant-auth';
+import { enforcePublicRateLimit } from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -110,6 +111,9 @@ async function sendPrivacyAlertEmail(payload: {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = enforcePublicRateLimit(req, 'privacy_request', 5, 15 * 60_000);
+  if (!rl.ok) return rl.response;
+
   let rawBody: unknown;
   try {
     rawBody = await req.json();
@@ -145,17 +149,22 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  if (rootDomain) {
+    const domRl = enforcePublicRateLimit(req, 'privacy_domain', 2, 60 * 60_000, rootDomain);
+    if (!domRl.ok) return domRl.response;
+  }
+
   const emailSha256 = hashEmailSha256(data.contactEmail);
   const receivedAt = new Date().toISOString();
   let requestId: string | null = null;
   let savedToDb = false;
-  let autoSuppressed = false;
+  // Security guardrail: never auto-promote unverified anonymous POST requests directly
+  // into active `domain_suppressions` (prevents competitor/third-party suppression poisoning).
+  // Every request is durably queued in `privacy_requests` for domain verification within 2 business days.
+  const autoSuppressed = false;
 
   const admin = getSupabaseAdmin();
   if (admin) {
-    const initialStatus =
-      canonicalType === 'domain_suppression' && rootDomain ? 'auto_suppressed' : 'received';
-
     const { data: inserted, error: insertErr } = await admin
       .from('privacy_requests')
       .insert([
@@ -164,7 +173,7 @@ export async function POST(req: NextRequest) {
           root_domain: rootDomain,
           requester_email_sha256: emailSha256,
           details: data.details || null,
-          status: initialStatus,
+          status: 'received',
           received_at: receivedAt,
         },
       ])
@@ -174,27 +183,6 @@ export async function POST(req: NextRequest) {
     if (!insertErr && inserted?.id) {
       requestId = String(inserted.id);
       savedToDb = true;
-
-      if (canonicalType === 'domain_suppression' && rootDomain) {
-        const { error: suppressErr } = await admin.from('domain_suppressions').upsert(
-          [
-            {
-              root_domain: rootDomain,
-              reason: 'opt_out_request',
-              source: 'opt_out_portal',
-              request_id: requestId,
-              notes: data.details ? data.details.slice(0, 500) : null,
-            },
-          ],
-          { onConflict: 'root_domain' },
-        );
-
-        if (!suppressErr) {
-          autoSuppressed = true;
-        } else {
-          console.error('[privacy-request] Suppression upsert failed:', suppressErr.message);
-        }
-      }
     } else if (insertErr) {
       console.error('[privacy-request] Supabase insert failed:', insertErr.message);
     }

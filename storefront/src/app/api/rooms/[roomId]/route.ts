@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
+import { enforcePublicRateLimit } from '@/lib/security-guard';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -45,6 +46,9 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ roomId: string }> },
 ) {
+  const rl = enforcePublicRateLimit(req, 'admin_rooms', 10, 15 * 60_000);
+  if (!rl.ok) return rl.response;
+
   if (!isAuthorizedAdmin(req)) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized. Valid admin token required.' },
@@ -79,6 +83,9 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ roomId: string }> },
 ) {
+  const rl = enforcePublicRateLimit(req, 'admin_rooms', 10, 15 * 60_000);
+  if (!rl.ok) return rl.response;
+
   if (!isAuthorizedAdmin(req)) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized. Valid admin token required.' },

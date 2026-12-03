@@ -50,7 +50,8 @@ function downloadSampleCsv() {
     "source_url",
   ];
   const esc = (v: unknown) => {
-    const s = v === null || v === undefined ? "" : String(v);
+    const raw = v === null || v === undefined ? "" : String(v);
+    const s = /^[\s\t\r]*[=+\-@]|^[\t\r]/.test(raw) ? `'${raw}` : raw;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const rows = LIVE_HEALTHCARE_SAMPLE.map((a) =>

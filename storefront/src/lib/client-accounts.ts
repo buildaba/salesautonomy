@@ -202,15 +202,108 @@ const BASE_ACCOUNT_SELECT =
 
 const FULL_ACCOUNT_SELECT = `${BASE_ACCOUNT_SELECT}, identifiers`;
 
+const SANDBOX_PREVIEW_MAX_RECORDS = 10;
+const MAX_LIVE_OFFSET = 5000;
+const US_STATE_RE = /^[A-Z]{2}$/;
+const REGISTRY_PATTERNS = {
+  npi: /^\d{10}$/,
+  usdot: /^\d{4,10}$/,
+  ein: /^\d{2}-?\d{7}$/,
+} as const;
+
 /**
  * Strips PostgREST filter syntax delimiters so user search input never breaks `.or()`.
  */
 export function sanitizePostgrestToken(input: string): string {
   return input
-    .replace(/[%*,()"'\\]/g, ' ')
+    .replace(/[%*,()"'\\;{}]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 160);
+    .slice(0, 120);
+}
+
+/**
+ * Escapes single-character Postgres ILIKE wildcards (`_`) after PostgREST sanitization.
+ */
+function escapeIlikeToken(token: string): string {
+  return token.replace(/_/g, '\\_');
+}
+
+/**
+ * Validates that a tenant-scoped sync event payload stays within the key's state & vertical scopes.
+ */
+export function isSyncEventWithinTenantScope(
+  tenant: TenantContext,
+  payload: Record<string, unknown> | null | undefined,
+): boolean {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const nestedAccount =
+    p.account && typeof p.account === 'object' ? (p.account as Record<string, unknown>) : {};
+
+  const stateRaw =
+    typeof p.hq_state === 'string'
+      ? p.hq_state
+      : typeof nestedAccount.hq_state === 'string'
+        ? nestedAccount.hq_state
+        : null;
+  const verticalRaw =
+    typeof p.vertical === 'string'
+      ? p.vertical
+      : typeof nestedAccount.vertical === 'string'
+        ? nestedAccount.vertical
+        : null;
+
+  if (!tenant.allowedStates.includes('ALL') && tenant.allowedStates.length > 0) {
+    if (!stateRaw || !isStateAllowed(tenant, stateRaw)) return false;
+  }
+  if (!tenant.allowedVerticals.includes('ALL') && tenant.allowedVerticals.length > 0) {
+    if (!verticalRaw || !isVerticalAllowed(tenant, verticalRaw)) return false;
+  }
+  return true;
+}
+
+/**
+ * Returns a fixed, deterministic preview slice (at most 10 records total across the entire API)
+ * BEFORE any caller filter, lookup, or pagination runs. Prevents scraping the underlying seed catalog.
+ */
+function getSandboxPreviewSignals(tenant: TenantContext): CanonicalSignalDelta[] {
+  const scoped = getAllCanonicalVaultSignals()
+    .filter(
+      (s) =>
+        isVerticalAllowed(tenant, s.vertical_engine) &&
+        (isStateAllowed(tenant, s.facility.state) || isStateAllowed(tenant, s.entity.hq_state)),
+    )
+    .sort((a, b) => {
+      if (b.urgency.urgency_score !== a.urgency.urgency_score) {
+        return b.urgency.urgency_score - a.urgency.urgency_score;
+      }
+      return a.id.localeCompare(b.id);
+    });
+
+  if (scoped.length <= SANDBOX_PREVIEW_MAX_RECORDS) {
+    return scoped;
+  }
+
+  // Round-robin pick across verticals so preview callers see diverse samples while strictly capped at 10 total.
+  const buckets = new Map<string, CanonicalSignalDelta[]>();
+  for (const sig of scoped) {
+    const list = buckets.get(sig.vertical_engine) || [];
+    list.push(sig);
+    buckets.set(sig.vertical_engine, list);
+  }
+
+  const selected: CanonicalSignalDelta[] = [];
+  const queues = Array.from(buckets.values());
+  let idx = 0;
+  while (selected.length < SANDBOX_PREVIEW_MAX_RECORDS && queues.some((q) => idx < q.length)) {
+    for (const q of queues) {
+      if (selected.length >= SANDBOX_PREVIEW_MAX_RECORDS) break;
+      if (idx < q.length) selected.push(q[idx]);
+    }
+    idx += 1;
+  }
+
+  return selected;
 }
 
 function quotePostgrestValue(value: string): string {
@@ -407,10 +500,13 @@ function applyAccountSqlFilters(dbQuery: any, tenant: TenantContext, filters: Ac
   }
 
   if (filters.state && filters.state !== 'ALL') {
-    q = q.eq('hq_state', filters.state.trim().toUpperCase());
+    const upperState = filters.state.trim().toUpperCase();
+    if (US_STATE_RE.test(upperState)) {
+      q = q.eq('hq_state', upperState);
+    }
   }
   if (filters.vertical && filters.vertical !== 'ALL') {
-    const safeVertical = sanitizePostgrestToken(filters.vertical);
+    const safeVertical = escapeIlikeToken(sanitizePostgrestToken(filters.vertical));
     if (safeVertical) {
       q = q.ilike('vertical', `%${safeVertical}%`);
     }
@@ -418,7 +514,7 @@ function applyAccountSqlFilters(dbQuery: any, tenant: TenantContext, filters: Ac
   if (filters.domain) {
     const normalized = normalizeRootDomain(filters.domain) || sanitizePostgrestToken(filters.domain);
     if (normalized) {
-      q = q.ilike('domain', normalized);
+      q = q.ilike('domain', escapeIlikeToken(normalized));
     }
   }
   if (filters.recordStatus && filters.recordStatus !== 'ALL') {
@@ -437,7 +533,7 @@ function applyAccountSqlFilters(dbQuery: any, tenant: TenantContext, filters: Ac
     q = q.gte('updated_at', filters.updatedSince);
   }
   if (filters.query) {
-    const safeQ = sanitizePostgrestToken(filters.query);
+    const safeQ = escapeIlikeToken(sanitizePostgrestToken(filters.query));
     if (safeQ) {
       q = q.or(
         `parent_company.ilike.%${safeQ}%,domain.ilike.%${safeQ}%,hq_city.ilike.%${safeQ}%,hq_state.ilike.%${safeQ}%,raw_fact.ilike.%${safeQ}%,fit_rule_passed.ilike.%${safeQ}%`,
@@ -461,14 +557,8 @@ function getFilteredSandboxAccounts(
   filters: AccountQueryFilters,
 ): EntityAccountRecord[] {
   const normalizedDomain = filters.domain ? normalizeRootDomain(filters.domain) : null;
-  const decodedCursor = decodeAccountCursor(filters.cursor);
 
-  const records = getAllCanonicalVaultSignals()
-    .filter(
-      (s) =>
-        isVerticalAllowed(tenant, s.vertical_engine) &&
-        (isStateAllowed(tenant, s.facility.state) || isStateAllowed(tenant, s.entity.hq_state)),
-    )
+  const records = getSandboxPreviewSignals(tenant)
     .map(canonicalToEntityRecord)
     .filter(
       (r) =>
@@ -516,13 +606,7 @@ function getFilteredSandboxAccounts(
     return a.account_id.localeCompare(b.account_id);
   });
 
-  if (!decodedCursor) return records;
-
-  return records.filter(
-    (r) =>
-      r.priority_score < decodedCursor.s ||
-      (r.priority_score === decodedCursor.s && r.account_id > decodedCursor.id),
-  );
+  return records.slice(0, SANDBOX_PREVIEW_MAX_RECORDS);
 }
 
 /**
@@ -534,15 +618,22 @@ export async function fetchTenantAccounts(
   tenant: TenantContext,
   filters: AccountQueryFilters = {},
 ): Promise<AccountsPageResult> {
-  const maxAllowed = tenant.isSandbox ? 10 : Math.min(filters.maxLimit ?? 250, 250);
-  const requested = Number.isFinite(filters.limit) ? Number(filters.limit) : tenant.isSandbox ? 10 : 25;
+  const maxAllowed = tenant.isSandbox
+    ? SANDBOX_PREVIEW_MAX_RECORDS
+    : Math.min(filters.maxLimit ?? 250, 250);
+  const requested = Number.isFinite(filters.limit)
+    ? Number(filters.limit)
+    : tenant.isSandbox
+      ? SANDBOX_PREVIEW_MAX_RECORDS
+      : 25;
   const cap = Math.max(1, Math.min(Math.floor(requested), maxAllowed));
   const useOffset =
+    !tenant.isSandbox &&
     !filters.cursor &&
     typeof filters.offset === 'number' &&
     Number.isFinite(filters.offset) &&
     filters.offset >= 0;
-  const offset = useOffset ? Math.floor(filters.offset as number) : 0;
+  const offset = useOffset ? Math.min(MAX_LIVE_OFFSET, Math.floor(filters.offset as number)) : 0;
 
   if (tenant.authenticated && !tenant.isSandbox) {
     const admin = getSupabaseAdmin();
@@ -613,25 +704,23 @@ export async function fetchTenantAccounts(
     };
   }
 
-  // Sandbox preview catalog (only when tenant.isSandbox === true)
-  const sandboxFiltered = getFilteredSandboxAccounts(tenant, filters);
-  const total = sandboxFiltered.length;
-  const sliced = sandboxFiltered.slice(offset, offset + cap);
-  const hasMore = offset + sliced.length < total;
-  const last = sliced[sliced.length - 1];
-  const nextCursor =
-    hasMore && last ? encodeAccountCursor(last.priority_score, last.account_id) : null;
-  const nextOffset = hasMore ? offset + sliced.length : null;
+  // Sandbox preview catalog (strictly capped at 10 fixed preview accounts, non-paginatable)
+  const sandboxFiltered = getFilteredSandboxAccounts(tenant, {
+    ...filters,
+    cursor: null,
+    offset: 0,
+  });
+  const sliced = sandboxFiltered.slice(0, cap);
 
   return {
     source: 'sandbox_catalog',
     accounts: sliced,
-    total,
-    offset,
+    total: sandboxFiltered.length,
+    offset: 0,
     limit: cap,
-    next_offset: nextOffset,
-    next_cursor: nextCursor,
-    has_more: hasMore,
+    next_offset: null,
+    next_cursor: null,
+    has_more: false,
   };
 }
 
@@ -789,12 +878,8 @@ export async function lookupTenantAccount(
     return { source: 'supabase_live', found: Boolean(matched), account: matched };
   }
 
-  // Sandbox lookup
-  const signals = getAllCanonicalVaultSignals().filter(
-    (s) =>
-      isVerticalAllowed(tenant, s.vertical_engine) &&
-      (isStateAllowed(tenant, s.facility.state) || isStateAllowed(tenant, s.entity.hq_state)),
-  );
+  // Sandbox lookup (strictly bounded to the 10-record preview slice)
+  const signals = getSandboxPreviewSignals(tenant);
 
   const matchSignal = signals.find((s) => {
     if (externalId && s.id.toLowerCase() === externalId.toLowerCase()) return true;
@@ -914,14 +999,8 @@ export async function batchLookupTenantAccounts(
     };
   }
 
-  // Sandbox catalog batch lookup
-  const catalog = getAllCanonicalVaultSignals()
-    .filter(
-      (s) =>
-        isVerticalAllowed(tenant, s.vertical_engine) &&
-        (isStateAllowed(tenant, s.facility.state) || isStateAllowed(tenant, s.entity.hq_state)),
-    )
-    .map(canonicalToEntityRecord);
+  // Sandbox catalog batch lookup (strictly bounded to the 10-record preview slice)
+  const catalog = getSandboxPreviewSignals(tenant).map(canonicalToEntityRecord);
 
   const byDomain = new Map<string, EntityAccountRecord>();
   for (const record of catalog) {
@@ -1150,8 +1229,8 @@ export async function fetchTenantSyncChanges(
       q = q.eq('run_id', filters.runId.trim());
     }
     if (filters.state && filters.state !== 'ALL') {
-      const st = sanitizePostgrestToken(filters.state.toUpperCase());
-      if (st) {
+      const st = filters.state.trim().toUpperCase();
+      if (US_STATE_RE.test(st)) {
         q = q.or(`payload->>hq_state.eq.${st},payload->account->>hq_state.eq.${st}`);
       }
     }
@@ -1160,23 +1239,29 @@ export async function fetchTenantSyncChanges(
 
     if (!error && Array.isArray(data) && data.length > 0) {
       const hasMore = data.length > cap;
-      const events: CanonicalSyncEvent[] = data.slice(0, cap).map((row) => ({
-        cursor_id: Number(row.cursor_id),
-        event_id: String(row.event_id),
-        run_id: row.run_id ? String(row.run_id) : null,
-        external_account_id: row.external_account_id ? String(row.external_account_id) : null,
-        event_type: VALID_EVENT_TYPES.has(String(row.event_type))
-          ? (String(row.event_type) as CanonicalSyncEvent['event_type'])
-          : 'signal.detected',
-        idempotency_key: String(row.idempotency_key),
-        payload: (row.payload as Record<string, unknown>) || {},
-        changed_fields: (row.changed_fields as Record<string, unknown>) || {},
-        created_at: String(row.created_at),
-      }));
+      const events: CanonicalSyncEvent[] = data
+        .slice(0, cap)
+        .filter((row) =>
+          isSyncEventWithinTenantScope(tenant, (row.payload as Record<string, unknown>) || {}),
+        )
+        .map((row) => ({
+          cursor_id: Number(row.cursor_id),
+          event_id: String(row.event_id),
+          run_id: row.run_id ? String(row.run_id) : null,
+          external_account_id: row.external_account_id ? String(row.external_account_id) : null,
+          event_type: VALID_EVENT_TYPES.has(String(row.event_type))
+            ? (String(row.event_type) as CanonicalSyncEvent['event_type'])
+            : 'signal.detected',
+          idempotency_key: String(row.idempotency_key),
+          payload: (row.payload as Record<string, unknown>) || {},
+          changed_fields: (row.changed_fields as Record<string, unknown>) || {},
+          created_at: String(row.created_at),
+        }));
 
+      const lastRow = data.slice(0, cap)[Math.min(data.length, cap) - 1];
       const nextCursor = useIncrementalAsc
-        ? String(events[events.length - 1].cursor_id)
-        : String(events[0].cursor_id);
+        ? String(lastRow.cursor_id)
+        : String(data[0].cursor_id);
 
       return {
         source: 'supabase_live',
@@ -1202,8 +1287,14 @@ export async function fetchTenantSyncChanges(
         .order('detected_on', { ascending: useIncrementalAsc })
         .limit(cap + 1);
 
+      if (!tenant.allowedStates.includes('ALL') && tenant.allowedStates.length > 0) {
+        dq = dq.in('hq_state', tenant.allowedStates);
+      }
       if (filters.state && filters.state !== 'ALL') {
-        dq = dq.eq('hq_state', filters.state.trim().toUpperCase());
+        const st = filters.state.trim().toUpperCase();
+        if (US_STATE_RE.test(st)) {
+          dq = dq.eq('hq_state', st);
+        }
       }
       if (filters.since) {
         dq = dq.gte('detected_on', filters.since.slice(0, 10));
@@ -1322,9 +1413,10 @@ export async function fetchTenantSyncRuns(
   tenant: TenantContext,
   limit = 10,
 ): Promise<{ source: DataSource; runs: SyncRunRecord[] }> {
+  const safeLimit = Number.isFinite(limit) ? Math.floor(limit) : 10;
   const cap = tenant.isSandbox
-    ? Math.max(1, Math.min(Math.floor(limit), 5))
-    : Math.max(1, Math.min(Math.floor(limit), 50));
+    ? Math.max(1, Math.min(safeLimit, 5))
+    : Math.max(1, Math.min(safeLimit, 50));
 
   if (tenant.authenticated && !tenant.isSandbox) {
     const admin = getSupabaseAdmin();
@@ -1332,7 +1424,7 @@ export async function fetchTenantSyncRuns(
       return { source: 'supabase_live', runs: [] };
     }
 
-    const { data, error } = await admin
+    let runQuery = admin
       .from('sync_runs')
       .select(
         'id, tenant_id, vertical, run_mode, status, qa_passed, accounts_total, accounts_created, accounts_updated, accounts_disqualified, signals_detected, artifacts, summary_markdown, started_at, completed_at',
@@ -1341,10 +1433,20 @@ export async function fetchTenantSyncRuns(
       .order('started_at', { ascending: false })
       .limit(cap);
 
+    if (!tenant.allowedVerticals.includes('ALL') && tenant.allowedVerticals.length > 0) {
+      runQuery = runQuery.in('vertical', tenant.allowedVerticals);
+    }
+
+    const { data, error } = await runQuery;
+
     if (error || !Array.isArray(data) || data.length === 0) {
       return { source: 'supabase_live', runs: [] };
     }
 
+    // Withhold full-workspace signed Storage CSVs when the API key is restricted to a state/vertical sub-slice
+    const isFullWorkspaceScope =
+      tenant.allowedStates.includes('ALL') && tenant.allowedVerticals.includes('ALL');
+    const tenantPrefix = `${tenant.tenantId}/`;
     const SIGNED_URL_TTL_SECONDS = 604800; // 7 days
     const runs: SyncRunRecord[] = await Promise.all(
       data.map(async (row) => {
@@ -1354,20 +1456,33 @@ export async function fetchTenantSyncRuns(
             : {};
 
         const signedArtifacts: Record<string, string> = {};
-        const artifactEntries = Object.entries(artifacts);
+        const artifactEntries = isFullWorkspaceScope ? Object.entries(artifacts) : [];
 
         await Promise.all(
           artifactEntries.map(async ([key, value]) => {
             if (typeof value !== 'string' || !value.trim()) return;
             const trimmed = value.trim();
-            if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+            if (trimmed.startsWith('https://')) {
               signedArtifacts[key] = trimmed;
+              return;
+            }
+            if (trimmed.startsWith('http://')) {
+              return;
+            }
+            const normalizedPath = trimmed.replace(/^\/+/, '');
+            // Strictly enforce tenant-scoped Storage path and prevent `..` path traversal
+            if (
+              !normalizedPath.startsWith(tenantPrefix) ||
+              normalizedPath.includes('..') ||
+              normalizedPath.includes('\\') ||
+              /[\x00-\x1f]/.test(normalizedPath)
+            ) {
               return;
             }
             try {
               const { data: signed, error: signErr } = await admin.storage
                 .from('client-deliverables')
-                .createSignedUrl(trimmed.replace(/^\/+/, ''), SIGNED_URL_TTL_SECONDS);
+                .createSignedUrl(normalizedPath, SIGNED_URL_TTL_SECONDS);
               if (!signErr && signed?.signedUrl) {
                 signedArtifacts[key] = signed.signedUrl;
               }
@@ -1457,8 +1572,14 @@ export async function fetchTenantWeeklyDeltas(
       .order('detected_on', { ascending: false })
       .limit(cap);
 
+    if (!tenant.allowedStates.includes('ALL') && tenant.allowedStates.length > 0) {
+      q = q.in('hq_state', tenant.allowedStates);
+    }
     if (filters.state && filters.state !== 'ALL') {
-      q = q.eq('hq_state', filters.state.toUpperCase());
+      const st = filters.state.trim().toUpperCase();
+      if (US_STATE_RE.test(st)) {
+        q = q.eq('hq_state', st);
+      }
     }
     if (filters.since) {
       q = q.gte('detected_on', filters.since);
@@ -1507,12 +1628,16 @@ export async function fetchTenantWeeklyDeltas(
   };
 }
 
+/**
+ * RFC-4180 CSV cell escaping with OWASP spreadsheet formula-injection defense (CWE-1236).
+ */
 export function escapeCsvCell(value: unknown): string {
-  const str = value == null ? '' : String(value);
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
+  const raw = value == null ? '' : String(value);
+  const neutralized = /^[\s\t\r]*[=+\-@]|^[\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\n\r]/.test(neutralized)) {
+    return `"${neutralized.replace(/"/g, '""')}"`;
   }
-  return str;
+  return neutralized;
 }
 
 export function toAccountsCsv(rows: EntityAccountRecord[]): string {
@@ -1611,10 +1736,14 @@ export function toSyncChangesCsv(events: CanonicalSyncEvent[]): string {
 }
 
 
-function normalizeRegistryToken(raw?: string | null): string | null {
+function normalizeRegistryToken(
+  key: keyof typeof REGISTRY_PATTERNS,
+  raw?: string | null,
+): string | null {
   if (!raw || typeof raw !== 'string') return null;
-  const cleaned = raw.trim().replace(/[^a-zA-Z0-9-]/g, '');
-  return cleaned.length >= 4 ? cleaned : null;
+  const cleaned = raw.trim().replace(/[^0-9-]/g, '');
+  if (!REGISTRY_PATTERNS[key].test(cleaned)) return null;
+  return cleaned;
 }
 
 function entityToFlatEnrichResult(
@@ -1688,9 +1817,9 @@ export async function enrichAccountEntity(
   input: EnrichAccountInput,
 ): Promise<FlatEnrichAccountResult> {
   const normDomain = normalizeDomain(input.domain);
-  const cleanNpi = normalizeRegistryToken(input.npi);
-  const cleanUsdot = normalizeRegistryToken(input.usdot);
-  const cleanEin = normalizeRegistryToken(input.ein);
+  const cleanNpi = normalizeRegistryToken('npi', input.npi);
+  const cleanUsdot = normalizeRegistryToken('usdot', input.usdot);
+  const cleanEin = normalizeRegistryToken('ein', input.ein);
   const cleanCompany = input.company_name ? sanitizePostgrestToken(input.company_name) : '';
 
   const registryEntries: Array<{ key: 'npi' | 'usdot' | 'ein'; value: string }> = [];
@@ -1760,11 +1889,11 @@ export async function enrichAccountEntity(
         return entityToFlatEnrichResult(byIdentifiers, 'registry_id', 'supabase_live');
       }
 
-      const byExtOrFact = await queryOne((q) =>
-        q.or(`external_account_id.ilike.%${safeId}%,raw_fact.ilike.%${safeId}%`),
+      const byExtId = await queryOne((q) =>
+        q.ilike('external_account_id', `%${escapeIlikeToken(safeId)}%`),
       );
-      if (byExtOrFact) {
-        return entityToFlatEnrichResult(byExtOrFact, 'registry_id', 'supabase_live');
+      if (byExtId) {
+        return entityToFlatEnrichResult(byExtId, 'registry_id', 'supabase_live');
       }
 
       const fitCandidates: Array<Record<string, string>> =
@@ -1782,11 +1911,12 @@ export async function enrichAccountEntity(
 
     // 3. Company name (exact case-insensitive, then partial)
     if (cleanCompany) {
-      const exactName = await queryOne((q) => q.ilike('parent_company', cleanCompany));
+      const escapedCompany = escapeIlikeToken(cleanCompany);
+      const exactName = await queryOne((q) => q.ilike('parent_company', escapedCompany));
       if (exactName) {
         return entityToFlatEnrichResult(exactName, 'company_name', 'supabase_live');
       }
-      const partialName = await queryOne((q) => q.ilike('parent_company', `%${cleanCompany}%`));
+      const partialName = await queryOne((q) => q.ilike('parent_company', `%${escapedCompany}%`));
       if (partialName) {
         return entityToFlatEnrichResult(partialName, 'company_name', 'supabase_live');
       }
@@ -1795,12 +1925,8 @@ export async function enrichAccountEntity(
     return emptyFlatEnrichResult('supabase_live');
   }
 
-  // Sandbox catalog lookup (strictly zero personal PII)
-  const sandboxSignals = getAllCanonicalVaultSignals().filter(
-    (s) =>
-      isVerticalAllowed(tenant, s.vertical_engine) &&
-      (isStateAllowed(tenant, s.facility.state) || isStateAllowed(tenant, s.entity.hq_state)),
-  );
+  // Sandbox catalog lookup (strictly bounded to the 10-record preview slice; zero personal PII)
+  const sandboxSignals = getSandboxPreviewSignals(tenant);
 
   // 1. Domain match
   if (normDomain) {
@@ -1839,8 +1965,7 @@ export async function enrichAccountEntity(
 
       return (
         s.id.toLowerCase().includes(targetLower) ||
-        s.filing.external_filing_id.toLowerCase().includes(targetLower) ||
-        s.signal_title.toLowerCase().includes(targetLower)
+        s.filing.external_filing_id.toLowerCase().includes(targetLower)
       );
     });
 
@@ -1922,13 +2047,14 @@ export async function getAccountByIdOrQuery(
       return { source: 'supabase_live', account: null };
     }
 
+    const escapedToken = escapeIlikeToken(safeToken);
     const runSearch = async (selectCols: string) => {
       let q = admin
         .from('client_accounts')
         .select(selectCols)
         .eq('tenant_id', tenant.tenantId)
         .or(
-          `external_account_id.ilike.${safeToken},parent_company.ilike.%${safeToken}%,domain.ilike.%${safeToken}%,raw_fact.ilike.%${safeToken}%`,
+          `external_account_id.ilike.${escapedToken},parent_company.ilike.%${escapedToken}%,domain.ilike.%${escapedToken}%,raw_fact.ilike.%${escapedToken}%`,
         )
         .order('priority_score', { ascending: false })
         .limit(1);
@@ -1959,14 +2085,8 @@ export async function getAccountByIdOrQuery(
     return { source: 'supabase_live', account: null };
   }
 
-  // Full sandbox catalog scan (no 10/50 row cap)
-  const records = getAllCanonicalVaultSignals()
-    .filter(
-      (s) =>
-        isVerticalAllowed(tenant, s.vertical_engine) &&
-        (isStateAllowed(tenant, s.facility.state) || isStateAllowed(tenant, s.entity.hq_state)),
-    )
-    .map(canonicalToEntityRecord);
+  // Sandbox preview lookup (strictly bounded to the 10-record preview slice)
+  const records = getSandboxPreviewSignals(tenant).map(canonicalToEntityRecord);
 
   const needle = trimmed.toLowerCase();
   const match =

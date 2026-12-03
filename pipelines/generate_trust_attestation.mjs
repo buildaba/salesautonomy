@@ -59,6 +59,13 @@ const SUITES = [
     claim:
       'Proves federal registries outrank web scrapes, weekly SHA-256 diffs stay deterministic, and HubSpot/Salesforce syncs touch zero sales-rep fields.',
   },
+  {
+    id: 'suite-06-anti-scraping-abuse',
+    file: 'tests/compliance/06_anti_scraping_and_abuse.test.mjs',
+    name: 'Anti-Scraping, Rate-Limit & Abuse Hardening',
+    claim:
+      'Blocks X-Forwarded-For/Host spoofing, 100x batch credit bypasses, sandbox catalog scraping, CSV formula injection, second-hop SSRF, and unverified suppression poisoning.',
+  },
 ];
 
 function parseLiveUrl(argv) {
@@ -113,7 +120,6 @@ function runSuite(suite, liveUrl) {
     id: suite.id,
     name: suite.name,
     claim: suite.claim,
-    file: suite.file,
     passed,
     tests_total: effectiveTotal,
     tests_passed: testsPassed,

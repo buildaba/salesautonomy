@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseAdmin } from '@/lib/tenant-auth';
+import {
+  enforcePublicRateLimit,
+  sanitizeAlertText,
+  shortSha256,
+} from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,9 +17,9 @@ const KickoffSchema = z.object({
   sizeRule: z.string().trim().min(1, 'Please enter your minimum size rule.').max(200),
   targetBuyerTitles: z.string().trim().max(400).optional().default(''),
   lockedColumns: z.array(z.string().trim().min(1).max(80)).min(1).max(5),
-  exclusions: z.array(z.string().trim().max(120)).optional().default([]),
+  exclusions: z.array(z.string().trim().max(120)).max(20).optional().default([]),
   customExclusionNote: z.string().trim().max(1000).optional().default(''),
-  excludedDomains: z.array(z.string().trim().max(253)).max(5000).optional().default([]),
+  excludedDomains: z.array(z.string().trim().max(253)).max(500).optional().default([]),
   deliveryStack: z.string().trim().min(1).max(100),
 });
 
@@ -57,6 +62,9 @@ function inferIngestorName(vertical: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = enforcePublicRateLimit(req, 'kickoff', 5, 15 * 60_000);
+  if (!rl.ok) return rl.response;
+
   try {
     const body = await req.json();
     const parsed = KickoffSchema.safeParse(body);
@@ -113,7 +121,6 @@ export async function POST(req: NextRequest) {
     };
 
     let kickoffId: string | null = null;
-    let savedToDb = false;
 
     const admin = getSupabaseAdmin();
     if (admin) {
@@ -124,9 +131,9 @@ export async function POST(req: NextRequest) {
             company_name: d.companyName,
             contact_email: d.contactEmail,
             website_url: '',
-            source: 'salesautonomy_paid_kickoff',
-            status: 'won',
-            next_action: `Run full build for ${tenantSlug} (${d.lockedColumns.length} columns, ${cleanExcluded.length} suppressed domains)`,
+            source: 'salesautonomy_kickoff_form',
+            status: 'prospect',
+            next_action: `Verify payment and run build for ${tenantSlug} (${d.lockedColumns.length} columns, ${cleanExcluded.length} suppressed domains)`,
             notes: [
               `Vertical: ${d.vertical}`,
               `Geography: ${d.statesOrGeography}`,
@@ -137,7 +144,7 @@ export async function POST(req: NextRequest) {
               `Delivery Stack: ${d.deliveryStack}`,
             ].join('\n'),
             metadata: {
-              kind: 'paid_kickoff_spec',
+              kind: 'kickoff_spec_pending_verification',
               tenant_slug: tenantSlug,
               pipeline_manifest: pipelineManifest,
               excluded_domains_count: cleanExcluded.length,
@@ -153,12 +160,10 @@ export async function POST(req: NextRequest) {
         console.error('[kickoff] Supabase insert error:', error.message);
       } else if (inserted?.id) {
         kickoffId = String(inserted.id);
-        savedToDb = true;
       }
     }
 
     // Send instant Founder alert with copy-paste JSON manifest
-    let emailAlertSent = false;
     const resendKey = process.env.RESEND_API_KEY;
     if (resendKey && !resendKey.startsWith('re_mock')) {
       const toEmail = process.env.FOUNDER_ALERT_EMAIL || 'ops@salesautonomy.com';
@@ -168,7 +173,7 @@ export async function POST(req: NextRequest) {
 
       const html = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 640px; color: #141413; line-height: 1.55;">
-          <p style="font-size: 12px; color: #2e6f40; font-weight: 600; margin: 0 0 8px;">PAID BUILD KICKOFF LOCKED</p>
+          <p style="font-size: 12px; color: #2e6f40; font-weight: 600; margin: 0 0 8px;">BUILD KICKOFF SPEC SUBMITTED</p>
           <h2 style="margin: 0 0 14px; font-size: 22px;">${escapeHtml(d.companyName)} (${escapeHtml(d.vertical)})</h2>
           <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 16px;">
             <tr><td style="padding: 5px 0; color: #5c5852; width: 160px;">Client Email</td><td style="padding: 5px 0;"><strong>${escapeHtml(d.contactEmail)}</strong></td></tr>
@@ -184,23 +189,23 @@ export async function POST(req: NextRequest) {
       `;
 
       try {
-        const res = await fetch('https://api.resend.com/emails', {
+        await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${resendKey}`,
             'Content-Type': 'application/json',
           },
+          signal: AbortSignal.timeout(4000),
           body: JSON.stringify({
             from: fromEmail,
             to: [toEmail],
             reply_to: d.contactEmail,
-            subject: `[Kickoff Locked] ${d.companyName} — ${d.vertical} (${cleanExcluded.length} suppressed)`,
+            subject: `[Kickoff Spec] ${sanitizeAlertText(d.companyName, 80)} — ${sanitizeAlertText(d.vertical, 60)} (${cleanExcluded.length} suppressed)`,
             html,
           }),
         });
-        emailAlertSent = res.ok;
       } catch {
-        emailAlertSent = false;
+        // non-fatal
       }
     }
 
@@ -211,10 +216,12 @@ export async function POST(req: NextRequest) {
         await fetch(webhookUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(4000),
           body: JSON.stringify({
-            text: `Kickoff Locked: ${d.companyName} (${d.contactEmail}) | ${d.vertical} | ${d.lockedColumns.length} cols | ${cleanExcluded.length} suppressed domains`,
+            text: sanitizeAlertText(
+              `Kickoff Spec Submitted: ${d.companyName} (${d.contactEmail}) | ${d.vertical} | ${d.lockedColumns.length} cols | ${cleanExcluded.length} suppressed domains`,
+            ),
             kickoff_id: kickoffId,
-            pipeline_manifest: pipelineManifest,
           }),
         });
       } catch {
@@ -222,14 +229,29 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Public build summary returned to the buyer (omits internal ingestor names and file paths)
+    const publicBuildSpec = {
+      company_name: d.companyName,
+      vertical: d.vertical,
+      geography: d.statesOrGeography,
+      size_rule: d.sizeRule,
+      target_buyer_titles: pipelineManifest.target_buyer_titles,
+      locked_columns: d.lockedColumns,
+      exclusions: d.exclusions,
+      excluded_domains_count: cleanExcluded.length,
+      delivery_stack: d.deliveryStack,
+    };
+
+    const publicKickoffRef = kickoffId
+      ? `kick_${shortSha256(kickoffId)}`
+      : `kick_${shortSha256(`${tenantSlug}:${Date.now()}`)}`;
+
     return NextResponse.json(
       {
         ok: true,
-        kickoffId: kickoffId || `kick_${Date.now()}`,
-        savedToDb,
-        emailAlertSent,
+        kickoffId: publicKickoffRef,
         excludedDomainsCount: cleanExcluded.length,
-        pipelineManifest,
+        pipelineManifest: publicBuildSpec,
       },
       { status: 201 },
     );

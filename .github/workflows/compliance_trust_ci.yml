@@ -31,7 +31,7 @@ jobs:
         working-directory: storefront
         run: npm audit --audit-level=critical || true
 
-      - name: Run all 5 automated compliance suites & sign trust attestation
+      - name: Run all 6 automated compliance suites & sign trust attestation
         env:
           SA_TRUST_SIGNING_KEY: ${{ secrets.SA_TRUST_SIGNING_KEY }}
         run: node pipelines/generate_trust_attestation.mjs

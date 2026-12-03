@@ -161,12 +161,18 @@ function parseIpv4(ip) {
 
 function isBlockedIpv4(nums) {
   if (!nums || nums.length !== 4) return true;
-  const [a, b] = nums;
+  const [a, b, c] = nums;
   if (a === 0) return true; // 0.0.0.0/8 unspecified
   if (a === 127) return true; // 127.0.0.0/8 loopback
   if (a === 10) return true; // 10.0.0.0/8 RFC1918
   if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12 RFC1918
+  if (a === 192 && b === 0 && c === 0) return true; // 192.0.0.0/24 IETF protocol
+  if (a === 192 && b === 0 && c === 2) return true; // 192.0.2.0/24 TEST-NET-1
+  if (a === 192 && b === 88 && c === 99) return true; // 192.88.99.0/24 6to4 relay
   if (a === 192 && b === 168) return true; // 192.168.0.0/16 RFC1918
+  if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 benchmarking
+  if (a === 198 && b === 51 && c === 100) return true; // 198.51.100.0/24 TEST-NET-2
+  if (a === 203 && b === 0 && c === 113) return true; // 203.0.113.0/24 TEST-NET-3
   if (a === 169 && b === 254) return true; // 169.254.0.0/16 link-local / cloud metadata
   if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 CGNAT
   if (a >= 224) return true; // 224.0.0.0/4 multicast + 240.0.0.0/4 reserved
@@ -238,6 +244,13 @@ function isBlockedIpv6(ip) {
     return isBlockedIpv4(v4);
   }
 
+  // Allow ONLY public global unicast IPv6 (2000::/3) minus Teredo/Benchmarking/Docs/6to4
+  if ((g[0] & 0xe000) !== 0x2000) return true;
+  if (g[0] === 0x2001 && g[1] === 0x0000) return true;
+  if (g[0] === 0x2001 && g[1] === 0x0002 && g[2] === 0x0000) return true;
+  if (g[0] === 0x2001 && g[1] === 0x0db8) return true;
+  if (g[0] === 0x2002) return true;
+
   return false;
 }
 
@@ -291,6 +304,10 @@ export async function assertSafeWebhookUrl(rawUrl) {
 
   if (allowLocal && isLocalHost) {
     return { url: parsed.toString(), hostname: host, addresses: [host === 'localhost' ? '127.0.0.1' : host] };
+  }
+
+  if (parsed.port && parsed.port !== '443') {
+    throw new Error('Webhook URL must use the standard HTTPS port (443).');
   }
 
   if (

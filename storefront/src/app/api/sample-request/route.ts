@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseAdmin } from '@/lib/tenant-auth';
+import {
+  enforcePublicRateLimit,
+  sanitizeAlertText,
+  sanitizeSafeHttpUrl,
+  shortSha256,
+} from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,9 +43,7 @@ function deriveWebsiteFromEmail(email: string): string {
 }
 
 function normalizeWebsite(raw: string): string {
-  const cleaned = raw.trim();
-  if (/^https?:\/\//i.test(cleaned)) return cleaned;
-  return `https://${cleaned}`;
+  return sanitizeSafeHttpUrl(raw) || '';
 }
 
 function extractCompanyLabel(website: string): string {
@@ -108,11 +112,12 @@ async function sendFounderAlertEmail(payload: {
         Authorization: `Bearer ${resendKey}`,
         'Content-Type': 'application/json',
       },
+      signal: AbortSignal.timeout(4000),
       body: JSON.stringify({
         from: fromEmail,
         to: [toEmail],
         reply_to: payload.contactEmail,
-        subject,
+        subject: sanitizeAlertText(subject, 160),
         html,
       }),
     });
@@ -131,6 +136,9 @@ async function sendFounderAlertEmail(payload: {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = enforcePublicRateLimit(req, 'sample_request', 6, 15 * 60_000);
+  if (!rl.ok) return rl.response;
+
   try {
     const rawBody = await req.json();
     const parsed = SampleRequestSchema.safeParse(rawBody);
@@ -208,7 +216,7 @@ export async function POST(req: NextRequest) {
       }),
     );
 
-    const emailResult = await sendFounderAlertEmail({
+    await sendFounderAlertEmail({
       leadId,
       ...data,
       companyWebsite: rawSite,
@@ -221,11 +229,12 @@ export async function POST(req: NextRequest) {
         await fetch(webhookUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(4000),
           body: JSON.stringify({
-            text: `New 50-Account Sample Request: ${data.contactName} (${data.contactEmail}) | ${data.projectOption} | ${data.deliveryMethod}\nTarget: ${data.targetBuyers}`,
+            text: sanitizeAlertText(
+              `New 50-Account Sample Request: ${data.contactName} (${data.contactEmail}) | ${data.projectOption} | ${data.deliveryMethod}\nTarget: ${data.targetBuyers}`,
+            ),
             lead_id: leadId,
-            ...data,
-            companyWebsite: rawSite,
           }),
         });
       } catch {
@@ -233,12 +242,14 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const publicRequestRef = leadId
+      ? `req_${shortSha256(leadId)}`
+      : `req_${shortSha256(`${data.contactEmail}:${submittedAt}`)}`;
+
     return NextResponse.json(
       {
         ok: true,
-        requestId: leadId || `req_${Date.now()}`,
-        savedToDb,
-        emailAlertSent: emailResult.sent,
+        requestId: publicRequestRef,
       },
       { status: 201 },
     );

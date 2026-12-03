@@ -101,7 +101,26 @@ function KickoffFormInner() {
     const conn = searchParams.get("connect");
     if (comp) setCompanyName((prev) => prev || comp);
     if (email) setContactEmail((prev) => prev || email);
-    if (conn && conn.startsWith("https://")) setConnectUrl(conn);
+    if (conn) {
+      // Strictly allow only same-origin /connect/... links (blocks phishing open redirects)
+      if (conn.startsWith("/connect/") && !conn.startsWith("//")) {
+        setConnectUrl(conn);
+      } else {
+        try {
+          const parsed = new URL(conn);
+          const host = parsed.hostname.toLowerCase();
+          if (
+            parsed.protocol === "https:" &&
+            (host === "www.salesautonomy.com" || host === "salesautonomy.com") &&
+            parsed.pathname.startsWith("/connect/")
+          ) {
+            setConnectUrl(`${parsed.pathname}${parsed.search}`);
+          }
+        } catch {
+          // Ignore malformed or untrusted connect URLs
+        }
+      }
+    }
   }, [searchParams]);
 
   const parsedExcludedDomains = useMemo(

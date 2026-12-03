@@ -366,11 +366,11 @@ export async function POST(req: NextRequest) {
         }),
       },
     );
-  } catch (err: unknown) {
+  } catch {
     return NextResponse.json(
       {
         status: 'error',
-        error: err instanceof Error ? err.message : 'Send a valid JSON request body.',
+        error: 'Send a valid JSON request body.',
       },
       {
         status: 400,

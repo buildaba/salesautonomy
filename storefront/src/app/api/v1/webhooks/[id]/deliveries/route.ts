@@ -2,19 +2,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   buildTenantHeaders,
   createAuthErrorResponse,
-  createCorsPreflightResponse,
   getSupabaseAdmin,
   logTenantApiUsage,
   resolveTenantContext,
 } from '@/lib/tenant-auth';
+import { getRestrictedCorsHeaders } from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_STATUSES = new Set(['pending', 'retrying', 'succeeded', 'dead_lettered']);
 
-export async function OPTIONS() {
-  return createCorsPreflightResponse();
+export async function OPTIONS(req: NextRequest) {
+  return new NextResponse(null, { status: 204, headers: getRestrictedCorsHeaders(req) });
 }
 
 /**
@@ -26,8 +26,9 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   const startedAt = Date.now();
+  const cors = getRestrictedCorsHeaders(req);
   const auth = await resolveTenantContext(req);
-  if (!auth.ok) return createAuthErrorResponse(auth);
+  if (!auth.ok) return createAuthErrorResponse(auth, cors);
 
   const { tenant } = auth;
   if (!tenant.authenticated || tenant.isSandbox) {
@@ -36,7 +37,7 @@ export async function GET(
         status: 'error',
         error: 'Webhook delivery logs require a live client API key. Sandbox keys are read-only.',
       },
-      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog') },
+      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog', cors) },
     );
   }
 
@@ -44,7 +45,7 @@ export async function GET(
   if (!UUID_REGEX.test(id || '')) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook ID must be a valid UUID.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -52,7 +53,7 @@ export async function GET(
   if (!admin) {
     return NextResponse.json(
       { status: 'error', error: 'Database storage is unavailable right now. Retry shortly.' },
-      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -67,7 +68,7 @@ export async function GET(
   if (destErr || !dest) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook destination not found in this workspace.' },
-      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -79,7 +80,7 @@ export async function GET(
         status: 'error',
         error: 'status must be one of: pending, retrying, succeeded, dead_lettered.',
       },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -107,7 +108,7 @@ export async function GET(
   if (error) {
     return NextResponse.json(
       { status: 'error', error: 'We could not load delivery logs right now. Try again shortly.' },
-      { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -131,6 +132,6 @@ export async function GET(
       total_returned: deliveries.length,
       deliveries,
     },
-    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live') },
+    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
   );
 }

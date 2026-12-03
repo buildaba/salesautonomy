@@ -196,9 +196,13 @@ function isBlockedIpv4(ip: string): boolean {
   if (first === 127) return true; // 127.0.0.0/8 (loopback)
   if (first === 169 && second === 254) return true; // 169.254.0.0/16 (link-local / metadata)
   if (first === 172 && second >= 16 && second <= 31) return true; // 172.16.0.0/12 (RFC1918)
-  if (first === 192 && second === 0 && third === 0) return true; // 192.0.0.0/24
+  if (first === 192 && second === 0 && third === 0) return true; // 192.0.0.0/24 (IETF protocol assignments)
+  if (first === 192 && second === 0 && third === 2) return true; // 192.0.2.0/24 (RFC 5737 TEST-NET-1)
+  if (first === 192 && second === 88 && third === 99) return true; // 192.88.99.0/24 (6to4 relay)
   if (first === 192 && second === 168) return true; // 192.168.0.0/16 (RFC1918)
-  if (first === 198 && (second === 18 || second === 19)) return true; // 198.18.0.0/15
+  if (first === 198 && (second === 18 || second === 19)) return true; // 198.18.0.0/15 (benchmarking)
+  if (first === 198 && second === 51 && third === 100) return true; // 198.51.100.0/24 (RFC 5737 TEST-NET-2)
+  if (first === 203 && second === 0 && third === 113) return true; // 203.0.113.0/24 (RFC 5737 TEST-NET-3)
   if (first >= 224) return true; // 224.0.0.0/4 multicast + 240.0.0.0/4 reserved
 
   return false;
@@ -305,6 +309,16 @@ function isBlockedIpv6(ip: string): boolean {
   // Multicast (ff00::/8)
   if ((groups[0] & 0xff00) === 0xff00) return true;
 
+  // Allow ONLY public global unicast IPv6 (2000::/3), rejecting all unassigned/reserved ranges
+  if ((groups[0] & 0xe000) !== 0x2000) return true;
+
+  // Reject special-purpose subnets inside 2000::/3:
+  // Teredo (2001:0000::/32), Benchmarking (2001:0002::/48), Documentation (2001:0db8::/32), 6to4 (2002::/16)
+  if (groups[0] === 0x2001 && groups[1] === 0x0000) return true;
+  if (groups[0] === 0x2001 && groups[1] === 0x0002 && groups[2] === 0x0000) return true;
+  if (groups[0] === 0x2001 && groups[1] === 0x0db8) return true;
+  if (groups[0] === 0x2002) return true;
+
   return false;
 }
 
@@ -344,6 +358,10 @@ export async function assertSafeWebhookUrl(rawUrl: string): Promise<URL> {
 
   if (parsed.protocol !== 'https:') {
     throw new Error('Webhook URL must use https://.');
+  }
+
+  if (parsed.port && parsed.port !== '443') {
+    throw new Error('Webhook URL must use the standard HTTPS port (443).');
   }
 
   if (parsed.username || parsed.password) {
@@ -521,6 +539,11 @@ const FORBIDDEN_CUSTOM_HEADERS = new Set([
   'keep-alive',
   'upgrade',
   'proxy-authorization',
+  'user-agent',
+  'cookie',
+  'x-forwarded-for',
+  'x-forwarded-host',
+  'x-real-ip',
 ]);
 
 export function sanitizeCustomHeaders(
@@ -539,17 +562,26 @@ export function sanitizeCustomHeaders(
   }
 
   const headers: Record<string, string> = {};
+  const seenLower = new Set<string>();
   for (const [rawKey, rawVal] of entries) {
     const key = rawKey.trim();
+    const lowerKey = key.toLowerCase();
     if (!/^[A-Za-z0-9-]+$/.test(key) || key.length > 64) {
       return { ok: false, error: `Invalid custom header name "${rawKey}".` };
     }
-    if (FORBIDDEN_CUSTOM_HEADERS.has(key.toLowerCase())) {
+    if (
+      FORBIDDEN_CUSTOM_HEADERS.has(lowerKey) ||
+      lowerKey.startsWith('x-salesautonomy-')
+    ) {
       return { ok: false, error: `Header "${key}" cannot be overridden.` };
     }
-    if (typeof rawVal !== 'string' || rawVal.length > 1024 || /[\r\n]/.test(rawVal)) {
+    if (seenLower.has(lowerKey)) {
+      return { ok: false, error: `Duplicate custom header "${key}".` };
+    }
+    if (typeof rawVal !== 'string' || rawVal.length > 1024 || /[\r\n\x00]/.test(rawVal)) {
       return { ok: false, error: `Invalid value for custom header "${key}".` };
     }
+    seenLower.add(lowerKey);
     headers[key] = rawVal;
   }
 
@@ -560,6 +592,10 @@ export function sanitizeHeaderPrefix(prefix: string | null | undefined): string 
   if (!prefix || typeof prefix !== 'string') return 'X-SalesAutonomy';
   const cleaned = prefix.trim().replace(/[^A-Za-z0-9-]/g, '').replace(/-+$/g, '');
   if (!cleaned || cleaned.length > 48) return 'X-SalesAutonomy';
+  if (!/^X-[A-Za-z0-9][A-Za-z0-9-]*$/i.test(cleaned)) {
+    const normalized = `X-${cleaned.replace(/^[^A-Za-z0-9]+/, '')}`.slice(0, 48);
+    return normalized.length >= 3 ? normalized : 'X-SalesAutonomy';
+  }
   return cleaned;
 }
 
@@ -589,9 +625,24 @@ export async function dispatchSignedWebhook(params: {
   const rawBody = JSON.stringify(params.body);
   const signed = signWebhookPayload(rawBody, params.signingSecret);
   const prefix = sanitizeHeaderPrefix(params.headerPrefix);
+  const prefixLower = `${prefix.toLowerCase()}-`;
+
+  const filteredCustom: Record<string, string> = {};
+  for (const [k, v] of Object.entries(params.customHeaders || {})) {
+    const lower = k.trim().toLowerCase();
+    if (
+      !lower ||
+      FORBIDDEN_CUSTOM_HEADERS.has(lower) ||
+      lower.startsWith(prefixLower) ||
+      lower.startsWith('x-salesautonomy-')
+    ) {
+      continue;
+    }
+    filteredCustom[k.trim()] = v;
+  }
 
   const headers: Record<string, string> = {
-    ...(params.customHeaders || {}),
+    ...filteredCustom,
     'Content-Type': 'application/json; charset=utf-8',
     'User-Agent': 'SalesAutonomy-Webhook/2026.12',
     [`${prefix}-Signature`]: signed.headerValue,
@@ -611,8 +662,8 @@ export async function dispatchSignedWebhook(params: {
     });
 
     const text = await res.text().catch(() => '');
-    const excerpt = text ? text.slice(0, 500) : null;
     const delivered = res.status >= 200 && res.status < 300;
+    const excerpt = delivered && text ? text.slice(0, 300) : null;
 
     return {
       delivered,
@@ -625,11 +676,14 @@ export async function dispatchSignedWebhook(params: {
           : `Destination responded with HTTP ${res.status}.`,
     };
   } catch (err: unknown) {
+    const isTimeout = err instanceof Error && err.name === 'TimeoutError';
     return {
       delivered: false,
       httpStatus: null,
       responseExcerpt: null,
-      errorMessage: err instanceof Error ? err.message : 'Webhook delivery failed.',
+      errorMessage: isTimeout
+        ? 'Destination timed out before responding.'
+        : 'Webhook network delivery failed.',
     };
   }
 }

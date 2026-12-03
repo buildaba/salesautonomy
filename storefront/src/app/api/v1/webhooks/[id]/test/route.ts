@@ -11,18 +11,18 @@ import { fetchTenantAccounts } from '@/lib/client-accounts';
 import {
   buildTenantHeaders,
   createAuthErrorResponse,
-  createCorsPreflightResponse,
   getSupabaseAdmin,
   logTenantApiUsage,
   resolveTenantContext,
 } from '@/lib/tenant-auth';
+import { getRestrictedCorsHeaders } from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function OPTIONS() {
-  return createCorsPreflightResponse();
+export async function OPTIONS(req: NextRequest) {
+  return new NextResponse(null, { status: 204, headers: getRestrictedCorsHeaders(req) });
 }
 
 /**
@@ -35,8 +35,9 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   const startedAt = Date.now();
+  const cors = getRestrictedCorsHeaders(req);
   const auth = await resolveTenantContext(req);
-  if (!auth.ok) return createAuthErrorResponse(auth);
+  if (!auth.ok) return createAuthErrorResponse(auth, cors);
 
   const { tenant } = auth;
   if (!tenant.authenticated || tenant.isSandbox) {
@@ -45,7 +46,7 @@ export async function POST(
         status: 'error',
         error: 'Webhook testing requires a live client API key. Sandbox keys are read-only.',
       },
-      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog') },
+      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog', cors) },
     );
   }
 
@@ -53,7 +54,7 @@ export async function POST(
   if (!UUID_REGEX.test(id || '')) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook ID must be a valid UUID.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -61,7 +62,7 @@ export async function POST(
   if (!admin) {
     return NextResponse.json(
       { status: 'error', error: 'Database storage is unavailable right now. Retry shortly.' },
-      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -77,14 +78,14 @@ export async function POST(
   if (destErr || !dest) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook destination not found in this workspace.' },
-      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
   if (!dest.target_url) {
     return NextResponse.json(
       { status: 'error', error: 'This destination does not have a target_url configured.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -167,7 +168,7 @@ export async function POST(
     } catch {
       return NextResponse.json(
         { status: 'error', error: 'Stored signing secret could not be decrypted. Rotate the secret and retry.' },
-        { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
   }
@@ -203,7 +204,7 @@ export async function POST(
         status: 'error',
         error: err instanceof Error ? err.message : 'Webhook URL failed security verification.',
       },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -262,6 +263,6 @@ export async function POST(
       response_excerpt: result.responseExcerpt,
       error_message: result.errorMessage,
     },
-    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live') },
+    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
   );
 }

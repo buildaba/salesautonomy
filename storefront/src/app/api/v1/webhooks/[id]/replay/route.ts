@@ -12,19 +12,21 @@ import {
 import {
   buildTenantHeaders,
   createAuthErrorResponse,
-  createCorsPreflightResponse,
   getSupabaseAdmin,
   logTenantApiUsage,
   resolveTenantContext,
 } from '@/lib/tenant-auth';
+import { isSyncEventWithinTenantScope } from '@/lib/client-accounts';
+import { getRestrictedCorsHeaders } from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_REPLAY_PER_CALL = 25;
+const MAX_REPLAY_WALL_MS = 15_000;
 
-export async function OPTIONS() {
-  return createCorsPreflightResponse();
+export async function OPTIONS(req: NextRequest) {
+  return new NextResponse(null, { status: 204, headers: getRestrictedCorsHeaders(req) });
 }
 
 /**
@@ -37,8 +39,9 @@ export async function POST(
   context: { params: Promise<{ id: string }> },
 ) {
   const startedAt = Date.now();
+  const cors = getRestrictedCorsHeaders(req);
   const auth = await resolveTenantContext(req);
-  if (!auth.ok) return createAuthErrorResponse(auth);
+  if (!auth.ok) return createAuthErrorResponse(auth, cors);
 
   const { tenant } = auth;
   if (!tenant.authenticated || tenant.isSandbox) {
@@ -47,7 +50,7 @@ export async function POST(
         status: 'error',
         error: 'Webhook replay requires a live client API key. Sandbox keys are read-only.',
       },
-      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog') },
+      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog', cors) },
     );
   }
 
@@ -55,7 +58,7 @@ export async function POST(
   if (!UUID_REGEX.test(id || '')) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook ID must be a valid UUID.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -63,7 +66,7 @@ export async function POST(
   if (!admin) {
     return NextResponse.json(
       { status: 'error', error: 'Database storage is unavailable right now. Retry shortly.' },
-      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -76,7 +79,7 @@ export async function POST(
   } catch {
     return NextResponse.json(
       { status: 'error', error: 'Send a valid JSON request body.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -92,14 +95,14 @@ export async function POST(
   if (destErr || !dest) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook destination not found in this workspace.' },
-      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
   if (!dest.target_url) {
     return NextResponse.json(
       { status: 'error', error: 'This destination does not have a target_url configured.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -112,7 +115,7 @@ export async function POST(
         status: 'error',
         error: err instanceof Error ? err.message : 'Webhook target_url failed security checks.',
       },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -133,7 +136,7 @@ export async function POST(
     if (!Number.isFinite(afterCursor) || afterCursor < 0) {
       return NextResponse.json(
         { status: 'error', error: 'after_cursor must be a non-negative integer.' },
-        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
 
@@ -155,11 +158,13 @@ export async function POST(
     if (evErr) {
       return NextResponse.json(
         { status: 'error', error: 'We could not load sync events for replay.' },
-        { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
 
     for (const row of evRows || []) {
+      const evPayload = (row.payload as Record<string, unknown>) || {};
+      if (!isSyncEventWithinTenantScope(tenant, evPayload)) continue;
       eventsToReplay.push({
         event_id: String(row.event_id),
         event_type: String(row.event_type),
@@ -168,7 +173,7 @@ export async function POST(
         cursor_id: Number(row.cursor_id),
         run_id: row.run_id ? String(row.run_id) : null,
         idempotency_key: String(row.idempotency_key),
-        payload: (row.payload as Record<string, unknown>) || {},
+        payload: evPayload,
         changed_fields: (row.changed_fields as Record<string, unknown>) || {},
       });
     }
@@ -205,7 +210,7 @@ export async function POST(
     if (failErr) {
       return NextResponse.json(
         { status: 'error', error: 'We could not load failed attempts for replay.' },
-        { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
 
@@ -228,6 +233,8 @@ export async function POST(
         .order('cursor_id', { ascending: true });
 
       for (const row of evRows || []) {
+        const evPayload = (row.payload as Record<string, unknown>) || {};
+        if (!isSyncEventWithinTenantScope(tenant, evPayload)) continue;
         eventsToReplay.push({
           event_id: String(row.event_id),
           event_type: String(row.event_type),
@@ -236,7 +243,7 @@ export async function POST(
           cursor_id: Number(row.cursor_id),
           run_id: row.run_id ? String(row.run_id) : null,
           idempotency_key: String(row.idempotency_key),
-          payload: (row.payload as Record<string, unknown>) || {},
+          payload: evPayload,
           changed_fields: (row.changed_fields as Record<string, unknown>) || {},
         });
       }
@@ -255,7 +262,7 @@ export async function POST(
         last_replayed_cursor: null,
         results: [],
       },
-      { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -266,7 +273,7 @@ export async function POST(
     } catch {
       return NextResponse.json(
         { status: 'error', error: 'Stored signing secret could not be decrypted. Rotate the secret and retry.' },
-        { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
   }
@@ -317,17 +324,27 @@ export async function POST(
     });
     const batchEventId = String(batchBody.batch_id || crypto.randomUUID());
     const lastEv = eventsToReplay[eventsToReplay.length - 1];
-    const dispatchRes = await dispatchSignedWebhook({
-      targetUrl: String(dest.target_url),
-      body: batchBody,
-      signingSecret,
-      eventType: 'sync.replay_batch',
-      eventId: batchEventId,
-      idempotencyKey: `replay_batch_${lastEv?.cursor_id ?? Date.now()}_${Date.now()}`,
-      headerPrefix,
-      customHeaders,
-      timeoutMs: 8000,
-    });
+    let dispatchRes: Awaited<ReturnType<typeof dispatchSignedWebhook>>;
+    try {
+      dispatchRes = await dispatchSignedWebhook({
+        targetUrl: String(dest.target_url),
+        body: batchBody,
+        signingSecret,
+        eventType: 'sync.replay_batch',
+        eventId: batchEventId,
+        idempotencyKey: `replay_batch_${lastEv?.cursor_id ?? Date.now()}_${Date.now()}`,
+        headerPrefix,
+        customHeaders,
+        timeoutMs: 6000,
+      });
+    } catch {
+      dispatchRes = {
+        delivered: false,
+        httpStatus: null,
+        responseExcerpt: null,
+        errorMessage: 'Webhook target failed security verification during replay.',
+      };
+    }
 
     const deliveredAt = dispatchRes.delivered ? new Date().toISOString() : null;
     for (const ev of eventsToReplay) {
@@ -365,21 +382,43 @@ export async function POST(
     }
   } else {
     for (const ev of eventsToReplay) {
+      if (Date.now() - startedAt > MAX_REPLAY_WALL_MS) {
+        failedCount += 1;
+        results.push({
+          cursor_id: ev.cursor_id ?? null,
+          event_id: ev.event_id,
+          delivered: false,
+          http_status: null,
+          error_message: 'Replay time budget reached. Call replay again with the last cursor.',
+        });
+        continue;
+      }
+
       const singleBody = formatWebhookBody(payloadMode, [ev], {
         tenantId: tenant.tenantId,
         sourceTag,
       });
-      const dispatchRes = await dispatchSignedWebhook({
-        targetUrl: String(dest.target_url),
-        body: singleBody,
-        signingSecret,
-        eventType: ev.event_type,
-        eventId: ev.event_id,
-        idempotencyKey: ev.idempotency_key,
-        headerPrefix,
-        customHeaders,
-        timeoutMs: 8000,
-      });
+      let dispatchRes: Awaited<ReturnType<typeof dispatchSignedWebhook>>;
+      try {
+        dispatchRes = await dispatchSignedWebhook({
+          targetUrl: String(dest.target_url),
+          body: singleBody,
+          signingSecret,
+          eventType: ev.event_type,
+          eventId: ev.event_id,
+          idempotencyKey: ev.idempotency_key,
+          headerPrefix,
+          customHeaders,
+          timeoutMs: 5000,
+        });
+      } catch {
+        dispatchRes = {
+          delivered: false,
+          httpStatus: null,
+          responseExcerpt: null,
+          errorMessage: 'Webhook target failed security verification during replay.',
+        };
+      }
 
       const deliveredAt = dispatchRes.delivered ? new Date().toISOString() : null;
       if (dispatchRes.delivered) {
@@ -468,6 +507,6 @@ export async function POST(
       last_replayed_cursor: lastCursor,
       results,
     },
-    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live') },
+    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
   );
 }

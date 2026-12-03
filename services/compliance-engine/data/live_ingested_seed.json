@@ -32,7 +32,6 @@
   },
   "supabase_sync": {
     "attempted": true,
-    "project_url": "https://etgzrzpubauiciufjqan.supabase.co",
     "status": "SYNCED_TO_SUPABASE_VAULT",
     "rows_synced": 70
   },

@@ -4,6 +4,7 @@ import {
   getTenantUsageSummary,
   getCorsHeaders,
   getCreditHeaders,
+  createAuthErrorResponse,
   createCorsPreflightResponse,
 } from '@/lib/tenant-auth';
 
@@ -21,10 +22,7 @@ export async function GET(req: NextRequest) {
   const auth = await resolveTenantContext(req);
 
   if (!auth.ok) {
-    return NextResponse.json(
-      { status: 'error', error: auth.error },
-      { status: auth.status, headers: getCorsHeaders() },
-    );
+    return createAuthErrorResponse(auth);
   }
 
   const { tenant } = auth;

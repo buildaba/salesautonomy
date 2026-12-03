@@ -34,8 +34,20 @@ export async function GET(
 
   const { tenant } = auth;
   const { id: rawId } = await context.params;
-  const accountId = decodeURIComponent(rawId || '').trim();
   const pathname = new URL(req.url).pathname;
+
+  let accountId = '';
+  try {
+    accountId = decodeURIComponent(rawId || '').trim();
+  } catch {
+    return NextResponse.json(
+      { status: 'error', error: 'Invalid account ID URL encoding.' },
+      {
+        status: 400,
+        headers: buildTenantHeaders(tenant, tenant.isSandbox ? 'sandbox_catalog' : 'supabase_live'),
+      },
+    );
+  }
 
   if (!accountId) {
     return NextResponse.json(

@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { getSupabaseAdmin } from '@/lib/tenant-auth';
 import {
-  createCorsPreflightResponse,
-  getCorsHeaders,
-  getSupabaseAdmin,
-} from '@/lib/tenant-auth';
+  enforcePublicRateLimit,
+  getRestrictedCorsHeaders,
+  sanitizeSafeHttpUrl,
+  shortSha256,
+} from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,17 +41,12 @@ const PartnerApplySchema = z.object({
   notes: z.string().trim().max(2500).optional(),
 });
 
-export async function OPTIONS() {
-  return createCorsPreflightResponse();
+export async function OPTIONS(req: NextRequest) {
+  return new NextResponse(null, { status: 204, headers: getRestrictedCorsHeaders(req) });
 }
 
 function normalizeOptionalUrl(raw?: string): string | null {
-  if (!raw) return null;
-  const cleaned = raw.trim();
-  if (!cleaned) return null;
-  if (/^https?:\/\//i.test(cleaned)) return cleaned;
-  if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(cleaned)) return `https://${cleaned}`;
-  return cleaned;
+  return sanitizeSafeHttpUrl(raw);
 }
 
 function escapeHtml(str: string): string {
@@ -110,13 +107,17 @@ async function sendResendPartnerAlert(payload: {
 }
 
 export async function POST(req: NextRequest) {
+  const cors = getRestrictedCorsHeaders(req);
+  const rl = enforcePublicRateLimit(req, 'partners_apply', 5, 15 * 60_000);
+  if (!rl.ok) return rl.response;
+
   let rawBody: unknown;
   try {
     rawBody = await req.json();
   } catch {
     return NextResponse.json(
       { ok: false, error: 'Send a valid JSON payload with your partner details.' },
-      { status: 400, headers: getCorsHeaders() },
+      { status: 400, headers: cors },
     );
   }
 
@@ -126,11 +127,17 @@ export async function POST(req: NextRequest) {
       parsed.error.issues[0]?.message || 'Check the required fields and try submitting again.';
     return NextResponse.json(
       { ok: false, error: message },
-      { status: 400, headers: getCorsHeaders() },
+      { status: 400, headers: cors },
     );
   }
 
   const data = parsed.data;
+  if (data.workflow_url && data.workflow_url.trim() && !normalizeOptionalUrl(data.workflow_url)) {
+    return NextResponse.json(
+      { ok: false, error: 'Enter a valid https:// workflow or website URL.' },
+      { status: 400, headers: cors },
+    );
+  }
   const normalizedEmail = data.email.toLowerCase();
   const companyOrHandle = data.company_or_handle?.trim() || null;
   const workflowUrl = normalizeOptionalUrl(data.workflow_url);
@@ -194,13 +201,11 @@ export async function POST(req: NextRequest) {
   console.log(
     JSON.stringify({
       event: 'partner_application_submitted',
-      application_id: leadId,
+      application_ref: leadId ? shortSha256(leadId) : null,
       persisted,
       track: data.track,
-      name: data.name,
-      email: normalizedEmail,
-      company_or_handle: companyOrHandle,
-      workflow_url: workflowUrl,
+      email_sha256_prefix: shortSha256(normalizedEmail),
+      has_workflow_url: Boolean(workflowUrl),
       submitted_at: submittedAt,
     }),
   );
@@ -215,28 +220,19 @@ export async function POST(req: NextRequest) {
       workflowUrl,
       notes,
     });
-
-    return NextResponse.json(
-      {
-        ok: true,
-        application_id: leadId,
-        track: data.track,
-        persisted: true,
-        message: 'Application received. We review partner submissions within 2 business days.',
-      },
-      { status: 201, headers: getCorsHeaders() },
-    );
   }
+
+  const publicAppRef = leadId
+    ? `partner_${shortSha256(leadId)}`
+    : `partner_${shortSha256(`${normalizedEmail}:${submittedAt}`)}`;
 
   return NextResponse.json(
     {
       ok: true,
-      application_id: `partner_preview_${Date.now()}`,
+      application_id: publicAppRef,
       track: data.track,
-      persisted: false,
-      message:
-        'Application received in local preview mode. Connect Supabase to store submissions.',
+      message: 'Application received. We review partner submissions within 2 business days.',
     },
-    { status: 200, headers: getCorsHeaders() },
+    { status: persisted ? 201 : 202, headers: cors },
   );
 }

@@ -10,13 +10,15 @@ import {
 import {
   buildTenantHeaders,
   createAuthErrorResponse,
-  createCorsPreflightResponse,
   getSupabaseAdmin,
   logTenantApiUsage,
   resolveTenantContext,
 } from '@/lib/tenant-auth';
+import { getRestrictedCorsHeaders } from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
+
+const MAX_WEBHOOKS_PER_TENANT = 10;
 
 const ALLOWED_DEST_TYPES = new Set(['webhook', 'clay_webhook']);
 const ALLOWED_PAYLOAD_MODES = new Set<WebhookPayloadMode>([
@@ -75,8 +77,8 @@ function parseWhiteLabelPatch(input: unknown): Record<string, string> | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
-export async function OPTIONS() {
-  return createCorsPreflightResponse();
+export async function OPTIONS(req: NextRequest) {
+  return new NextResponse(null, { status: 204, headers: getRestrictedCorsHeaders(req) });
 }
 
 /**
@@ -85,8 +87,9 @@ export async function OPTIONS() {
  */
 export async function GET(req: NextRequest) {
   const startedAt = Date.now();
+  const cors = getRestrictedCorsHeaders(req);
   const auth = await resolveTenantContext(req);
-  if (!auth.ok) return createAuthErrorResponse(auth);
+  if (!auth.ok) return createAuthErrorResponse(auth, cors);
 
   const { tenant } = auth;
   if (!tenant.authenticated || tenant.isSandbox) {
@@ -95,7 +98,7 @@ export async function GET(req: NextRequest) {
         status: 'error',
         error: 'Webhook management requires a live client API key. Sandbox keys are read-only.',
       },
-      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog') },
+      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog', cors) },
     );
   }
 
@@ -103,7 +106,7 @@ export async function GET(req: NextRequest) {
   if (!admin) {
     return NextResponse.json(
       { status: 'error', error: 'Database storage is unavailable right now. Retry shortly.' },
-      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -118,7 +121,7 @@ export async function GET(req: NextRequest) {
   if (error) {
     return NextResponse.json(
       { status: 'error', error: 'We could not load webhooks right now. Try again shortly.' },
-      { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -144,7 +147,7 @@ export async function GET(req: NextRequest) {
       total_returned: webhooks.length,
       webhooks,
     },
-    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live') },
+    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
   );
 }
 
@@ -154,8 +157,9 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   const startedAt = Date.now();
+  const cors = getRestrictedCorsHeaders(req);
   const auth = await resolveTenantContext(req);
-  if (!auth.ok) return createAuthErrorResponse(auth);
+  if (!auth.ok) return createAuthErrorResponse(auth, cors);
 
   const { tenant } = auth;
   if (!tenant.authenticated || tenant.isSandbox) {
@@ -164,7 +168,7 @@ export async function POST(req: NextRequest) {
         status: 'error',
         error: 'Webhook management requires a live client API key. Sandbox keys are read-only.',
       },
-      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog') },
+      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog', cors) },
     );
   }
 
@@ -172,7 +176,23 @@ export async function POST(req: NextRequest) {
   if (!admin) {
     return NextResponse.json(
       { status: 'error', error: 'Database storage is unavailable right now. Retry shortly.' },
-      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
+    );
+  }
+
+  // Enforce per-tenant cap to prevent webhook proliferation / amplification abuse
+  const { count: existingCount } = await admin
+    .from('delivery_destinations')
+    .select('id', { count: 'exact', head: true })
+    .eq('tenant_id', tenant.tenantId);
+
+  if (typeof existingCount === 'number' && existingCount >= MAX_WEBHOOKS_PER_TENANT) {
+    return NextResponse.json(
+      {
+        status: 'error',
+        error: `Maximum of ${MAX_WEBHOOKS_PER_TENANT} webhook destinations allowed per workspace. Delete an unused webhook first.`,
+      },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -182,7 +202,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json(
       { status: 'error', error: 'Send a valid JSON request body.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -190,7 +210,7 @@ export async function POST(req: NextRequest) {
   if (!name || name.length > 120) {
     return NextResponse.json(
       { status: 'error', error: 'Provide a webhook name between 1 and 120 characters.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -204,7 +224,7 @@ export async function POST(req: NextRequest) {
         status: 'error',
         error: err instanceof Error ? err.message : 'Webhook target_url failed security checks.',
       },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -218,7 +238,7 @@ export async function POST(req: NextRequest) {
         status: 'error',
         error: 'destination_type must be "webhook" or "clay_webhook".',
       },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -233,7 +253,7 @@ export async function POST(req: NextRequest) {
         status: 'error',
         error: 'payload_mode must be "flat_record", "envelope_single", or "envelope_batch".',
       },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -242,7 +262,7 @@ export async function POST(req: NextRequest) {
     if (!Array.isArray(body.event_types) || body.event_types.length === 0) {
       return NextResponse.json(
         { status: 'error', error: 'event_types must be a non-empty array of valid event names.' },
-        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
     const cleaned = Array.from(
@@ -255,7 +275,7 @@ export async function POST(req: NextRequest) {
           status: 'error',
           error: `Unsupported event_types: ${invalid.join(', ')}. Allowed: ${Array.from(ALLOWED_EVENT_TYPES).join(', ')}.`,
         },
-        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
     eventTypes = cleaned;
@@ -265,7 +285,7 @@ export async function POST(req: NextRequest) {
   if (!headersCheck.ok) {
     return NextResponse.json(
       { status: 'error', error: headersCheck.error },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -305,7 +325,7 @@ export async function POST(req: NextRequest) {
   if (error || !data) {
     return NextResponse.json(
       { status: 'error', error: 'We could not create that webhook. Check your inputs and try again.' },
-      { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -327,6 +347,6 @@ export async function POST(req: NextRequest) {
       signing_secret_notice:
         'Save this signing secret now. We encrypt it at rest and will not show it again.',
     },
-    { status: 201, headers: buildTenantHeaders(tenant, 'supabase_live') },
+    { status: 201, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
   );
 }

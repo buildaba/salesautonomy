@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
+import { enforcePublicRateLimit } from '@/lib/security-guard';
 
 const CreateRoomSchema = z.object({
   company_name: z.string().trim().min(1).max(200),
@@ -43,6 +44,9 @@ function getSupabaseAdmin() {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = enforcePublicRateLimit(req, 'admin_rooms', 10, 15 * 60_000);
+  if (!rl.ok) return rl.response;
+
   if (!isAuthorizedAdmin(req)) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized. Valid admin token required.' },
@@ -100,6 +104,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  const rl = enforcePublicRateLimit(req, 'admin_rooms', 10, 15 * 60_000);
+  if (!rl.ok) return rl.response;
+
   if (!isAuthorizedAdmin(req)) {
     return NextResponse.json(
       { success: false, error: 'Unauthorized. Valid admin token required.' },

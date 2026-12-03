@@ -15,6 +15,7 @@ import {
   fetchTenantSyncRuns,
   lookupTenantAccount,
 } from '@/lib/client-accounts';
+import { enforcePublicRateLimit } from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -210,6 +211,9 @@ export async function OPTIONS() {
  * Discovery endpoint for Claude, ChatGPT, Cursor, Clay, and internal AI agents.
  */
 export async function GET(req: NextRequest) {
+  const rl = enforcePublicRateLimit(req, 'mcp_public', 30, 60_000);
+  if (!rl.ok) return rl.response;
+
   const origin = resolvePublicOrigin(req);
 
   return NextResponse.json(
@@ -265,6 +269,17 @@ export async function POST(req: NextRequest) {
     const method = String(body.method || '');
     const params = (body.params as Record<string, unknown>) || {};
 
+    if (
+      method === 'initialize' ||
+      method === 'notifications/initialized' ||
+      method === 'ping' ||
+      method === 'tools/list' ||
+      method === 'resources/list'
+    ) {
+      const rl = enforcePublicRateLimit(req, 'mcp_public', 30, 60_000);
+      if (!rl.ok) return rl.response;
+    }
+
     if (method === 'initialize') {
       return NextResponse.json(
         {
@@ -315,7 +330,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const auth = await resolveTenantContext(req);
+    const auth = await resolveTenantContext(req, { requiredScope: 'mcp' });
     if (!auth.ok) {
       const errHeaders: Record<string, string> = getCorsHeaders();
       if (auth.retryAfterSeconds) {
@@ -664,7 +679,9 @@ export async function POST(req: NextRequest) {
         const restCsvUrl = `${origin}/api/v1/accounts?${qs.toString()}`;
 
         let signedStorageCsvUrl: string | null = null;
-        if (isUnfiltered && !tenant.isSandbox) {
+        const isFullWorkspaceScope =
+          tenant.allowedStates.includes('ALL') && tenant.allowedVerticals.includes('ALL');
+        if (isUnfiltered && !tenant.isSandbox && isFullWorkspaceScope) {
           const runsRes = await fetchTenantSyncRuns(tenant, 1);
           const signedArtifacts = runsRes.runs[0]?.signed_artifacts || {};
           signedStorageCsvUrl =
@@ -748,14 +765,14 @@ export async function POST(req: NextRequest) {
         ),
       },
     );
-  } catch (err: unknown) {
+  } catch {
     return NextResponse.json(
       {
         jsonrpc: '2.0',
         id: rpcId,
         error: {
           code: -32700,
-          message: err instanceof Error ? err.message : 'Invalid JSON-RPC payload',
+          message: 'Invalid JSON-RPC payload.',
         },
       },
       { status: 400, headers: getCorsHeaders() },

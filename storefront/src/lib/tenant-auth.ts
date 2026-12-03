@@ -2,6 +2,10 @@ import crypto from 'crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
 import { sanitizeHeaderPrefix } from '@/lib/crypto-vault';
+import {
+  checkBoundedRateLimit,
+  getTrustedClientIp,
+} from '@/lib/security-guard';
 
 export interface RateLimitInfo {
   limit: number;
@@ -157,14 +161,15 @@ const SANDBOX_KEYS = new Set([
   'sa_sandbox_preview_local',
 ]);
 
-// Sliding-window in-memory rate limit state (60s window)
+// Sliding-window bounded rate limit state (60s window)
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const SANDBOX_RPM_LIMIT = 60;
+const ANON_SANDBOX_RPM_LIMIT = 20;
+const SANDBOX_RPM_LIMIT = 40;
 const LIVE_RPM_LIMIT = 300;
-const rateLimitBuckets = new Map<string, number[]>();
 
-// 60-second in-memory monthly usage cache to avoid hitting Postgres on every request
+// 60-second bounded in-memory monthly usage cache
 const MONTHLY_USAGE_CACHE_TTL_MS = 60_000;
+const MAX_USAGE_CACHE_ENTRIES = 2000;
 interface MonthlyUsageCacheEntry {
   used: number;
   monthKey: string;
@@ -173,8 +178,9 @@ interface MonthlyUsageCacheEntry {
 }
 const monthlyUsageCache = new Map<string, MonthlyUsageCacheEntry>();
 
-// 30-second in-memory workspace white-label cache
+// 30-second bounded in-memory workspace white-label cache
 const WORKSPACE_CACHE_TTL_MS = 30_000;
+const MAX_WORKSPACE_CACHE_ENTRIES = 1000;
 interface WorkspaceCacheEntry {
   whiteLabelConfig: WhiteLabelConfig | null;
   fetchedAt: number;
@@ -182,14 +188,7 @@ interface WorkspaceCacheEntry {
 const workspaceConfigCache = new Map<string, WorkspaceCacheEntry>();
 
 function getClientBucketSuffix(req: NextRequest): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) {
-    const firstIp = forwarded.split(',')[0]?.trim();
-    if (firstIp) return firstIp;
-  }
-  const realIp = req.headers.get('x-real-ip')?.trim();
-  if (realIp) return realIp;
-  return 'local';
+  return getTrustedClientIp(req);
 }
 
 function checkSlidingWindowRateLimit(
@@ -197,46 +196,20 @@ function checkSlidingWindowRateLimit(
   limit: number,
   nowMs = Date.now(),
 ): { allowed: boolean; rateLimit: RateLimitInfo; retryAfterSeconds: number } {
-  // Periodic eviction to keep memory bounded
-  if (rateLimitBuckets.size > 5000) {
-    const cutoff = nowMs - RATE_LIMIT_WINDOW_MS;
-    for (const [k, list] of rateLimitBuckets.entries()) {
-      if (list.length === 0 || list[list.length - 1] < cutoff) {
-        rateLimitBuckets.delete(k);
-      }
-    }
-  }
-
-  const windowStart = nowMs - RATE_LIMIT_WINDOW_MS;
-  const existing = rateLimitBuckets.get(bucketKey) || [];
-  const active = existing.filter((ts) => ts > windowStart);
-
-  if (active.length >= limit) {
-    rateLimitBuckets.set(bucketKey, active);
-    const oldest = active[0] ?? nowMs;
-    const resetMs = oldest + RATE_LIMIT_WINDOW_MS;
-    const resetAt = Math.ceil(resetMs / 1000);
-    const retryAfterSeconds = Math.max(1, Math.ceil((resetMs - nowMs) / 1000));
-    return {
-      allowed: false,
-      rateLimit: { limit, remaining: 0, resetAt },
-      retryAfterSeconds,
-    };
-  }
-
-  active.push(nowMs);
-  rateLimitBuckets.set(bucketKey, active);
-  const oldest = active[0] ?? nowMs;
-  const resetAt = Math.ceil((oldest + RATE_LIMIT_WINDOW_MS) / 1000);
-
+  const res = checkBoundedRateLimit({
+    key: `api:${bucketKey}`,
+    limit,
+    windowMs: RATE_LIMIT_WINDOW_MS,
+    nowMs,
+  });
   return {
-    allowed: true,
+    allowed: res.allowed,
     rateLimit: {
-      limit,
-      remaining: Math.max(0, limit - active.length),
-      resetAt,
+      limit: res.limit,
+      remaining: res.remaining,
+      resetAt: res.resetAt,
     },
-    retryAfterSeconds: 0,
+    retryAfterSeconds: res.retryAfterSeconds,
   };
 }
 
@@ -400,9 +373,10 @@ async function getCachedMonthlyUsageCount(params: {
   try {
     let query = params.admin
       .from('usage_logs')
-      .select('id', { count: 'exact', head: true })
+      .select('metadata')
       .gte('created_at', monthStart)
-      .lt('status_code', 400);
+      .lt('status_code', 400)
+      .limit(10000);
 
     if (params.apiKeyId) {
       query = query.eq('api_key_id', params.apiKeyId);
@@ -410,18 +384,31 @@ async function getCachedMonthlyUsageCount(params: {
       query = query.eq('customer_id', params.customerId);
     }
 
-    const { count, error } = await query;
-    if (error || typeof count !== 'number') {
+    const { data, error } = await query;
+    if (error || !Array.isArray(data)) {
       return { used: 0, source: 'fail_open_local' };
     }
 
+    // Sum actual `metadata.credits_charged` (fallback 1 per row) so batch endpoints
+    // cannot bypass quota with 100x matches per single usage_logs row.
+    const totalCredits = data.reduce((sum, row) => {
+      const meta = (row as { metadata?: Record<string, unknown> })?.metadata;
+      const raw = Number(meta?.credits_charged);
+      const weight = Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 1;
+      return sum + weight;
+    }, 0);
+
+    if (monthlyUsageCache.size >= MAX_USAGE_CACHE_ENTRIES) {
+      const oldestKey = monthlyUsageCache.keys().next().value;
+      if (oldestKey !== undefined) monthlyUsageCache.delete(oldestKey);
+    }
     monthlyUsageCache.set(cacheKey, {
-      used: count,
+      used: totalCredits,
       monthKey,
       fetchedAt: now,
       source: 'supabase_live',
     });
-    return { used: count, source: 'supabase_live' };
+    return { used: totalCredits, source: 'supabase_live' };
   } catch {
     return { used: 0, source: 'fail_open_local' };
   }
@@ -432,7 +419,10 @@ async function getCachedMonthlyUsageCount(params: {
  * blocks insecure `?api_key=` query parameters, and enforces sliding-window
  * per-key rate limits and monthly usage caps.
  */
-export async function resolveTenantContext(req: NextRequest): Promise<TenantAuthResult> {
+export async function resolveTenantContext(
+  req: NextRequest,
+  options?: { requiredScope?: 'rest' | 'mcp' },
+): Promise<TenantAuthResult> {
   const rawKey = extractRawApiKey(req);
 
   // Security hardening: reject API keys passed in URL query strings
@@ -449,14 +439,14 @@ export async function resolveTenantContext(req: NextRequest): Promise<TenantAuth
   }
 
   if (!rawKey || SANDBOX_KEYS.has(rawKey)) {
-    const bucketKey = `sandbox:${rawKey || 'anon'}:${getClientBucketSuffix(req)}`;
-    const rl = checkSlidingWindowRateLimit(bucketKey, SANDBOX_RPM_LIMIT);
+    const bucketKey = `sandbox:${getClientBucketSuffix(req)}`;
+    const rl = checkSlidingWindowRateLimit(bucketKey, ANON_SANDBOX_RPM_LIMIT);
     if (!rl.allowed) {
       return {
         ok: false,
         status: 429,
         error:
-          'Sandbox rate limit reached (60 requests per minute). Wait for the reset window or use a live client key.',
+          'Sandbox preview rate limit reached (20 requests per minute). Wait for the reset window or use an API key.',
         retryAfterSeconds: rl.retryAfterSeconds,
         rateLimit: rl.rateLimit,
       };
@@ -477,7 +467,7 @@ export async function resolveTenantContext(req: NextRequest): Promise<TenantAuth
   const { data: keyRow, error } = await admin
     .from('api_keys')
     .select(
-      'id, customer_id, name, scopes, environment, is_active, monthly_limit, expires_at, metadata',
+      'id, customer_id, name, scopes, environment, is_active, rate_limit, monthly_limit, expires_at, metadata',
     )
     .eq('key_hash', keyHash)
     .maybeSingle();
@@ -509,11 +499,32 @@ export async function resolveTenantContext(req: NextRequest): Promise<TenantAuth
   const metadata = (keyRow.metadata as Record<string, unknown>) || {};
   const scopes = (keyRow.scopes as Record<string, unknown>) || {};
   const isLiveEnv = keyRow.environment === 'live';
-  const tenantId = String(metadata.tenant_id || keyRow.customer_id || keyRow.id);
-  const monthlyLimit = Math.max(0, Math.floor(Number(keyRow.monthly_limit || 5000)));
 
-  // Enforce sliding-window per-key rate limit
-  const rpmLimit = isLiveEnv ? LIVE_RPM_LIMIT : SANDBOX_RPM_LIMIT;
+  if (options?.requiredScope === 'mcp' && scopes.mcp === false) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'This API key does not include MCP access scope.',
+    };
+  }
+  if (options?.requiredScope === 'rest' && scopes.rest === false) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'This API key does not include REST API access scope.',
+    };
+  }
+
+  const tenantId = String(metadata.tenant_id || keyRow.customer_id || keyRow.id);
+  const monthlyLimit = Math.max(0, Math.floor(Number(keyRow.monthly_limit || (isLiveEnv ? 5000 : 50))));
+
+  // Enforce sliding-window per-key rate limit respecting DB `rate_limit`
+  const configuredRpm = Number(keyRow.rate_limit);
+  const defaultRpm = isLiveEnv ? LIVE_RPM_LIMIT : SANDBOX_RPM_LIMIT;
+  const rpmLimit =
+    Number.isFinite(configuredRpm) && configuredRpm >= 5
+      ? Math.min(600, Math.floor(configuredRpm))
+      : defaultRpm;
   const rl = checkSlidingWindowRateLimit(`key:${keyRow.id}`, rpmLimit);
   if (!rl.allowed) {
     return {
@@ -525,8 +536,8 @@ export async function resolveTenantContext(req: NextRequest): Promise<TenantAuth
     };
   }
 
-  // Enforce monthly usage cap for live keys using cached usage_logs count
-  if (isLiveEnv && monthlyLimit > 0) {
+  // Enforce monthly usage cap for BOTH live AND persisted sandbox keys
+  if (monthlyLimit > 0) {
     const monthlyUsage = await getCachedMonthlyUsageCount({
       admin,
       apiKeyId: keyRow.id,
@@ -712,13 +723,15 @@ export async function logTenantApiUsage(params: {
 }): Promise<void> {
   if (!params.tenant.authenticated || !params.tenant.customerId) return;
 
-  // Increment in-memory monthly usage counter immediately for burst accuracy
+  // Increment in-memory monthly usage counter by exact credits charged (never 1 for 100-item batch)
   if (params.statusCode < 400) {
     const cacheKey =
       params.tenant.apiKeyId || params.tenant.customerId || params.tenant.tenantId;
     const cached = monthlyUsageCache.get(cacheKey);
     if (cached && cached.source === 'supabase_live') {
-      cached.used += 1;
+      const rawCharged = Number(params.metadata?.credits_charged);
+      const increment = Number.isFinite(rawCharged) && rawCharged > 0 ? Math.floor(rawCharged) : 1;
+      cached.used += increment;
     }
   }
 
@@ -771,50 +784,40 @@ export function isStateAllowed(tenant: TenantContext, state: string | null | und
 }
 
 const DEFAULT_PUBLIC_ORIGIN = 'https://www.salesautonomy.com';
-
-function isInternalBindHost(host: string): boolean {
-  const lower = host.toLowerCase();
-  return (
-    lower.startsWith('0.0.0.0') ||
-    lower.startsWith('127.0.0.1') ||
-    lower.startsWith('[::]') ||
-    lower.startsWith('[::1]')
-  );
-}
+const ALLOWED_PUBLIC_HOSTNAMES = new Set([
+  'www.salesautonomy.com',
+  'salesautonomy.com',
+]);
 
 /**
- * Resolves the public-facing HTTPS origin behind reverse proxies (Railway, Cloudflare, Vercel).
- * Never emits internal container bind addresses such as `https://0.0.0.0:8080`.
+ * Resolves the canonical public-facing HTTPS origin strictly from an allowlist.
+ * Never reflects arbitrary `Host` or `X-Forwarded-Host` headers (prevents cache poisoning
+ * and API-key exfiltration via poisoned OpenAPI / llms.txt / MCP URLs).
  */
 export function resolvePublicOrigin(req: NextRequest): string {
-  const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
-  const hostHeader = req.headers.get('host')?.split(',')[0]?.trim();
-  const rawHost = forwardedHost || hostHeader || '';
+  const envOrigin = (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_PUBLIC_ORIGIN).replace(
+    /\/+$/,
+    '',
+  );
 
-  if (rawHost && !isInternalBindHost(rawHost)) {
-    const isLocalhost = rawHost.toLowerCase().startsWith('localhost');
-    const forwardedProto = req.headers
-      .get('x-forwarded-proto')
-      ?.split(',')[0]
-      ?.trim()
-      .toLowerCase();
-    const proto =
-      forwardedProto === 'http' || forwardedProto === 'https'
-        ? forwardedProto
-        : isLocalhost
-          ? 'http'
-          : 'https';
-    return `${proto}://${rawHost}`;
-  }
+  const rawHost = (
+    req.headers.get('x-forwarded-host')?.split(',').pop()?.trim() ||
+    req.headers.get('host')?.split(',')[0]?.trim() ||
+    ''
+  ).toLowerCase();
 
-  try {
-    const parsed = new URL(req.url);
-    if (parsed.host && !isInternalBindHost(parsed.host)) {
-      return parsed.origin;
+  if (rawHost) {
+    const hostWithoutPort = rawHost.replace(/:\d+$/, '');
+    if (ALLOWED_PUBLIC_HOSTNAMES.has(hostWithoutPort)) {
+      return `https://${hostWithoutPort}`;
     }
-  } catch {
-    // Fall through to env / canonical origin
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      (hostWithoutPort === 'localhost' || hostWithoutPort === '127.0.0.1')
+    ) {
+      return `http://${rawHost}`;
+    }
   }
 
-  return (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, '');
+  return envOrigin;
 }

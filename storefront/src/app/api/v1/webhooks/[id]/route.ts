@@ -10,11 +10,11 @@ import {
 import {
   buildTenantHeaders,
   createAuthErrorResponse,
-  createCorsPreflightResponse,
   getSupabaseAdmin,
   logTenantApiUsage,
   resolveTenantContext,
 } from '@/lib/tenant-auth';
+import { getRestrictedCorsHeaders } from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,8 +54,8 @@ function redactDestination(row: Record<string, unknown>) {
   };
 }
 
-export async function OPTIONS() {
-  return createCorsPreflightResponse();
+export async function OPTIONS(req: NextRequest) {
+  return new NextResponse(null, { status: 204, headers: getRestrictedCorsHeaders(req) });
 }
 
 /**
@@ -66,8 +66,9 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   const startedAt = Date.now();
+  const cors = getRestrictedCorsHeaders(req);
   const auth = await resolveTenantContext(req);
-  if (!auth.ok) return createAuthErrorResponse(auth);
+  if (!auth.ok) return createAuthErrorResponse(auth, cors);
 
   const { tenant } = auth;
   if (!tenant.authenticated || tenant.isSandbox) {
@@ -76,7 +77,7 @@ export async function GET(
         status: 'error',
         error: 'Webhook management requires a live client API key. Sandbox keys are read-only.',
       },
-      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog') },
+      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog', cors) },
     );
   }
 
@@ -84,7 +85,7 @@ export async function GET(
   if (!UUID_REGEX.test(id || '')) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook ID must be a valid UUID.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -92,7 +93,7 @@ export async function GET(
   if (!admin) {
     return NextResponse.json(
       { status: 'error', error: 'Database storage is unavailable right now. Retry shortly.' },
-      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -108,7 +109,7 @@ export async function GET(
   if (error || !data) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook destination not found in this workspace.' },
-      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -125,7 +126,7 @@ export async function GET(
       status: 'ok',
       webhook: redactDestination(data as Record<string, unknown>),
     },
-    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live') },
+    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
   );
 }
 
@@ -138,8 +139,9 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> },
 ) {
   const startedAt = Date.now();
+  const cors = getRestrictedCorsHeaders(req);
   const auth = await resolveTenantContext(req);
-  if (!auth.ok) return createAuthErrorResponse(auth);
+  if (!auth.ok) return createAuthErrorResponse(auth, cors);
 
   const { tenant } = auth;
   if (!tenant.authenticated || tenant.isSandbox) {
@@ -148,7 +150,7 @@ export async function PATCH(
         status: 'error',
         error: 'Webhook management requires a live client API key. Sandbox keys are read-only.',
       },
-      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog') },
+      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog', cors) },
     );
   }
 
@@ -156,7 +158,7 @@ export async function PATCH(
   if (!UUID_REGEX.test(id || '')) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook ID must be a valid UUID.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -164,7 +166,7 @@ export async function PATCH(
   if (!admin) {
     return NextResponse.json(
       { status: 'error', error: 'Database storage is unavailable right now. Retry shortly.' },
-      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -174,7 +176,7 @@ export async function PATCH(
   } catch {
     return NextResponse.json(
       { status: 'error', error: 'Send a valid JSON request body.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -188,7 +190,7 @@ export async function PATCH(
   if (existingErr || !existing) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook destination not found in this workspace.' },
-      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -201,7 +203,7 @@ export async function PATCH(
     if (!name || name.length > 120) {
       return NextResponse.json(
         { status: 'error', error: 'name must be between 1 and 120 characters.' },
-        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
     updates.name = name;
@@ -218,7 +220,7 @@ export async function PATCH(
           status: 'error',
           error: err instanceof Error ? err.message : 'Webhook target_url failed security checks.',
         },
-        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
   }
@@ -228,7 +230,7 @@ export async function PATCH(
     if (!ALLOWED_DEST_TYPES.has(dt)) {
       return NextResponse.json(
         { status: 'error', error: 'destination_type must be "webhook" or "clay_webhook".' },
-        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
     updates.destination_type = dt;
@@ -244,7 +246,7 @@ export async function PATCH(
           status: 'error',
           error: 'payload_mode must be "flat_record", "envelope_single", or "envelope_batch".',
         },
-        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
     updates.payload_mode = pm;
@@ -254,7 +256,7 @@ export async function PATCH(
     if (!Array.isArray(body.event_types) || body.event_types.length === 0) {
       return NextResponse.json(
         { status: 'error', error: 'event_types must be a non-empty array of valid event names.' },
-        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
     const cleaned = Array.from(
@@ -264,7 +266,7 @@ export async function PATCH(
     if (invalid.length > 0) {
       return NextResponse.json(
         { status: 'error', error: `Unsupported event_types: ${invalid.join(', ')}.` },
-        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
     updates.event_types = cleaned;
@@ -274,7 +276,7 @@ export async function PATCH(
     if (typeof body.is_active !== 'boolean') {
       return NextResponse.json(
         { status: 'error', error: 'is_active must be a boolean.' },
-        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+        { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
       );
     }
     updates.is_active = body.is_active;
@@ -288,7 +290,7 @@ export async function PATCH(
       if (!headersCheck.ok) {
         return NextResponse.json(
           { status: 'error', error: headersCheck.error },
-          { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+          { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
         );
       }
       updates.custom_headers_encrypted =
@@ -341,7 +343,7 @@ export async function PATCH(
   if (updateErr || !updated) {
     return NextResponse.json(
       { status: 'error', error: 'We could not update that webhook. Try again shortly.' },
-      { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -366,7 +368,7 @@ export async function PATCH(
           }
         : {}),
     },
-    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live') },
+    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
   );
 }
 
@@ -379,8 +381,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> },
 ) {
   const startedAt = Date.now();
+  const cors = getRestrictedCorsHeaders(req);
   const auth = await resolveTenantContext(req);
-  if (!auth.ok) return createAuthErrorResponse(auth);
+  if (!auth.ok) return createAuthErrorResponse(auth, cors);
 
   const { tenant } = auth;
   if (!tenant.authenticated || tenant.isSandbox) {
@@ -389,7 +392,7 @@ export async function DELETE(
         status: 'error',
         error: 'Webhook management requires a live client API key. Sandbox keys are read-only.',
       },
-      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog') },
+      { status: 403, headers: buildTenantHeaders(tenant, 'sandbox_catalog', cors) },
     );
   }
 
@@ -397,7 +400,7 @@ export async function DELETE(
   if (!UUID_REGEX.test(id || '')) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook ID must be a valid UUID.' },
-      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 400, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -405,7 +408,7 @@ export async function DELETE(
   if (!admin) {
     return NextResponse.json(
       { status: 'error', error: 'Database storage is unavailable right now. Retry shortly.' },
-      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 503, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -419,14 +422,14 @@ export async function DELETE(
   if (error) {
     return NextResponse.json(
       { status: 'error', error: 'We could not delete that webhook. Try again shortly.' },
-      { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 500, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
   if (!Array.isArray(data) || data.length === 0) {
     return NextResponse.json(
       { status: 'error', error: 'Webhook destination not found in this workspace.' },
-      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live') },
+      { status: 404, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
     );
   }
 
@@ -440,6 +443,6 @@ export async function DELETE(
 
   return NextResponse.json(
     { status: 'ok', deleted: true, id },
-    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live') },
+    { status: 200, headers: buildTenantHeaders(tenant, 'supabase_live', cors) },
   );
 }

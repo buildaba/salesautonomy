@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/tenant-auth';
+import { enforcePublicRateLimit } from '@/lib/security-guard';
 import {
   assertSafeWebhookUrl,
   dispatchSignedWebhook,
@@ -94,6 +95,7 @@ async function testHubSpotConnection(accessToken: string): Promise<{ ok: boolean
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',
       },
+      redirect: 'manual',
       signal: controller.signal,
     });
 
@@ -173,6 +175,7 @@ async function testSalesforceConnection(params: {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
       body: form.toString(),
+      redirect: 'manual',
       signal: controller.signal,
     });
 
@@ -189,10 +192,26 @@ async function testSalesforceConnection(params: {
     }
 
     const sfAccessToken = tokenJson.access_token;
-    const apiBase =
-      typeof tokenJson.instance_url === 'string' && tokenJson.instance_url.startsWith('https://')
-        ? tokenJson.instance_url.replace(/\/+$/, '')
-        : baseUrl;
+    let apiBase = baseUrl;
+    if (typeof tokenJson.instance_url === 'string' && tokenJson.instance_url.trim()) {
+      try {
+        const returnedUrl = await assertSafeWebhookUrl(tokenJson.instance_url.trim());
+        const returnedHost = returnedUrl.hostname.toLowerCase();
+        if (returnedHost.endsWith('.salesforce.com') || returnedHost.endsWith('.force.com')) {
+          apiBase = `${returnedUrl.protocol}//${returnedUrl.host}`;
+        } else {
+          return {
+            ok: false,
+            detail: 'Salesforce returned an untrusted instance_url host outside salesforce.com.',
+          };
+        }
+      } catch {
+        return {
+          ok: false,
+          detail: 'Salesforce returned an invalid or private instance_url.',
+        };
+      }
+    }
 
     const queryRes = await fetch(
       `${apiBase}/services/data/v61.0/query?q=${encodeURIComponent('SELECT Id FROM Account LIMIT 1')}`,
@@ -202,6 +221,7 @@ async function testSalesforceConnection(params: {
           Authorization: `Bearer ${sfAccessToken}`,
           Accept: 'application/json',
         },
+        redirect: 'manual',
         signal: controller.signal,
       },
     );
@@ -345,10 +365,30 @@ async function testWebhookConnection(params: {
   }
 }
 
+async function claimConnectTokenAtomically(
+  admin: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  tokenId: string,
+  provider: ProviderKind,
+  nowIso: string,
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from('client_connect_tokens')
+    .update({ used_at: nowIso, used_provider: provider })
+    .eq('id', tokenId)
+    .is('used_at', null)
+    .select('id')
+    .maybeSingle();
+
+  return !error && Boolean(data?.id);
+}
+
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ token: string }> },
 ) {
+  const rl = enforcePublicRateLimit(req, 'connect_token_get', 25, 15 * 60_000);
+  if (!rl.ok) return rl.response;
+
   const { token } = await context.params;
   const resolved = await fetchActiveToken(token);
   if (!resolved.ok) {
@@ -393,6 +433,9 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ token: string }> },
 ) {
+  const rl = enforcePublicRateLimit(req, 'connect_token_post', 20, 15 * 60_000);
+  if (!rl.ok) return rl.response;
+
   const { token } = await context.params;
   const resolved = await fetchActiveToken(token);
   if (!resolved.ok) {
@@ -442,6 +485,14 @@ export async function POST(
 
     const encrypted = encryptSecret(JSON.stringify({ access_token: accessToken }));
     const nowIso = new Date().toISOString();
+
+    const claimed = await claimConnectTokenAtomically(admin, row.id, 'hubspot', nowIso);
+    if (!claimed) {
+      return NextResponse.json(
+        { status: 'error', error: 'This one-time setup link has already been used.' },
+        { status: 410 },
+      );
+    }
 
     const { error: credErr } = await admin.from('tenant_credentials').upsert(
       {
@@ -512,6 +563,14 @@ export async function POST(
       }),
     );
     const nowIso = new Date().toISOString();
+
+    const claimed = await claimConnectTokenAtomically(admin, row.id, 'salesforce', nowIso);
+    if (!claimed) {
+      return NextResponse.json(
+        { status: 'error', error: 'This one-time setup link has already been used.' },
+        { status: 410 },
+      );
+    }
 
     const { error: credErr } = await admin.from('tenant_credentials').upsert(
       {
@@ -597,6 +656,15 @@ export async function POST(
   }
 
   const nowIso = new Date().toISOString();
+
+  const claimed = await claimConnectTokenAtomically(admin, row.id, provider, nowIso);
+  if (!claimed) {
+    return NextResponse.json(
+      { status: 'error', error: 'This one-time setup link has already been used.' },
+      { status: 410 },
+    );
+  }
+
   const encryptedSecret = encryptSecret(signingSecret);
   const encryptedCustomHeaders =
     customAuthHeaderName && customAuthHeaderValue

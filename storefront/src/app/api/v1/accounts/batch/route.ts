@@ -3,6 +3,7 @@ import {
   resolveTenantContext,
   checkAndEnforceQuota,
   logTenantApiUsage,
+  createAuthErrorResponse,
   getCorsHeaders,
   getCreditHeaders,
   createCorsPreflightResponse,
@@ -38,13 +39,23 @@ export async function POST(req: NextRequest) {
   const auth = await resolveTenantContext(req);
 
   if (!auth.ok) {
-    return NextResponse.json(
-      { status: 'error', error: auth.error },
-      { status: auth.status, headers: getCorsHeaders() },
-    );
+    return createAuthErrorResponse(auth);
   }
 
   const { tenant } = auth;
+
+  // Require an authenticated API key (sandbox or live) on batch enrichment to prevent
+  // anonymous 100-item scraping loops with zero monthly credit metering.
+  if (!tenant.authenticated) {
+    return NextResponse.json(
+      {
+        status: 'error',
+        error:
+          'Batch enrichment requires an API key in the x-api-key or Authorization: Bearer header. Mint a free sandbox key at /dashboard.',
+      },
+      { status: 401, headers: getCorsHeaders() },
+    );
+  }
 
   let body: Record<string, unknown>;
   try {
@@ -129,7 +140,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         status: 'error',
-        error: `Batch matched ${totalMatched} accounts, but only ${quota.remaining} credits remain this month. Send a smaller batch or wait for reset.`,
+        error: `Insufficient monthly credits remaining (${quota.remaining} left). Send a smaller batch or wait for monthly reset.`,
         monthly_limit: quota.limit,
         used_this_month: quota.used,
         credits_remaining: quota.remaining,

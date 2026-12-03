@@ -3,6 +3,7 @@ import {
   resolveTenantContext,
   checkAndEnforceQuota,
   logTenantApiUsage,
+  createAuthErrorResponse,
   getCorsHeaders,
   getCreditHeaders,
   createCorsPreflightResponse,
@@ -32,10 +33,7 @@ export async function POST(req: NextRequest) {
   const auth = await resolveTenantContext(req);
 
   if (!auth.ok) {
-    return NextResponse.json(
-      { status: 'error', error: auth.error },
-      { status: auth.status, headers: getCorsHeaders() },
-    );
+    return createAuthErrorResponse(auth);
   }
 
   const { tenant } = auth;

@@ -59,14 +59,15 @@ test('legacy /api/rooms and /api/parse-profile routes are locked down and fail c
   assert.match(parseProfile, /status:\s*410/);
 });
 
-test('privacy request API fails closed (503), writes domain_suppressions, and logs zero personal emails', () => {
+test('privacy request API fails closed (503), rate-limits, avoids unverified suppression poisoning, and logs zero personal emails', () => {
   const privacyApi = fs.readFileSync(
     path.join(REPO_ROOT, 'storefront/src/app/api/privacy/request/route.ts'),
     'utf8',
   );
-  assert.match(privacyApi, /domain_suppressions/);
   assert.match(privacyApi, /privacy_requests/);
+  assert.match(privacyApi, /enforcePublicRateLimit/);
   assert.match(privacyApi, /status:\s*503/);
+  assert.equal(/\.from\(\s*['"]domain_suppressions['"]\s*\)/.test(privacyApi), false, 'Must not auto-upsert domain_suppressions on unverified anonymous POST');
   assert.equal(/contact_email\s*:/.test(privacyApi), false, 'Must not log raw contact_email');
 
   const privacyPage = fs.readFileSync(
