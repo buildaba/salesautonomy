@@ -2,7 +2,6 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Check,
-  X,
   Database,
   RefreshCw,
   ShieldCheck,
@@ -29,11 +28,11 @@ const USE_CASES = [
     tag: 'Live Web & Tech-Stack Scans',
     title: 'Detect exact software across niche markets',
     summary:
-      'Scan thousands of hard-to-track organizations—like K-12 school districts or regional groups—to identify the exact hiring, HR, or core platform they run today.',
+      'Scan hard-to-track organizations—like K-12 school districts or regional groups—to identify the exact hiring, HR, or core platform they run today.',
     columns: [
-      'Live platform detection with confidence score',
+      'Live platform detection with clickable careers proof',
       'Active vs. closed status verified automatically',
-      'Clean domains, careers links, and target buyer titles',
+      'Clean domains and target buyer titles ready for outreach',
     ],
   },
   {
@@ -42,11 +41,11 @@ const USE_CASES = [
     tag: 'Multi-Location Healthcare',
     title: 'Roll up independent clinic and dental groups',
     summary:
-      'Map every independent medical, dental, or therapy group with 4+ locations cleanly under its true parent company—never 8 duplicate branch rows.',
+      'Map every medical, dental, or therapy group with 2+ locations cleanly under its true parent company—never 8 duplicate branch rows.',
     columns: [
       'Verified clinic count and operating states',
       'Independent vs. PE or national-chain ownership',
-      'Clean domains, leadership page links, and target buyer titles',
+      'Clean domains, leadership pages, and target buyer titles',
     ],
   },
   {
@@ -55,10 +54,10 @@ const USE_CASES = [
     tag: 'Commercial Trades & Permits',
     title: 'Catch facility expansions and licensed contractors',
     summary:
-      'Combine state contractor boards, commercial building permits across major U.S. metros, and live web checks so reps reach commercial buyers right as projects start.',
+      'Combine commercial building permits across major U.S. metros with live website checks so reps reach buyers right as projects start.',
     columns: [
-      'Active license class and commercial focus verified',
-      'Recent commercial buildout permits in major U.S. metros',
+      'Active license class and commercial project focus verified',
+      'Recent commercial buildout permits with valuation & dates',
       'Clean domains, team page links, and target buyer titles',
     ],
   },
@@ -68,39 +67,12 @@ const USE_CASES = [
     tag: 'Fleets, Warehouses & Franchises',
     title: 'Track operating units and ownership shifts',
     summary:
-      'Find regional truck fleets, cold-storage warehouses, or multi-unit franchise operators that standard contact lists ignore or mislabel.',
+      'Find regional commercial fleets, warehouses, or multi-unit operators that standard contact lists ignore or mislabel.',
     columns: [
-      'Active fleet size, facility count, or unit count',
+      'Active fleet size, driver counts, or unit counts verified',
       'Acquisitions, new openings, and operating status changes',
       'Clean domains, parent structure, and target buyer titles',
     ],
-  },
-];
-
-const MONDAY_UPDATES = [
-  {
-    account: 'Midwest Dental Partners',
-    change: 'Opened 2 new clinics in Columbus',
-    tag: 'New Expansion',
-    action: 'Added to active target list',
-  },
-  {
-    account: 'Summit Cold Storage',
-    change: 'New 45,000 sq ft facility permit filed',
-    tag: 'Fresh Permit',
-    action: 'Flagged as hot expansion signal',
-  },
-  {
-    account: 'Heartland Fleet Group',
-    change: 'Acquired by national holding company',
-    tag: 'Ownership Shift',
-    action: 'Removed from independent fit list',
-  },
-  {
-    account: 'Oakridge School District',
-    change: 'Switched live career portal to new ATS',
-    tag: 'Tech-Stack Change',
-    action: 'Updated in HubSpot & Clay',
   },
 ];
 
@@ -109,7 +81,7 @@ const STEPS = [
     step: '01',
     timing: '48 Hours · Free',
     title: 'Approve 50 accounts first',
-    body: 'Tell us what makes a company a great fit. We send 50 verified sample accounts with source links so you check the quality before paying a dollar.',
+    body: 'Tell us what makes a company a great fit. We send 50 verified sample accounts with clickable proof links before you spend a dollar.',
     outcomes: [
       '50 real companies matched to your exact buyer criteria',
       'Grouped cleanly by parent company with source links',
@@ -118,20 +90,20 @@ const STEPS = [
   },
   {
     step: '02',
-    timing: 'Days 1–14 · Full Build',
+    timing: '5–7 or 14 Days · Full Build',
     title: 'We build your full database',
-    body: 'We pull public records, state licenses, permits, and live websites—merging duplicates and researching up to 5 custom fields per company.',
+    body: 'Start from one of our 8 proven verticals (5–7 days) or commission a brand-new niche from scratch (14 days), verified to your 5 custom columns.',
     outcomes: [
       'Complete custom account database with verified domains',
       'Up to 5 custom-researched fields per company',
-      'Delivered straight to HubSpot, Salesforce, Clay, CSV, or API',
+      'Delivered to HubSpot, Salesforce, Clay, CSV, or API',
     ],
   },
   {
     step: '03',
     timing: 'Every Monday · Optional',
     title: 'Fresh updates sync weekly',
-    body: 'New openings, new locations, permits, software shifts, and acquisitions sync straight to your source of truth every Monday morning.',
+    body: 'New openings, expansions, permits, software shifts, and acquisitions sync straight to your source of truth every Monday morning.',
     outcomes: [
       'Only new and changed accounts synced—zero clutter',
       'Closed or acquired companies flagged automatically',
@@ -143,23 +115,23 @@ const STEPS = [
 const FAQS: FAQItem[] = [
   {
     q: 'Do we have to learn or log into another dashboard?',
-    a: 'No. There is no new dashboard to manage. We connect clean account records straight into HubSpot, Salesforce, Clay, CSV sheets, REST API, or your private MCP key inside Claude and ChatGPT.',
+    a: 'No. There is no new dashboard to manage. We push clean account records straight into HubSpot, Salesforce, Clay, CSV sheets, REST API, or your private MCP key inside Claude and ChatGPT.',
   },
   {
     q: 'Do you sell personal contact emails, or how do we find contacts?',
-    a: 'We focus strictly on verified company data—clean parent companies, verified domains, public leadership pages, and target buyer titles. That plugs straight into Clay or your existing email finder. If you do not have one wired yet, we connect your own email-finder key inside your CRM during setup.',
+    a: 'We deliver strictly verified company data—clean parent companies, verified domains, public leadership pages, and target buyer titles. That plugs straight into Clay or your email finder. If you need help wiring your own email-finder key inside your CRM, we connect it during setup.',
   },
   {
     q: 'Can we inspect real accounts before paying anything?',
     a: 'Yes. Tell us which companies you sell to and we will deliver 50 real, verified sample accounts within 48 hours for free. You approve the exact format and accuracy before we build the full database.',
   },
   {
-    q: 'Do you run cold email campaigns or compete with outbound agencies?',
-    a: 'No. We strictly build and refresh the account database underneath your workflow. You own your CRM, Clay tables, outreach, and client relationships.',
+    q: 'What is the difference between Proven Vertical ($3,500) and Custom Build ($4,500)?',
+    a: 'Proven Vertical starts from one of our 8 ready data pipelines (Healthcare, Fleets, K-12, Permits, GovCon, Benefits, and more), still built fresh to your exact filters and 5 custom columns in 5–7 days. Custom Build wires brand-new public sources from scratch for any niche outside our catalog in 14 days.',
   },
   {
     q: 'Do we keep the entire database if we pause weekly updates?',
-    a: 'Yes. Every company record, custom fit column, and source link delivered during your build stays 100% yours forever.',
+    a: 'Yes. Every company record, custom fit column, and source link delivered stays 100% yours forever.',
   },
 ];
 
@@ -177,7 +149,7 @@ export default function HomePage() {
           <div className="max-w-3xl">
             <ScrollReveal delay={0}>
               <PremiumPill className="mb-7">
-                Custom Account Databases · Built in 14 Days
+                Custom Account Databases &middot; Live in 5&ndash;7 or 14 Days
               </PremiumPill>
             </ScrollReveal>
 
@@ -219,13 +191,13 @@ export default function HomePage() {
               {[
                 {
                   icon: FileCheck2,
-                  title: 'Test the Data Free',
+                  title: 'Test 50 Accounts Free',
                   desc: 'Inspect 50 real accounts from your market in 48 hours before paying a dollar.',
                 },
                 {
                   icon: Database,
                   title: '5 Custom Fit Columns',
-                  desc: 'Researched yes/no answers, parent grouping, site counts, and live source links.',
+                  desc: 'Researched yes/no answers, parent grouping, site counts, and live proof links.',
                 },
                 {
                   icon: RefreshCw,
@@ -234,8 +206,8 @@ export default function HomePage() {
                 },
                 {
                   icon: Clock,
-                  title: '14-Day Live Guarantee',
-                  desc: 'Full database live in 14 days—or we waive the second payment and finish free.',
+                  title: 'On-Time Live Guarantee',
+                  desc: 'Proven verticals live in 5–7 days, custom builds in 14—or we finish free.',
                 },
               ].map((item) => {
                 const Icon = item.icon;
@@ -256,8 +228,33 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. THE MESSY WAY VS. THE CLEAN PATH — Dedicated Data Engineering Behind Your CRM */}
-      <section className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09]">
+      {/* 2. REAL VERIFIED PROOF — Live Output Right Under Hero */}
+      <section
+        id="inside-the-engine"
+        className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09] scroll-mt-16"
+      >
+        <div className="max-w-6xl mx-auto px-6">
+          <ScrollReveal>
+            <div className="max-w-2xl mb-12">
+              <p className="text-xs font-medium text-[#5c5852] mb-2">Real Output</p>
+              <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
+                See what actually lands in your CRM.
+              </h2>
+              <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
+                Click through real companies pulled, merged, and verified by our pipeline—complete
+                with live domains and public record proof links.
+              </p>
+            </div>
+          </ScrollReveal>
+
+          <ScrollReveal delay={0.08}>
+            <InteractiveDatabaseShowcase />
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* 3. HOW THE DATA FLOWS — Messy Way vs. Dedicated Data Pipeline */}
+      <section className="py-20 sm:py-24 border-t border-black/[0.09]">
         <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
             <div className="max-w-2xl mb-12">
@@ -278,8 +275,11 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. REAL USE CASES — Concrete Vertical Breakdowns */}
-      <section id="use-cases" className="py-20 sm:py-24 border-t border-black/[0.09] scroll-mt-16">
+      {/* 4. REAL USE CASES — Concrete Vertical Breakdowns */}
+      <section
+        id="use-cases"
+        className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09] scroll-mt-16"
+      >
         <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
@@ -289,15 +289,15 @@ export default function HomePage() {
                   Built for the markets other providers miss.
                 </h2>
                 <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                  Whether you need live software detection across niche organizations or multi-site
-                  operators grouped under one parent company, we map your exact target accounts.
+                  Start from one of our 8 proven verticals or bring your own niche. Every database
+                  is researched fresh to your exact rules.
                 </p>
               </div>
               <Link
                 href="/use-cases"
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-[#141413] hover:text-[#2e6f40] transition-colors shrink-0"
               >
-                <span>See all use cases &amp; custom columns</span>
+                <span>See all 8 verticals &amp; custom columns</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -351,349 +351,141 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. WHAT YOU GET — Interactive Live Studio Showcase */}
+      {/* 5. HOW IT WORKS + PURE DATA PARTNER */}
       <section
-        id="inside-the-engine"
-        className="py-20 sm:py-28 bg-[#f0eee6]/70 border-t border-black/[0.09] scroll-mt-16"
-      >
-        <div className="max-w-6xl mx-auto px-6">
-          <ScrollReveal>
-            <div className="max-w-2xl mb-12">
-              <p className="text-xs font-medium text-[#5c5852] mb-2">What You Get</p>
-              <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                See what actually lands in your CRM.
-              </h2>
-              <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Click through a real example of how we organize, verify, and sync your account data.
-              </p>
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal delay={0.08}>
-            <InteractiveDatabaseShowcase />
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* 5. BEFORE VS. AFTER — Tactile Comparison */}
-      <section
-        id="what-you-get"
+        id="how-it-works"
         className="py-20 sm:py-24 border-t border-black/[0.09] scroll-mt-16"
       >
-        <div className="max-w-6xl mx-auto px-6">
-          <ScrollReveal>
-            <div className="max-w-2xl mb-12">
-              <p className="text-xs font-medium text-[#5c5852] mb-2">Before &amp; After</p>
-              <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                Why custom account data beats a standard export.
-              </h2>
-              <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Generic lead databases dump broad guesses into flat spreadsheets. We build a clean
-                market map that proves why every single account belongs on your list.
-              </p>
-            </div>
-          </ScrollReveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-            <ScrollReveal delay={0.05} className="h-full">
-              <div className="h-full bg-[#f5f2ea]/85 border border-black/[0.09] rounded-2xl p-7 sm:p-8 flex flex-col justify-between">
-                <div>
-                  <div className="inline-block text-xs font-medium text-[#6b665e] bg-white border border-black/8 px-2.5 py-1 rounded-md mb-4">
-                    Standard Lead Database Export
-                  </div>
-                  <p className="text-sm font-medium text-[#141413] mb-5 pb-4 border-b border-black/[0.08]">
-                    &ldquo;Healthcare companies in the Midwest, 50–500 employees&rdquo;
-                  </p>
-                  <ul className="space-y-3 text-sm text-[#5c5852]">
-                    {[
-                      'Broad industry tags that mix hospitals, gyms, and billing agencies',
-                      'One 8-clinic group shows up 8 separate times with broken names',
-                      'Guessed revenue and employee counts with zero source links',
-                      'Misses independent operators that rarely update LinkedIn',
-                      'Starts going stale the afternoon you download the CSV',
-                    ].map((line) => (
-                      <li key={line} className="flex items-start gap-2.5 leading-relaxed">
-                        <X className="w-4 h-4 text-[#b91c1c] shrink-0 mt-0.5" />
-                        <span>{line}</span>
-                      </li>
-                    ))}
-                  </ul>
+        <div className="max-w-6xl mx-auto px-6 space-y-12">
+          <div>
+            <ScrollReveal>
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                <div className="max-w-2xl">
+                  <p className="text-xs font-medium text-[#5c5852] mb-2">How It Works</p>
+                  <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413]">
+                    See 50 real accounts first. Go live fast.
+                  </h2>
                 </div>
+                <Link
+                  href="/pilot"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#141413] hover:text-[#2e6f40] transition-colors shrink-0"
+                >
+                  <span>Start with 50 free accounts</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
             </ScrollReveal>
 
-            <ScrollReveal delay={0.12} className="h-full">
-              <TiltSurface className="rounded-2xl">
-                <div className="h-full bg-white border-2 border-[#141413]/20 rounded-2xl p-7 sm:p-8 flex flex-col justify-between shadow-[0_12px_36px_rgba(20,20,19,0.06)]">
-                  <div>
-                    <div className="inline-block text-xs font-medium text-[#141413] bg-[#f0eee6] border border-black/[0.08] px-2.5 py-1 rounded-md mb-4">
-                      sales autonomy Custom Database
+            <ScrollReveal delay={0.08}>
+              <div className="rounded-3xl bg-white border border-black/[0.1] overflow-hidden shadow-[0_14px_40px_rgba(20,20,19,0.04)]">
+                <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.08]">
+                  {STEPS.map((item) => (
+                    <div
+                      key={item.step}
+                      className="group p-8 sm:p-9 flex flex-col justify-between hover:bg-[#faf9f5]/80 transition-colors duration-300"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-3 pb-6 mb-6 border-b border-black/[0.07]">
+                          <span className="font-serif text-5xl font-normal tracking-[-0.04em] leading-none text-[#141413]/20 group-hover:text-[#141413]/45 transition-colors duration-300">
+                            {item.step}
+                          </span>
+                          <span className="px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.07] text-[11px] font-medium text-[#5c5852]">
+                            {item.timing}
+                          </span>
+                        </div>
+
+                        <h3 className="text-2xl font-serif font-medium text-[#141413] mb-3 leading-snug">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm text-[#5c5852] leading-relaxed">{item.body}</p>
+                      </div>
+
+                      <div className="pt-6 mt-8 border-t border-black/[0.07]">
+                        <div className="text-[11px] font-medium text-[#6b665e] mb-3">
+                          What you receive
+                        </div>
+                        <ul className="space-y-2.5 text-xs sm:text-sm text-[#141413]">
+                          {item.outcomes.map((out) => (
+                            <li key={out} className="flex items-start gap-2.5 leading-snug">
+                              <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
+                              <span>{out}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
-                    <p className="text-sm font-medium text-[#141413] mb-5 pb-4 border-b border-black/[0.08]">
-                      &ldquo;Independent outpatient clinics in IL, IN &amp; OH with 5+ sites, no
-                      national parent, and recent expansion&rdquo;
+                  ))}
+                </div>
+              </div>
+            </ScrollReveal>
+          </div>
+
+          {/* Pure Data Partner Card (For Sales Teams, GTM Engineers & Agencies) */}
+          <div id="for-agencies" className="scroll-mt-20">
+            <ScrollReveal delay={0.08}>
+              <div className="bg-white border border-black/[0.11] rounded-3xl p-8 sm:p-10 shadow-[0_12px_36px_rgba(20,20,19,0.04)]">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-9 items-start">
+                  <div className="lg:col-span-5">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#f5f2ea] text-[#141413] text-xs font-medium mb-4">
+                      <Handshake className="w-3.5 h-3.5 text-[#2e6f40]" />
+                      <span>For Sales Teams, RevOps &amp; Agencies</span>
+                    </div>
+                    <h2 className="text-3xl font-serif font-medium tracking-tight text-[#141413] mb-3 leading-snug">
+                      A pure data partner&mdash;never an agency competing for your clients.
+                    </h2>
+                    <p className="text-sm text-[#5c5852] leading-relaxed">
+                      We do not write cold emails, run outbound campaigns, or resell personal contact
+                      lists. You keep full ownership of your email finder, messaging, and client
+                      relationships.
                     </p>
-                    <ul className="space-y-3 text-sm text-[#141413]">
-                      {[
-                        'Every local clinic rolled up cleanly under its true parent company',
-                        'Up to 5 custom-researched fit columns (tech stack, ownership, site count, licenses)',
-                        'Raw facts and "Why They Qualify" notes separated—with live proof links on every row',
-                        'Verified domains, leadership page URLs, and target buyer titles ready for your email tool',
-                        'Delivered straight into HubSpot, Salesforce, Clay, CSV, REST API, or private MCP',
-                      ].map((line) => (
-                        <li key={line} className="flex items-start gap-2.5 leading-relaxed">
-                          <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                          <span>{line}</span>
-                        </li>
-                      ))}
-                    </ul>
+                  </div>
+
+                  <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {[
+                      {
+                        title: 'Ready for Clay & CRMs',
+                        desc: 'Clean parent records, verified domains, and target buyer titles ready for your email tool.',
+                      },
+                      {
+                        title: 'Zero client overlap',
+                        desc: 'Written non-solicitation and white-label delivery available for outbound agencies and consultants.',
+                      },
+                      {
+                        title: 'Private API & MCP included',
+                        desc: 'Every build includes a scoped API key so your team or Claude/ChatGPT can query your database in plain English.',
+                      },
+                      {
+                        title: 'Bring-your-own-key setup',
+                        desc: 'Not using Clay yet? We connect your own email-finder key inside your CRM during setup.',
+                      },
+                    ].map((card) => (
+                      <TiltSurface key={card.title} className="rounded-2xl">
+                        <div className="h-full p-5 rounded-2xl bg-[#faf9f5] border border-black/[0.08] hover:border-black/[0.16] transition-colors">
+                          <div className="text-sm font-medium text-[#141413] mb-1">
+                            {card.title}
+                          </div>
+                          <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed">
+                            {card.desc}
+                          </p>
+                        </div>
+                      </TiltSurface>
+                    ))}
                   </div>
                 </div>
-              </TiltSurface>
+              </div>
             </ScrollReveal>
           </div>
         </div>
       </section>
 
-      {/* 6. WEEKLY UPDATES — Clean Monday Change Log */}
-      <section className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09]">
-        <div className="max-w-5xl mx-auto px-6">
-          <ScrollReveal>
-            <div className="max-w-2xl mb-10">
-              <p className="text-xs font-medium text-[#5c5852] mb-2">Weekly Updates</p>
-              <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                Your market changes every week. Your database should too.
-              </h2>
-              <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Instead of handing you a file that rots in 30 days, our optional weekly sync tracks
-                public registries, metro permits, live websites, and ownership shifts&mdash;pushing
-                only fresh changes straight to your team every Monday.
-              </p>
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal delay={0.08}>
-            <div className="bg-white border border-black/[0.11] rounded-2xl overflow-hidden shadow-[0_8px_28px_rgba(20,20,19,0.04)]">
-              <div className="px-6 py-4 bg-[#faf9f5] border-b border-black/[0.08] flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-medium text-[#141413]">
-                  <span className="w-2 h-2 rounded-full bg-[#2e6f40]" />
-                  <span>Sample Weekly Monday Change Log</span>
-                </div>
-                <span className="text-xs text-[#6b665e]">
-                  Synced cleanly to HubSpot, Salesforce, Clay, or Webhook
-                </span>
-              </div>
-
-              <div className="divide-y divide-black/[0.07]">
-                {MONDAY_UPDATES.map((row) => (
-                  <div
-                    key={row.account}
-                    className="px-6 py-4 grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 items-center text-sm hover:bg-[#faf9f5]/70 transition-colors"
-                  >
-                    <div className="md:col-span-3 font-medium text-[#141413]">{row.account}</div>
-                    <div className="md:col-span-2">
-                      <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#f0eee6] border border-black/[0.08] text-[#141413] text-xs font-medium">
-                        {row.tag}
-                      </span>
-                    </div>
-                    <div className="md:col-span-4 text-[#5c5852]">{row.change}</div>
-                    <div className="md:col-span-3 text-xs font-medium text-[#141413] md:text-right">
-                      {row.action}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* 7. HOW IT WORKS — 3-Column Architectural Editorial Grid */}
-      <section
-        id="how-it-works"
-        className="py-20 sm:py-28 border-t border-black/[0.09] scroll-mt-16"
-      >
-        <div className="max-w-6xl mx-auto px-6">
-          <ScrollReveal>
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-              <div className="max-w-2xl">
-                <p className="text-xs font-medium text-[#5c5852] mb-2">How It Works</p>
-                <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413]">
-                  See 50 real accounts first. Go live in 14 days.
-                </h2>
-              </div>
-              <Link
-                href="/pilot"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#141413] hover:text-[#2e6f40] transition-colors shrink-0"
-              >
-                <span>Start with 50 free accounts</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal delay={0.08}>
-            <div className="rounded-3xl bg-white border border-black/[0.1] overflow-hidden shadow-[0_14px_40px_rgba(20,20,19,0.04)]">
-              <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.08]">
-                {STEPS.map((item) => (
-                  <div
-                    key={item.step}
-                    className="group p-8 sm:p-9 flex flex-col justify-between hover:bg-[#faf9f5]/80 transition-colors duration-300"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-3 pb-6 mb-6 border-b border-black/[0.07]">
-                        <span className="font-serif text-5xl font-normal tracking-[-0.04em] leading-none text-[#141413]/20 group-hover:text-[#141413]/45 transition-colors duration-300">
-                          {item.step}
-                        </span>
-                        <span className="px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.07] text-[11px] font-medium text-[#5c5852]">
-                          {item.timing}
-                        </span>
-                      </div>
-
-                      <h3 className="text-2xl font-serif font-medium text-[#141413] mb-3 leading-snug">
-                        {item.title}
-                      </h3>
-                      <p className="text-sm text-[#5c5852] leading-relaxed">{item.body}</p>
-                    </div>
-
-                    <div className="pt-6 mt-8 border-t border-black/[0.07]">
-                      <div className="text-[11px] font-medium text-[#6b665e] mb-3">
-                        What you receive
-                      </div>
-                      <ul className="space-y-2.5 text-xs sm:text-sm text-[#141413]">
-                        {item.outcomes.map((out) => (
-                          <li key={out} className="flex items-start gap-2.5 leading-snug">
-                            <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                            <span>{out}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* 8. BEST FIT / NOT A FIT + PURE DATA PARTNER */}
-      <section
-        id="for-agencies"
-        className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09] scroll-mt-16"
-      >
-        <div className="max-w-6xl mx-auto px-6 space-y-8">
-          {/* Best Fit / Not a Fit Qualification Box */}
-          <ScrollReveal>
-            <div className="max-w-2xl mb-8">
-              <p className="text-xs font-medium text-[#5c5852] mb-2">Fit Check</p>
-              <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413]">
-                Who this is built for.
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white border border-black/[0.11] rounded-2xl p-7 shadow-[0_4px_16px_rgba(20,20,19,0.03)]">
-                <div className="inline-block text-xs font-medium text-[#141413] bg-[#f0eee6] border border-black/[0.08] px-2.5 py-1 rounded-md mb-4">
-                  Best Fit
-                </div>
-                <ul className="space-y-3 text-sm text-[#141413]">
-                  {[
-                    'B2B teams selling into specialized niches (clinics, K-12, trades, fleets, franchises)',
-                    'RevOps and sales leaders tired of duplicate branch rows and guessed industry tags',
-                    'Clay operators and outbound agencies needing clean, custom account databases',
-                    'Teams with a $10K+ average deal size where precision matters more than mass blasts',
-                  ].map((item) => (
-                    <li key={item} className="flex items-start gap-2.5 leading-relaxed">
-                      <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="bg-[#f5f2ea] border border-black/[0.09] rounded-2xl p-7">
-                <div className="inline-block text-xs font-medium text-[#6b665e] bg-white border border-black/8 px-2.5 py-1 rounded-md mb-4">
-                  Not a Fit
-                </div>
-                <ul className="space-y-3 text-sm text-[#5c5852]">
-                  {[
-                    'Teams looking for a $99 broad spray-and-pray list of 100,000 random contacts',
-                    'Consumer (B2C) lists or bulk personal-email reselling',
-                    'Teams looking to outsource cold email copywriting and inbox sending',
-                    'Markets where standard LinkedIn filters already work cleanly on Day 1',
-                  ].map((item) => (
-                    <li key={item} className="flex items-start gap-2.5 leading-relaxed">
-                      <X className="w-4 h-4 text-[#b91c1c] shrink-0 mt-0.5" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </ScrollReveal>
-
-          {/* Pure Data Partner Card */}
-          <ScrollReveal delay={0.08}>
-            <div className="bg-white border border-black/[0.11] rounded-3xl p-8 sm:p-11 shadow-[0_12px_36px_rgba(20,20,19,0.04)]">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-9 items-start">
-                <div className="lg:col-span-5">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#f5f2ea] text-[#141413] text-xs font-medium mb-4">
-                    <Handshake className="w-3.5 h-3.5 text-[#2e6f40]" />
-                    <span>For Sales Teams, GTM Engineers &amp; Agencies</span>
-                  </div>
-                  <h2 className="text-3xl font-serif font-medium tracking-tight text-[#141413] mb-3 leading-snug">
-                    A pure data partner&mdash;never an agency competing for your clients.
-                  </h2>
-                  <p className="text-sm text-[#5c5852] leading-relaxed">
-                    We do not write cold emails, run outbound campaigns, or resell personal contact
-                    databases. You keep full ownership of your email finder, messaging, and client
-                    relationships.
-                  </p>
-                </div>
-
-                <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {[
-                    {
-                      title: 'Ready for Clay & CRMs',
-                      desc: 'Clean parent records, verified domains, and target buyer titles ready for your email tool.',
-                    },
-                    {
-                      title: 'Zero client overlap',
-                      desc: 'Written non-solicitation and white-label delivery available for outbound agencies and consultants.',
-                    },
-                    {
-                      title: 'Private API & MCP included',
-                      desc: 'Every build includes a scoped API key so your team or Claude/ChatGPT can query your database in plain English.',
-                    },
-                    {
-                      title: 'Bring-your-own-key setup',
-                      desc: 'Not using Clay yet? We connect your own email-finder key inside your CRM so reps still get turnkey contacts.',
-                    },
-                  ].map((card) => (
-                    <TiltSurface key={card.title} className="rounded-2xl">
-                      <div className="h-full p-5 rounded-2xl bg-[#faf9f5] border border-black/[0.08] hover:border-black/[0.16] transition-colors">
-                        <div className="text-sm font-medium text-[#141413] mb-1">{card.title}</div>
-                        <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed">
-                          {card.desc}
-                        </p>
-                      </div>
-                    </TiltSurface>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* 9. SIMPLE TRANSPARENT PRICING */}
+      {/* 6. SIMPLE TRANSPARENT PRICING */}
       <section
         id="pricing"
-        className="py-20 sm:py-28 border-t border-black/[0.09] scroll-mt-16"
+        className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09] scroll-mt-16"
       >
         <div className="max-w-5xl mx-auto px-6">
           <ScrollReveal>
-            <div className="max-w-2xl mb-10">
+            <div className="max-w-2xl mb-9">
               <p className="text-xs font-medium text-[#5c5852] mb-2">Pricing</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
                 Pick a ready vertical or build from scratch.
@@ -705,14 +497,14 @@ export default function HomePage() {
             </div>
           </ScrollReveal>
 
-          <div className="mb-9">
+          <div className="mb-8">
             <PricingTierCards />
           </div>
 
-          <ScrollReveal delay={0.16}>
-            <div className="bg-[#f5f2ea] border border-black/[0.11] rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <ScrollReveal delay={0.14}>
+            <div className="bg-white border border-black/[0.11] rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3.5 max-w-2xl">
-                <div className="w-9 h-9 rounded-xl bg-white border border-black/[0.09] flex items-center justify-center text-[#2e6f40] shrink-0 mt-0.5">
+                <div className="w-9 h-9 rounded-xl bg-[#faf9f5] border border-black/[0.09] flex items-center justify-center text-[#2e6f40] shrink-0 mt-0.5">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
@@ -720,10 +512,9 @@ export default function HomePage() {
                     Approve 50 Accounts First + On-Time Live Guarantee
                   </div>
                   <p className="text-xs sm:text-sm text-[#3d3a34] leading-relaxed">
-                    You inspect 50 real accounts before paying a dollar. Once you approve the build,
-                    pay half upfront and half on delivery (Day 7 for proven verticals, Day 14 for
-                    custom builds)&mdash;if we miss the deadline, we waive the second half and
-                    finish free.
+                    You inspect 50 real accounts before paying a dollar. Once you approve, pay half
+                    upfront and half on delivery (Day 7 for proven verticals, Day 14 for custom
+                    builds)&mdash;if we miss the deadline, we waive the second half and finish free.
                   </p>
                 </div>
               </div>
@@ -738,8 +529,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 10. ANIMATED FAQ ACCORDION */}
-      <section className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09]">
+      {/* 7. FAQ + FINAL CTA */}
+      <section className="py-20 sm:py-24 border-t border-black/[0.09]">
         <div className="max-w-4xl mx-auto px-6">
           <ScrollReveal>
             <div className="mb-10">
@@ -754,15 +545,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 11. FINAL CTA */}
-      <section className="relative py-24 sm:py-32 border-t border-black/[0.09] overflow-hidden paper-grain">
+      <section className="relative py-24 sm:py-28 bg-[#f0eee6]/70 border-t border-black/[0.09] overflow-hidden paper-grain">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(46,111,64,0.045)_0%,transparent_65%)]"
         />
         <div className="relative z-10 max-w-3xl mx-auto px-6 text-center">
           <ScrollReveal>
-            <PremiumPill className="mb-6">Delivered Within 48 Hours · $0</PremiumPill>
+            <PremiumPill className="mb-6">Delivered Within 48 Hours &middot; $0</PremiumPill>
             <h2 className="text-3xl sm:text-5xl font-serif font-medium tracking-tight leading-[1.08] text-[#141413] mb-4">
               See 50 real accounts from your market before spending a dollar.
             </h2>

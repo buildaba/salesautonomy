@@ -16,28 +16,28 @@ const TABS = [
   {
     id: 'organization',
     stepLabel: '01 · Clean Organization',
-    windowTitle: 'How We Organize Locations',
+    windowTitle: 'Live Parent-Company Rollup',
     title: 'One Clean Record Per Company',
     description:
-      'Instead of five messy duplicate entries for the same business, we group every location cleanly under one parent company.',
+      'Instead of dozens of duplicate legal LLCs and clinic listings, we merge every site cleanly under one verified parent company.',
     icon: Database,
   },
   {
     id: 'details',
     stepLabel: '02 · Custom Details',
-    windowTitle: 'Custom Company Details',
+    windowTitle: 'Live Verified 5-Column Record',
     title: 'The Exact Details You Sell On',
     description:
-      'We research up to 5 custom fields tailored to your market—with a direct source link so your reps can trust every fact.',
+      'We verify up to 5 custom fields directly from public records and live websites—with clickable proof attached to every row.',
     icon: FileCheck2,
   },
   {
     id: 'delivery',
     stepLabel: '03 · Automatic Updates',
-    windowTitle: 'Automatic Weekly Delivery',
+    windowTitle: 'Weekly Sync & Plain-English Query',
     title: 'Synced Weekly Where You Work',
     description:
-      'Every Monday, new companies and changes update right inside HubSpot, Salesforce, Clay, or your AI tools—no extra logins required.',
+      'Every Monday, new companies and verified changes sync straight into HubSpot, Salesforce, Clay, or your AI tools—zero new dashboards.',
     icon: RefreshCw,
   },
 ];
@@ -136,7 +136,10 @@ export function InteractiveDatabaseShowcase() {
               <span className="w-2.5 h-2.5 rounded-full bg-black/14" />
             </div>
             <div className="text-xs font-medium text-[#5c5852]">{TABS[active].windowTitle}</div>
-            <div className="text-xs font-medium text-[#6b665e]">Example</div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2e6f40]" />
+              <span>Real Output</span>
+            </div>
           </div>
 
           {/* Animated Body */}
@@ -150,14 +153,14 @@ export function InteractiveDatabaseShowcase() {
                 transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
                 className="w-full"
               >
-                {/* TAB 0: Clean Company Grouping */}
+                {/* TAB 0: Real Cross-LLC Parent Rollup (Concentra) */}
                 {active === 0 && (
                   <div className="space-y-5 max-w-lg mx-auto">
                     <div className="grid grid-cols-3 gap-2.5">
                       {[
-                        { tag: 'Local Site #1', label: 'Columbus East Clinic', sub: 'Public listing' },
-                        { tag: 'Local Site #2', label: 'Dublin Care LLC', sub: 'State license' },
-                        { tag: 'Local Site #3', label: 'Westerville Office', sub: 'Locations page' },
+                        { tag: 'Legal Entity #1', label: 'American Current Care PA', sub: '179 sites · TX/OH/CA' },
+                        { tag: 'Legal Entity #2', label: 'Concentra Health Services', sub: '50 sites · FL/OH/TX' },
+                        { tag: 'Live Web Check', label: 'Concentra Urgent Care', sub: 'concentra.com verified' },
                       ].map((raw, i) => (
                         <motion.div
                           key={raw.label}
@@ -181,7 +184,7 @@ export function InteractiveDatabaseShowcase() {
                       <div className="w-px h-4 bg-black/20" />
                       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#f0eee6] border border-black/[0.09] text-xs font-medium text-[#141413]">
                         <Layers className="w-3.5 h-3.5 text-[#2e6f40]" />
-                        <span>Merged into 1 clean company record</span>
+                        <span>Automatically merged under 1 parent company</span>
                       </div>
                       <div className="w-px h-4 bg-black/20" />
                     </div>
@@ -195,28 +198,37 @@ export function InteractiveDatabaseShowcase() {
                       <div className="flex items-start justify-between gap-3 mb-3">
                         <div>
                           <div className="text-xs font-medium text-[#2e6f40]">
-                            Clean Company Record
+                            Verified Parent Account
                           </div>
                           <h4 className="text-lg font-serif font-medium text-[#141413] mt-0.5">
-                            Midwest Dental Partners
+                            Concentra Urgent Care
                           </h4>
+                          <div className="text-[11px] text-[#6b665e]">
+                            Legal entity: American Current Care PA &middot; 7 operating states
+                          </div>
                         </div>
-                        <span className="px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.08] text-xs font-medium text-[#141413]">
-                          7 Locations
+                        <span className="px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.08] text-xs font-medium text-[#141413] shrink-0">
+                          229 Locations
                         </span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 text-xs pt-3 border-t border-black/8">
                         <div>
-                          <span className="text-[#6b665e] block">Website</span>
-                          <span className="font-medium text-[#141413]">
-                            midwestdentalpartners.com
-                          </span>
+                          <span className="text-[#6b665e] block">Verified Domain</span>
+                          <a
+                            href="https://concentra.com"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium text-[#2e6f40] hover:underline inline-flex items-center gap-1"
+                          >
+                            <span>concentra.com</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
                         </div>
                         <div>
-                          <span className="text-[#6b665e] block">Who to Contact</span>
+                          <span className="text-[#6b665e] block">Target Buyer Titles</span>
                           <span className="font-medium text-[#141413]">
-                            Practice Admin · Managing Partner
+                            VP Clinical Ops &middot; Director of Ops
                           </span>
                         </div>
                       </div>
@@ -224,28 +236,30 @@ export function InteractiveDatabaseShowcase() {
                   </div>
                 )}
 
-                {/* TAB 1: Custom Details You Sell On */}
+                {/* TAB 1: Real 5-Column Verified Record (Action Behavior Centers) */}
                 {active === 1 && (
                   <div className="space-y-4 max-w-lg mx-auto">
                     <div className="flex items-center justify-between pb-3 border-b border-black/10">
                       <div>
-                        <div className="text-xs font-medium text-[#6b665e]">Example Company</div>
+                        <div className="text-xs font-medium text-[#6b665e]">
+                          Live Verified Record &middot; CO, IL, TX
+                        </div>
                         <h4 className="text-xl font-serif font-medium text-[#141413]">
-                          Summit Cold Storage Group
+                          Action Behavior Centers LLC
                         </h4>
                       </div>
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.09] text-xs font-medium text-[#141413]">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#2e6f40]" />
-                        <span>Strong Fit</span>
+                        <span>Verified</span>
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {[
-                        { col: 'Ownership', val: 'Independent (Family-Owned)' },
-                        { col: 'Locations', val: '6 Regional Warehouses' },
-                        { col: 'Recent Growth', val: 'New 45,000 sq ft Permit' },
-                        { col: 'Fleet Size', val: '42 Active Trucks' },
+                        { col: 'Ownership', val: 'PE / Multi-State Chain' },
+                        { col: 'Registered Sites', val: '118 Linked Clinics' },
+                        { col: 'Clinical Specialty', val: 'Autism & ABA Therapy' },
+                        { col: 'Growth Signal', val: 'Active Hiring & Fellowships' },
                       ].map((field, i) => (
                         <motion.div
                           key={field.col}
@@ -270,29 +284,45 @@ export function InteractiveDatabaseShowcase() {
                       className="p-4 rounded-xl bg-[#f5f2ea] border border-black/10 space-y-2"
                     >
                       <div className="flex items-center justify-between text-xs font-medium text-[#6b665e]">
-                        <span>Why They Are a Fit</span>
-                        <span>Checked Monday</span>
+                        <span>Observed Fact</span>
+                        <span>Public record + live site</span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#141413] leading-relaxed">
-                        Filed a commercial cold-storage expansion permit in Columbus, OH with 6
-                        active facilities and an independent leadership team.
+                        Operates center-based ABA therapy clinics across AZ, CO, IL, IN, MN, NC,
+                        PA, SC, and TX with an active careers portal and verified parent domain.
                       </p>
-                      <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40]">
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Source link attached to the record</span>
+                      <div className="flex flex-wrap items-center gap-4 pt-0.5">
+                        <a
+                          href="https://actionbehavior.com"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#2e6f40] hover:underline"
+                        >
+                          <span>actionbehavior.com</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                        <a
+                          href="https://npiregistry.cms.hhs.gov/provider-view/1225951536"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#141413] underline decoration-black/25 hover:decoration-[#141413]"
+                        >
+                          <span>Public record proof</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
                       </div>
                     </motion.div>
                   </div>
                 )}
 
-                {/* TAB 2: Automatic Weekly Delivery */}
+                {/* TAB 2: Automatic Weekly Delivery + Real Matching Companies */}
                 {active === 2 && (
                   <div className="space-y-4 max-w-lg mx-auto">
                     <div className="grid grid-cols-3 gap-2.5">
                       {[
-                        { dest: 'HubSpot / Salesforce', status: '14 companies updated' },
-                        { dest: 'Clay / API', status: 'Weekly changes synced' },
-                        { dest: 'Email Summary', status: 'Monday log sent' },
+                        { dest: 'HubSpot / Salesforce', status: 'Safe fields updated' },
+                        { dest: 'Clay / REST API', status: 'Deltas synced weekly' },
+                        { dest: 'Email Digest', status: 'Monday log sent' },
                       ].map((item, i) => (
                         <motion.div
                           key={item.dest}
@@ -303,7 +333,7 @@ export function InteractiveDatabaseShowcase() {
                         >
                           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#2e6f40] mb-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#2e6f40]" />
-                            <span>Updated</span>
+                            <span>Synced</span>
                           </div>
                           <div className="text-xs font-medium text-[#141413]">{item.dest}</div>
                           <div className="text-[11px] text-[#6b665e] mt-0.5">{item.status}</div>
@@ -320,25 +350,28 @@ export function InteractiveDatabaseShowcase() {
                       <div className="flex items-center justify-between text-xs font-medium text-[#86efac]">
                         <span className="inline-flex items-center gap-1.5">
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>Ask Your Data in Plain English</span>
+                          <span>Ask Your Database in Plain English</span>
                         </span>
-                        <span className="text-white/55">Works in Claude &amp; ChatGPT</span>
+                        <span className="text-white/55">Private MCP in Claude &amp; ChatGPT</span>
                       </div>
 
                       <div className="p-3 rounded-lg bg-white/8 text-xs text-white/95">
-                        &ldquo;Show independent clinics in Ohio or Illinois that opened a new
-                        location this month.&rdquo;
+                        &ldquo;Show multi-site physical therapy groups in North Carolina with
+                        verified websites and active careers pages.&rdquo;
                       </div>
 
                       <div className="space-y-1.5 text-xs text-white/80">
                         <div className="text-[#86efac] font-medium">
-                          6 matching companies found · ready for outreach
+                          3 real verified parent groups returned:
                         </div>
-                        <div className="text-white/75">
-                          1. Midwest Dental Partners — 7 locations (+2 in Columbus)
+                        <div className="text-white/80">
+                          1. Architech Sports &amp; PT (architechsports.com) &mdash; 9 sites (NC, SC)
                         </div>
-                        <div className="text-white/75">
-                          2. Oakridge Physical Therapy — 5 locations (independent)
+                        <div className="text-white/80">
+                          2. BenchMark Physical Therapy (benchmarkpt.com) &mdash; 46 sites (NC)
+                        </div>
+                        <div className="text-white/80">
+                          3. Athletico Physical Therapy (athletico.com) &mdash; 50 sites (NC, OH)
                         </div>
                       </div>
                     </motion.div>
