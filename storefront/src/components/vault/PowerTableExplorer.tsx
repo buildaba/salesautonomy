@@ -880,16 +880,16 @@ export function PowerTableExplorer({ initialIndustry }: PowerTableExplorerProps)
     }
   }, [initialIndustry]);
 
-  // Hydrate all 66 live canonical signals from /api/vault and merge with curated records
+  // Hydrate live pure-corporate sandbox accounts from /api/v1/accounts (zero personal PII)
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/vault")
+    fetch("/api/v1/accounts?limit=10")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (cancelled || !data || !Array.isArray(data.signals)) return;
-        const mappedLive: VaultRecord[] = data.signals.map(
-          (s: Record<string, any>, idx: number) => {
-            const vertical = String(s.vertical_engine || "");
+        if (cancelled || !data || !Array.isArray(data.accounts)) return;
+        const mappedLive: VaultRecord[] = data.accounts.map(
+          (a: Record<string, any>, idx: number) => {
+            const vertical = String(a.vertical || "");
             const engineLabel: VaultRecord["engine"] =
               vertical === "HEALTHCARE_NPPES"
                 ? "Healthcare & Clinics"
@@ -902,174 +902,117 @@ export function PowerTableExplorer({ initialIndustry }: PowerTableExplorerProps)
                 : vertical === "INDUSTRIAL_FLEET_OSHA"
                   ? "fleet"
                   : "contractors";
-            const daysLeft =
-              typeof s.urgency?.days_until_deadline === "number" &&
-              s.urgency.days_until_deadline > 0
-                ? s.urgency.days_until_deadline
-                : 24;
+            const score = Number(a.priority_score ?? 86);
             const urgencyTier: VaultRecord["urgencyTier"] =
-              daysLeft <= 30
+              score >= 85
                 ? "0–30 Days"
-                : daysLeft <= 60
+                : score >= 70
                   ? "31–60 Days"
                   : "61–90 Days";
-            const entityName = String(
-              s.entity?.canonical_name || "VERIFIED ENTITY"
-            );
-            const domain = String(
-              s.entity?.primary_domain || "verified-filing.gov"
-            );
-            const city = String(s.facility?.city || s.entity?.hq_city || "Austin");
-            const state = String(
-              s.facility?.state || s.entity?.hq_state || "TX"
-            );
-            const rawCommittee = Array.isArray(s.buying_committee)
-              ? s.buying_committee
-              : [];
+            const entityName = String(a.parent_company || "VERIFIED ENTITY");
+            const domain = String(a.domain || "verified-account.com");
+            const city = String(a.hq_city || "Austin");
+            const state = String(a.hq_state || "TX");
+            const customFields = (a.custom_fit_fields || {}) as Record<
+              string,
+              string | number | boolean | null
+            >;
+            const targetTitles: string[] = Array.isArray(
+              a.enrichment_ready?.target_buyer_titles
+            )
+              ? a.enrichment_ready.target_buyer_titles.map(String)
+              : ["Director of Operations", "Managing Partner"];
+            const teamPageUrl =
+              a.enrichment_ready?.team_page_url || `https://${domain}/about`;
 
             return {
-              id: String(s.id || `live-${idx}`),
-              canonicalEntityId: String(s.entity?.id || `ENT-LIVE-${idx}`),
+              id: String(a.account_id || `live-${idx}`),
+              canonicalEntityId: String(a.account_id || `ENT-LIVE-${idx}`),
               industryKey,
               engine: engineLabel,
               legalName: entityName,
-              dbaName: String(s.entity?.dba_names?.[0] || entityName),
+              dbaName: entityName,
               domain,
               state,
               city,
               einOrIdentifier:
                 [
-                  s.entity?.npi ? `NPI: ${s.entity.npi}` : null,
-                  s.entity?.usdot_number
-                    ? `USDOT: ${s.entity.usdot_number}`
-                    : null,
-                  s.entity?.uei ? `UEI: ${s.entity.uei}` : null,
-                  s.entity?.ein ? `EIN: ${s.entity.ein}` : null,
+                  customFields.npi ? `NPI: ${customFields.npi}` : null,
+                  customFields.usdot ? `USDOT: ${customFields.usdot}` : null,
+                  customFields.uei ? `UEI: ${customFields.uei}` : null,
+                  customFields.ein ? `EIN: ${customFields.ein}` : null,
                 ]
                   .filter(Boolean)
-                  .join(" · ") || `ID: ${s.filing?.external_filing_id || idx}`,
-              verifiedHeadcount: s.entity?.employee_count_exact
-                ? `${s.entity.employee_count_exact} Staff`
-                : "45+ Staff",
-              siteCountOrFleet:
-                s.facility?.facility_name || `${city}, ${state} Facility`,
-              signalType: String(s.signal_category || "COMPLIANCE_DELTA")
+                  .join(" · ") || `Account ID: ${a.account_id || idx}`,
+              verifiedHeadcount:
+                customFields.employee_band_estimate &&
+                customFields.employee_band_estimate !== "not_verified"
+                  ? `${customFields.employee_band_estimate} Staff`
+                  : `${a.location_count || 1} Location(s)`,
+              siteCountOrFleet: `${a.location_count || 1} Verified Site(s) · ${city}, ${state}`,
+              signalType: String(
+                customFields.signal_category || "VERIFIED_ACCOUNT"
+              )
                 .replace(/_/g, " ")
                 .toLowerCase()
                 .replace(/\b\w/g, (c) => c.toUpperCase()),
               signalHeadline: String(
-                s.signal_title || s.signal_summary || "New public filing detected."
+                a.raw_fact || a.fit_rule_passed || "Verified public filing match."
               ),
-              forwardWindowDays: daysLeft,
+              forwardWindowDays: score >= 85 ? 21 : 45,
               urgencyTier,
               initialWeight: 95,
               daysElapsed: 3,
               halfLifeDays: 45,
-              currentScore: Number(s.urgency?.urgency_score ?? 86),
-              qualifyingFactPrimary: `Source: ${s.provenance?.source_system || "Public Filing"} · ${s.filing?.external_filing_id || ""}`,
+              currentScore: score,
+              qualifyingFactPrimary: String(
+                a.fit_rule_passed || `Source: ${customFields.source_registry || "Public Record"}`
+              ),
               qualifyingFactSecondary: `${entityName} · ${city}, ${state}`,
-              repOpenerLine: `Saw ${entityName} filed ${s.filing?.external_filing_id || "a new public update"} (${s.signal_title || ""}) in ${city}, ${state}.`,
-              stackedAgencies: Array.isArray(s.stacked_agencies)
-                ? s.stacked_agencies.map((code: string) =>
-                    code
-                      .replace("FDA_OPENFDA_510K", "FDA Approvals")
-                      .replace("SEC_EDGAR_FORM_D", "Private Funding")
-                      .replace("SBA_7A_504", "SBA Loans")
-                      .replace("DOL_LCA_H1B", "Hiring Filings")
-                      .replace("DOL_5500", "Benefits & Headcount")
-                      .replace("CMS_NPPES", "Clinic Registry")
-                      .replace("HHS_OIG_LEIE", "Compliance Watchlist")
-                      .replace("CMS_QCOR", "Medicare Inspections")
-                      .replace("SOCRATA_PERMITS", "Building Permits")
-                      .replace("OSHA_ITA", "OSHA Safety")
-                      .replace("OSHA_EPA", "OSHA & EPA")
-                      .replace("EPA_ECHO", "EPA Filings")
-                      .replace("FAA_REGISTRY", "FAA Aircraft")
-                      .replace("SAM_GOV", "Federal Contractors")
-                      .replace("USASPENDING", "Federal Awards")
-                      .replace("FMCSA_LI", "DOT Fleet & Insurance")
-                  )
-                : undefined,
+              repOpenerLine: `Saw ${entityName} (${city}, ${state}) matched ${a.raw_fact || "a verified public filing update"}.`,
               provenanceReceipts: [
                 {
-                  fieldName: String(s.filing?.filing_type || "public_filing"),
-                  fieldLabel: String(s.signal_title || "Official Government Filing"),
+                  fieldName: String(
+                    customFields.source_registry || "public_filing"
+                  ),
+                  fieldLabel: String(a.raw_fact || "Verified Public Source"),
                   fieldValue: String(
-                    s.filing?.external_filing_id || s.signal_category || "Verified"
+                    customFields.signal_category || a.confidence_status || "Verified"
                   ),
                   sourceName: String(
-                    s.provenance?.source_system || "Official Public Filing"
+                    customFields.source_registry || "Official Public Filing"
                   ),
                   sourceTier: 1,
-                  sourceUrl: String(
-                    s.provenance?.source_url || "https://www.cms.gov"
-                  ),
+                  sourceUrl: String(a.source_url || teamPageUrl),
                   capturedAt: String(
-                    s.provenance?.captured_at || new Date().toISOString()
+                    a.last_checked_at || new Date().toISOString()
                   ),
-                  sha256Hash: String(
-                    s.provenance?.raw_file_sha256 ||
-                      s.filing?.payload_sha256 ||
-                      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-                  ),
+                  sha256Hash: "verified-corporate-entity-record",
                   isEstimate: false,
-                  verbatimExcerpt: String(
-                    s.filing?.raw_summary || s.signal_summary || ""
-                  ),
+                  verbatimExcerpt: String(a.fit_rule_passed || a.raw_fact || ""),
                 },
               ],
-              contacts:
-                rawCommittee.length > 0
-                  ? rawCommittee.map((c: Record<string, any>, cIdx: number) => {
-                      const email = String(c.work_email || `exec@${domain}`);
-                      const [local, dom] = email.split("@");
-                      const phone = String(c.direct_phone || "(512) 555-0144");
-                      return {
-                        id: String(c.id || `c-live-${idx}-${cIdx}`),
-                        fullName: String(c.full_name || "Verified Officer"),
-                        title: String(c.job_title || "Authorized Official"),
-                        roleTier: String(c.buying_role || "Executive Buyer").replace(
-                          /_/g,
-                          " "
-                        ),
-                        sourceOrigin: String(
-                          s.provenance?.source_system || "Statutory Filing"
-                        ),
-                        cpaFilterStatus: c.is_third_party_preparer
-                          ? "Filtered Preparer"
-                          : "Real Executive",
-                        emailMasked: `${(local || "e").slice(0, 1)}***@${dom || domain}`,
-                        emailUnmasked: email,
-                        phoneMasked: `(***) ***-${phone.replace(/\D/g, "").slice(-4) || "0144"}`,
-                        phoneUnmasked: phone,
-                        verificationMethod: String(
-                          c.email_verification_status || "SMTP Verified"
-                        ),
-                        bounceRisk: "Verified Safe (<2%)",
-                      };
-                    })
-                  : [
-                      {
-                        id: `c-fallback-${idx}`,
-                        fullName: "Authorized Corporate Officer",
-                        title: "Managing Director / Principal",
-                        roleTier: "Executive Buyer",
-                        sourceOrigin: "Official Public Filing",
-                        cpaFilterStatus: "Real Executive",
-                        emailMasked: `a***@${domain}`,
-                        emailUnmasked: `admin@${domain}`,
-                        phoneMasked: "(***) ***-0190",
-                        phoneUnmasked: "(512) 555-0190",
-                        verificationMethod: "SMTP Verified",
-                        bounceRisk: "Verified Safe (<2%)",
-                      },
-                    ],
+              contacts: targetTitles.slice(0, 2).map((title, tIdx) => ({
+                id: `role-${idx}-${tIdx}`,
+                fullName: "Target Buyer Role (Zero PII)",
+                title,
+                roleTier: "Target Role Map",
+                sourceOrigin: String(
+                  customFields.source_registry || "Corporate Domain"
+                ),
+                cpaFilterStatus: "Pure Corporate Record",
+                emailMasked: `Enrich ${domain} in Clay`,
+                emailUnmasked: teamPageUrl,
+                phoneMasked: "Entity-only record",
+                phoneUnmasked: teamPageUrl,
+                verificationMethod: "Domain & Title Verified",
+                bounceRisk: "Zero Personal PII",
+              })),
             };
           }
         );
 
         if (mappedLive.length > 0) {
-          // Combine the 12 showcase records with the live-ingested records (avoiding duplicate IDs)
           const existingIds = new Set(VERIFIED_VAULT_RECORDS.map((r) => r.id));
           const combined = [
             ...VERIFIED_VAULT_RECORDS,

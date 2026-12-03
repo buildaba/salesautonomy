@@ -89,6 +89,11 @@ export default function RootLayout({
                         </Link>
                       </li>
                       <li>
+                        <Link href="/partners" className="hover:text-[#141413] transition-colors">
+                          Partners &amp; Bounties
+                        </Link>
+                      </li>
+                      <li>
                         <Link href="/#for-agencies" className="hover:text-[#141413] transition-colors">
                           For Agencies
                         </Link>
@@ -107,6 +112,11 @@ export default function RootLayout({
                       <li>
                         <Link href="/pilot" className="hover:text-[#141413] transition-colors">
                           Get 50 Free Sample Accounts
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/dashboard" className="hover:text-[#141413] transition-colors">
+                          Free Sandbox API Key
                         </Link>
                       </li>
                       <li>

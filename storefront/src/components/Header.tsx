@@ -12,7 +12,7 @@ export const IsometricCubesLogo = AutonomyWingLogo;
 const NAV_LINKS = [
   { label: 'Use Cases', href: '/use-cases' },
   { label: 'How It Works', href: '/#how-it-works' },
-  { label: 'For Agencies', href: '/#for-agencies' },
+  { label: 'Partners', href: '/partners' },
   { label: 'Pricing', href: '/pricing' },
 ];
 
@@ -52,7 +52,8 @@ export function Header() {
           {NAV_LINKS.map((item) => {
             const isActive =
               (item.href === '/pricing' && pathname.startsWith('/pricing')) ||
-              (item.href === '/use-cases' && pathname.startsWith('/use-cases'));
+              (item.href === '/use-cases' && pathname.startsWith('/use-cases')) ||
+              (item.href === '/partners' && pathname.startsWith('/partners'));
             return (
               <Link
                 key={item.label}

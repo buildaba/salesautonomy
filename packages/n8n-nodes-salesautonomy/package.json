@@ -1,0 +1,61 @@
+{
+  "name": "n8n-nodes-salesautonomy",
+  "version": "1.0.0",
+  "description": "Enrich companies, search verified vertical accounts, and trigger workflows on weekly Sales Autonomy account changes.",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "salesautonomy",
+    "account-enrichment",
+    "b2b-data"
+  ],
+  "license": "MIT",
+  "homepage": "https://salesautonomy.com",
+  "author": {
+    "name": "Sales Autonomy",
+    "email": "support@salesautonomy.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/buildaba/salesautonomy.git",
+    "directory": "packages/n8n-nodes-salesautonomy"
+  },
+  "bugs": {
+    "url": "https://github.com/buildaba/salesautonomy/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/SalesAutonomyApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/SalesAutonomy/SalesAutonomy.node.js",
+      "dist/nodes/SalesAutonomy/SalesAutonomyTrigger.node.js"
+    ]
+  },
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
+    "copy:icons": "node scripts/copy-assets.mjs",
+    "build": "npm run clean && tsc && npm run copy:icons",
+    "typecheck": "tsc --noEmit",
+    "test": "node test/verify.mjs",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "n8n-workflow": "1.82.0",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  }
+}
