@@ -174,7 +174,7 @@ export function ExitIntentModal() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="exit-modal-title"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-[#141413]/50 backdrop-blur-[3px]"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 bg-[#141413]/50 backdrop-blur-[3px]"
       onClick={(e) => {
         if (e.target === e.currentTarget) dismiss();
       }}

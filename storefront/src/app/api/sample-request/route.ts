@@ -7,16 +7,33 @@ export const dynamic = 'force-dynamic';
 const SampleRequestSchema = z.object({
   contactName: z.string().trim().min(1, 'Please enter your name.').max(120),
   contactEmail: z.string().trim().email('Please enter a valid work email.').max(200),
-  companyWebsite: z.string().trim().min(2, 'Please enter your company website.').max(200),
+  companyWebsite: z.string().trim().max(200).optional().default(''),
   isAgency: z.boolean().optional().default(false),
-  projectOption: z.string().trim().min(1).max(160),
+  projectOption: z.string().trim().min(1).max(160).optional().default('Free 50-Account Sample ($0 · 48 Hours)'),
   targetBuyers: z
     .string()
     .trim()
     .min(5, 'Please share a quick description of who you sell to.')
     .max(2500),
-  deliveryMethod: z.string().trim().min(1).max(100),
+  deliveryMethod: z.string().trim().min(1).max(100).optional().default('CSV Spreadsheet'),
 });
+
+const PERSONAL_EMAIL_DOMAINS = new Set([
+  'gmail.com',
+  'yahoo.com',
+  'hotmail.com',
+  'outlook.com',
+  'icloud.com',
+  'aol.com',
+  'proton.me',
+  'protonmail.com',
+]);
+
+function deriveWebsiteFromEmail(email: string): string {
+  const dom = email.trim().toLowerCase().split('@')[1] || '';
+  if (!dom || PERSONAL_EMAIL_DOMAINS.has(dom)) return '';
+  return dom;
+}
 
 function normalizeWebsite(raw: string): string {
   const cleaned = raw.trim();
@@ -51,7 +68,7 @@ async function sendFounderAlertEmail(payload: {
   deliveryMethod: string;
 }): Promise<{ sent: boolean; detail?: string }> {
   const resendKey = process.env.RESEND_API_KEY;
-  if (!resendKey) {
+  if (!resendKey || resendKey.startsWith('re_mock')) {
     return { sent: false, detail: 'RESEND_API_KEY not configured' };
   }
 
@@ -121,8 +138,10 @@ export async function POST(req: NextRequest) {
     }
 
     const data = parsed.data;
-    const websiteUrl = normalizeWebsite(data.companyWebsite);
-    const companyName = extractCompanyLabel(data.companyWebsite);
+    const rawSite = data.companyWebsite || deriveWebsiteFromEmail(data.contactEmail) || 'direct-request';
+    const websiteUrl = rawSite === 'direct-request' ? '' : normalizeWebsite(rawSite);
+    const companyName =
+      rawSite === 'direct-request' ? data.contactName : extractCompanyLabel(rawSite);
     const submittedAt = new Date().toISOString();
 
     let leadId: string | null = null;
@@ -187,7 +206,27 @@ export async function POST(req: NextRequest) {
     const emailResult = await sendFounderAlertEmail({
       leadId,
       ...data,
+      companyWebsite: rawSite,
     });
+
+    // Optional instant Slack / Discord / Zapier webhook notification
+    const webhookUrl = process.env.FOUNDER_WEBHOOK_URL;
+    if (webhookUrl && webhookUrl.startsWith('https://')) {
+      try {
+        await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: `New 50-Account Sample Request: ${data.contactName} (${data.contactEmail}) | ${data.projectOption} | ${data.deliveryMethod}\nTarget: ${data.targetBuyers}`,
+            lead_id: leadId,
+            ...data,
+            companyWebsite: rawSite,
+          }),
+        });
+      } catch {
+        // non-fatal
+      }
+    }
 
     return NextResponse.json(
       {
