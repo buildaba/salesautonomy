@@ -40,7 +40,7 @@ import {
   decryptSecret,
   signWebhookPayload,
 } from './lib/crypto_vault.mjs';
-import { loadProjectEnv } from './lib/http_client.mjs';
+import { curlRequest, loadProjectEnv } from './lib/http_client.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -91,16 +91,37 @@ async function supabaseRest(env, method, endpoint, { body, prefer, headers = {} 
   if (body !== undefined) reqHeaders['Content-Type'] = 'application/json';
   if (prefer) reqHeaders.Prefer = prefer;
 
-  const res = await fetch(`${env.baseUrl}/rest/v1/${endpoint}`, {
-    method,
-    headers: reqHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(25_000),
-  });
-  const text = await res.text();
-  if (!res.ok) {
-    const err = new Error(`Supabase REST ${method} ${endpoint} (${res.status}): ${text.slice(0, 300)}`);
-    err.status = res.status;
+  const url = `${env.baseUrl}/rest/v1/${endpoint}`;
+  const serialized = body !== undefined ? JSON.stringify(body) : undefined;
+  let ok = false;
+  let status = 0;
+  let text = '';
+
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: reqHeaders,
+      body: serialized,
+      signal: AbortSignal.timeout(25_000),
+    });
+    ok = res.ok;
+    status = res.status;
+    text = await res.text();
+  } catch {
+    const fallback = await curlRequest(url, {
+      method,
+      headers: reqHeaders,
+      body: serialized,
+      timeoutSec: 25,
+    });
+    ok = fallback.ok;
+    status = fallback.status;
+    text = fallback.text;
+  }
+
+  if (!ok) {
+    const err = new Error(`Supabase REST ${method} ${endpoint} (${status}): ${text.slice(0, 300)}`);
+    err.status = status;
     err.bodyText = text;
     throw err;
   }
