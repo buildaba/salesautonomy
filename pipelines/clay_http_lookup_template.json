@@ -1,53 +1,182 @@
 {
-  "template_name": "sales autonomy — Clay HTTP API Account Lookup",
-  "purpose": "Pull verified parent-company details, custom fields, and source links from your private sales autonomy database into any existing Clay table without burning extra Clay data credits.",
+  "template_name": "Sales Autonomy — Clay HTTP Lookup & Monitor Webhook Template",
+  "purpose": "Pull verified corporate accounts, proof links, and buyer titles into Clay with zero Clay data credits and zero personal PII.",
+  "api_base_url": "https://salesautonomy.com/api/v1",
+  "openapi_spec_url": "https://salesautonomy.com/api/v1/openapi.json",
+  "auth_policy": "Send your key in header x-api-key (or Authorization: Bearer). Query parameter ?api_key= is disabled.",
   "setup_steps": [
-    "1. Open your Clay table containing a company domain column (e.g., Domain).",
-    "2. Click 'Add Column' -> 'Add Enrichment' -> search 'HTTP API'.",
-    "3. Paste the method, endpoint, and headers below (replace YOUR_CLIENT_API_KEY with your private sa_live_... key).",
-    "4. Click 'Save & Run' on 5 test rows, then map any field from accounts[0] into its own Clay column with one click."
+    "1. Open a Clay table that has a Domain column.",
+    "2. Click Add Column -> Add Enrichment -> HTTP API.",
+    "3. Set Method to GET and Endpoint to https://salesautonomy.com/api/v1/accounts/lookup?domain={{Domain}}.",
+    "4. Add header x-api-key with your private sa_live_YOUR_KEY value.",
+    "5. Click Save & Run on 5 rows, then pin the exact JSON paths below as columns."
   ],
   "clay_http_api_config": {
     "method": "GET",
-    "endpoint": "https://www.salesautonomy.com/api/v1/accounts?q={{Domain}}&limit=1",
+    "endpoint": "https://salesautonomy.com/api/v1/accounts/lookup?domain={{Domain}}",
     "headers": {
-      "x-api-key": "YOUR_CLIENT_API_KEY",
-      "Accept": "application/json"
+      "x-api-key": "sa_live_YOUR_KEY"
     },
-    "remove_empty_fields": true,
+    "alternative_auth_header": {
+      "Authorization": "Bearer sa_live_YOUR_KEY"
+    },
+    "optional_lookup_query_params": {
+      "ein": "https://salesautonomy.com/api/v1/accounts/lookup?ein={{EIN}}",
+      "npi": "https://salesautonomy.com/api/v1/accounts/lookup?npi={{NPI}}",
+      "usdot": "https://salesautonomy.com/api/v1/accounts/lookup?usdot={{USDOT}}",
+      "external_account_id": "https://salesautonomy.com/api/v1/accounts/lookup?external_account_id={{Account ID}}"
+    },
     "define_outputs_to_map": {
-      "parent_company": "accounts[0].parent_company",
-      "location_count": "accounts[0].location_count",
-      "operating_states": "accounts[0].operating_states",
-      "team_page_url": "accounts[0].enrichment_ready.team_page_url",
-      "target_buyer_titles": "accounts[0].enrichment_ready.target_buyer_titles",
-      "verified_fact": "accounts[0].raw_fact",
-      "why_they_qualify": "accounts[0].fit_rule_passed",
-      "source_url": "accounts[0].source_url",
-      "confidence_status": "accounts[0].confidence_status",
-      "custom_fit_fields": "accounts[0].custom_fit_fields"
+      "found": "found",
+      "account_id": "account.account_id",
+      "parent_company": "account.parent_company",
+      "domain": "account.domain",
+      "hq_city": "account.hq_city",
+      "hq_state": "account.hq_state",
+      "location_count": "account.location_count",
+      "custom_fit_fields": "account.custom_fit_fields",
+      "raw_fact": "account.raw_fact",
+      "fit_rule_passed": "account.fit_rule_passed",
+      "source_url": "account.source_url",
+      "confidence_status": "account.confidence_status",
+      "record_status": "account.record_status",
+      "priority_score": "account.priority_score",
+      "last_checked_at": "account.last_checked_at",
+      "enrichment_domain": "account.enrichment_ready.domain",
+      "team_page_url": "account.enrichment_ready.team_page_url",
+      "target_buyer_titles": "account.enrichment_ready.target_buyer_titles"
     }
   },
-  "inbound_webhook_payload_contract": {
-    "note": "When pushing into Clay via Monitor Webhook, sales autonomy sends this flat JSON schema so Clay auto-creates columns on the first row with zero manual mapping.",
-    "sample_row": {
-      "source": "sales_autonomy",
-      "data_posture": "pure_corporate_entity_only",
-      "external_account_id": "sa_f0ffd8c79217",
+  "batch_lookup_note": {
+    "summary": "Enrich up to 100 domains in one call from scripts, n8n, Make, or backend jobs.",
+    "method": "POST",
+    "endpoint": "https://salesautonomy.com/api/v1/accounts/lookup",
+    "headers": {
+      "Content-Type": "application/json",
+      "x-api-key": "sa_live_YOUR_KEY"
+    },
+    "max_domains_per_call": 100,
+    "sample_request_body": {
+      "domains": [
+        "midwestdental.com",
+        "acme.com"
+      ]
+    }
+  },
+  "clay_monitor_webhook_setup": {
+    "summary": "Receive net-new accounts and Monday changes automatically in Clay with zero manual field mapping.",
+    "payload_mode": "flat_record",
+    "steps": [
+      "1. Open a blank Clay table and click Add Source -> Monitor Webhook.",
+      "2. Copy the Clay Webhook URL.",
+      "3. Register it via POST https://salesautonomy.com/api/v1/webhooks with payload_mode set to flat_record.",
+      "4. Save the returned whsec_... signing secret once.",
+      "5. Call POST https://salesautonomy.com/api/v1/webhooks/:id/test to push one sample row so Clay creates all columns instantly."
+    ],
+    "register_webhook_request": {
+      "method": "POST",
+      "endpoint": "https://salesautonomy.com/api/v1/webhooks",
+      "headers": {
+        "Content-Type": "application/json",
+        "x-api-key": "sa_live_YOUR_KEY"
+      },
+      "body": {
+        "name": "Clay Weekly Account Table",
+        "destination_type": "clay_webhook",
+        "target_url": "https://api.clay.com/v3/sources/webhook/pull-in-data-from-a-webhook-YOUR_ID",
+        "payload_mode": "flat_record",
+        "event_types": [
+          "account.created",
+          "account.updated",
+          "account.disqualified",
+          "signal.detected"
+        ]
+      }
+    },
+    "test_webhook_request": {
+      "method": "POST",
+      "endpoint": "https://salesautonomy.com/api/v1/webhooks/:id/test",
+      "headers": {
+        "x-api-key": "sa_live_YOUR_KEY"
+      }
+    },
+    "security_headers": {
+      "X-SalesAutonomy-Signature": "t=<unix_ts>,v1=<hmac_sha256_hex> (HMAC-SHA256 of `${t}.${rawBody}` using whsec_...)",
+      "X-SalesAutonomy-Event": "account.created | account.updated | account.disqualified | signal.detected | sync.weekly_digest",
+      "X-SalesAutonomy-Event-Id": "<uuid>",
+      "X-SalesAutonomy-Idempotency-Key": "<deterministic_event_key>",
+      "white_label_note": "Agencies can override the header prefix (for example, X-Webhook-*) in workspace white-label settings."
+    },
+    "sample_flat_record_row": {
+      "event_type": "account.created",
+      "account_id": "sa_f0ffd8c79217",
       "parent_company": "Midwest Dental Partners",
       "domain": "midwestdental.com",
       "hq_city": "Columbus",
       "hq_state": "OH",
-      "operating_states": "IN, OH",
-      "location_count": 5,
+      "location_count": 14,
       "team_page_url": "https://midwestdental.com/about",
       "target_buyer_titles": "Practice Administrator, Director of Operations, Managing Partner",
-      "change_type": "expansion",
-      "raw_fact": "Location count grew from 3 to 5 (IN, OH)",
+      "raw_fact": "Midwest Dental Partners operates 14 active clinics across IN and OH.",
       "fit_rule_passed": "Independent multi-location clinics with 2+ sites",
       "source_url": "https://midwestdental.com/locations",
       "confidence_status": "verified",
-      "detected_on": "2026-12-03"
+      "record_status": "active",
+      "priority_score": 92,
+      "last_checked_at": "2026-12-03T06:00:00Z"
+    }
+  },
+  "byok_email_enrichment_chaining": {
+    "goal": "Spend your own Apollo, Prospeo, Findymail, or LeadMagic credits only on active, verified corporate accounts.",
+    "conditional_run_rule_http_lookup": "{{Sales Autonomy Lookup.found}} == true && {{Sales Autonomy Lookup.account.record_status}} == \"active\" && !!{{Sales Autonomy Lookup.account.enrichment_ready.domain}}",
+    "conditional_run_rule_flat_webhook": "{{record_status}} == \"active\" && !!{{domain}}",
+    "inputs_to_pass_downstream": [
+      "account.enrichment_ready.domain",
+      "account.enrichment_ready.target_buyer_titles",
+      "account.enrichment_ready.team_page_url"
+    ],
+    "guides": [
+      "pipelines/templates/byok_email_enrichment_guide.md",
+      "pipelines/CLAY_LEADMAGIC_WATERFALL_BLUEPRINT.md"
+    ]
+  },
+  "sample_lookup_responses": {
+    "found_200": {
+      "status": "ok",
+      "found": true,
+      "account": {
+        "account_id": "sa_f0ffd8c79217",
+        "parent_company": "Midwest Dental Partners",
+        "domain": "midwestdental.com",
+        "hq_city": "Columbus",
+        "hq_state": "OH",
+        "location_count": 14,
+        "enrichment_ready": {
+          "domain": "midwestdental.com",
+          "team_page_url": "https://midwestdental.com/about",
+          "target_buyer_titles": [
+            "Practice Administrator",
+            "Director of Operations",
+            "Managing Partner"
+          ]
+        },
+        "custom_fit_fields": {
+          "ownership_type": "Independent",
+          "clinical_specialty": "Dental"
+        },
+        "raw_fact": "Midwest Dental Partners operates 14 active clinics across IN and OH.",
+        "fit_rule_passed": "Independent multi-location clinics with 2+ sites",
+        "source_url": "https://midwestdental.com/locations",
+        "confidence_status": "verified",
+        "record_status": "active",
+        "priority_score": 92,
+        "last_checked_at": "2026-12-03T06:00:00Z"
+      }
+    },
+    "not_found_200": {
+      "status": "ok",
+      "found": false,
+      "account": null
     }
   }
 }

@@ -1,216 +1,381 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { resolveTenantContext, logTenantApiUsage } from '@/lib/tenant-auth';
 import {
+  buildTenantHeaders,
+  createAuthErrorResponse,
+  createCorsPreflightResponse,
+  getCreditHeaders,
+  getTenantUsageSummary,
+  logTenantApiUsage,
+  resolveTenantContext,
+} from '@/lib/tenant-auth';
+import {
+  computeEtag,
   fetchTenantAccounts,
-  type EntityAccountRecord,
+  fetchTenantAccountsForCsv,
+  isEtagMatch,
+  toAccountsCsv,
 } from '@/lib/client-accounts';
 
 export const dynamic = 'force-dynamic';
 
-function escapeCsvCell(value: unknown): string {
-  const str = value == null ? '' : String(value);
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
-
-function toAccountsCsv(rows: EntityAccountRecord[]): string {
-  const headers = [
-    'account_id',
-    'parent_company',
-    'domain',
-    'hq_city',
-    'hq_state',
-    'location_count',
-    'vertical',
-    'priority_score',
-    'raw_fact',
-    'fit_rule_passed',
-    'source_url',
-    'confidence_status',
-    'last_checked_at',
-    'team_page_url',
-    'target_buyer_titles',
-    'custom_fit_fields_json',
-  ];
-
-  const lines = [headers.join(',')];
-  for (const r of rows) {
-    lines.push(
-      [
-        r.account_id,
-        r.parent_company,
-        r.domain,
-        r.hq_city,
-        r.hq_state,
-        r.location_count,
-        r.vertical,
-        r.priority_score,
-        r.raw_fact,
-        r.fit_rule_passed,
-        r.source_url,
-        r.confidence_status,
-        r.last_checked_at,
-        r.enrichment_ready.team_page_url,
-        r.enrichment_ready.target_buyer_titles.join(' | '),
-        JSON.stringify(r.custom_fit_fields),
-      ]
-        .map(escapeCsvCell)
-        .join(','),
-    );
-  }
-  return lines.join('\n');
+export async function OPTIONS() {
+  return createCorsPreflightResponse();
 }
 
 /**
  * GET /api/v1/accounts (and /api/v1/signals)
  * Pure corporate entity intelligence REST API scoped by client API key.
+ * Supports SQL-filtered search, keyset cursor pagination, ETag caching, and full CSV export.
  */
 export async function GET(req: NextRequest) {
   const startedAt = Date.now();
   const auth = await resolveTenantContext(req);
 
   if (!auth.ok) {
-    return NextResponse.json({ status: 'error', error: auth.error }, { status: auth.status });
+    return createAuthErrorResponse(auth);
   }
 
   const { tenant } = auth;
-  const { searchParams } = new URL(req.url);
+  const parsedUrl = new URL(req.url);
+  const { searchParams } = parsedUrl;
+
   const vertical =
     (searchParams.get('vertical') || searchParams.get('engine'))?.trim().toUpperCase() || null;
   const state = searchParams.get('state')?.trim().toUpperCase() || null;
-  const minScore = Number(searchParams.get('min_score') ?? searchParams.get('min_urgency') ?? '0');
+  const domain = searchParams.get('domain')?.trim() || null;
+  const recordStatus = searchParams.get('record_status')?.trim().toLowerCase() || null;
+  const minScoreRaw = searchParams.get('min_score') ?? searchParams.get('min_urgency') ?? '0';
+  const minScore = Number(minScoreRaw);
   const query = searchParams.get('q')?.trim() || null;
   const since = searchParams.get('since')?.trim() || null;
-  const limit = Math.max(1, Number(searchParams.get('limit') ?? '25'));
+  const updatedSince = searchParams.get('updated_since')?.trim() || null;
+  const cursor = searchParams.get('cursor')?.trim() || null;
+  const offsetParam = searchParams.get('offset');
+  const parsedOffset =
+    offsetParam !== null && offsetParam.trim() !== '' ? Math.max(0, Number(offsetParam)) : undefined;
+  const offset = parsedOffset !== undefined && Number.isFinite(parsedOffset) ? parsedOffset : undefined;
+  const limitParam = searchParams.get('limit');
   const format = searchParams.get('format')?.trim().toLowerCase() || 'json';
-
-  const { source, accounts } = await fetchTenantAccounts(tenant, {
-    vertical,
-    state,
-    minScore: Number.isFinite(minScore) ? minScore : 0,
-    query,
-    since,
-    limit,
-  });
-
-  void logTenantApiUsage({
-    tenant,
-    endpoint: new URL(req.url).pathname,
-    method: 'GET',
-    statusCode: 200,
-    responseMs: Date.now() - startedAt,
-    metadata: { returned: accounts.length, format, source, state, vertical },
+  const ifNoneMatch = req.headers.get('if-none-match');
+  const usage = await getTenantUsageSummary(tenant);
+  const creditHeaders = getCreditHeaders({
+    limit: usage.limit,
+    remaining: usage.remaining,
+    charged: 0,
   });
 
   if (format === 'csv') {
+    const csvLimit = limitParam ? Math.max(1, Number(limitParam)) : 5000;
+    const { source, accounts, truncated } = await fetchTenantAccountsForCsv(tenant, {
+      vertical,
+      state,
+      domain,
+      recordStatus,
+      minScore: Number.isFinite(minScore) ? minScore : 0,
+      query,
+      since,
+      updatedSince,
+      cursor,
+      limit: Number.isFinite(csvLimit) ? csvLimit : 5000,
+    });
+
     const csv = toAccountsCsv(accounts);
+    const etag = computeEtag(csv);
+
+    if (isEtagMatch(ifNoneMatch, etag)) {
+      void logTenantApiUsage({
+        tenant,
+        endpoint: parsedUrl.pathname,
+        method: 'GET',
+        statusCode: 304,
+        responseMs: Date.now() - startedAt,
+        metadata: { format: 'csv', source, not_modified: true, credits_charged: 0 },
+      });
+
+      return new NextResponse(null, {
+        status: 304,
+        headers: buildTenantHeaders(tenant, source, {
+          ...creditHeaders,
+          ETag: etag,
+          'Cache-Control': 'private, no-cache',
+        }),
+      });
+    }
+
+    void logTenantApiUsage({
+      tenant,
+      endpoint: parsedUrl.pathname,
+      method: 'GET',
+      statusCode: 200,
+      responseMs: Date.now() - startedAt,
+      metadata: {
+        returned: accounts.length,
+        format: 'csv',
+        source,
+        state,
+        vertical,
+        truncated,
+        credits_charged: 0,
+      },
+    });
+
     return new NextResponse(csv, {
       status: 200,
-      headers: {
+      headers: buildTenantHeaders(tenant, source, {
+        ...creditHeaders,
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': 'attachment; filename="salesautonomy_accounts.csv"',
-        'X-SalesAutonomy-Tenant': tenant.tenantId,
-        'X-SalesAutonomy-Data-Source': source,
-      },
+        ETag: etag,
+        'Cache-Control': 'private, no-cache',
+        'X-Export-Count': String(accounts.length),
+        'X-Export-Truncated': String(truncated),
+      }),
     });
   }
 
-  return NextResponse.json(
-    {
-      status: 'ok',
-      api_version: '2026.12-v1',
-      data_posture: 'pure_corporate_entity_only',
-      workspace: {
-        tenant_id: tenant.tenantId,
-        organization: tenant.organizationName,
-        mode: tenant.isSandbox ? 'SANDBOX_PREVIEW' : 'LIVE_CLIENT',
-        data_source: source,
-        plan_tier: tenant.planTier,
-        allowed_verticals: tenant.allowedVerticals,
-        allowed_states: tenant.allowedStates,
-      },
-      filters: { vertical: vertical ?? 'ALL', state: state ?? 'ALL', since, q: query, limit },
-      total_returned: accounts.length,
-      accounts,
-      signals: accounts,
+  const requestedLimit = limitParam ? Math.max(1, Number(limitParam)) : 25;
+  const page = await fetchTenantAccounts(tenant, {
+    vertical,
+    state,
+    domain,
+    recordStatus,
+    minScore: Number.isFinite(minScore) ? minScore : 0,
+    query,
+    since,
+    updatedSince,
+    cursor,
+    offset,
+    limit: Number.isFinite(requestedLimit) ? requestedLimit : 25,
+  });
+
+  const responsePayload = {
+    status: 'ok',
+    api_version: '2026.12-v1',
+    data_posture: 'pure_corporate_entity_only',
+    workspace: {
+      tenant_id: tenant.tenantId,
+      organization: tenant.organizationName,
+      mode: tenant.isSandbox ? 'SANDBOX_PREVIEW' : 'LIVE_CLIENT',
+      data_source: page.source,
+      plan_tier: tenant.planTier,
+      allowed_verticals: tenant.allowedVerticals,
+      allowed_states: tenant.allowedStates,
     },
-    {
-      headers: {
-        'X-SalesAutonomy-Tenant': tenant.tenantId,
-        'X-SalesAutonomy-Data-Source': source,
-      },
+    filters: {
+      vertical: vertical ?? 'ALL',
+      state: state ?? 'ALL',
+      domain,
+      record_status: recordStatus ?? 'ALL',
+      min_score: Number.isFinite(minScore) ? minScore : 0,
+      since,
+      updated_since: updatedSince,
+      q: query,
+      cursor,
+      offset: page.offset,
+      limit: page.limit,
     },
-  );
+    pagination: {
+      total: page.total,
+      offset: page.offset,
+      limit: page.limit,
+      next_offset: page.next_offset,
+      next_cursor: page.next_cursor,
+      has_more: page.has_more,
+    },
+    total_returned: page.accounts.length,
+    next_cursor: page.next_cursor,
+    has_more: page.has_more,
+    accounts: page.accounts,
+    signals: page.accounts,
+  };
+
+  const etag = computeEtag({
+    tenantId: tenant.tenantId,
+    source: page.source,
+    offset: page.offset,
+    total: page.total,
+    next_cursor: page.next_cursor,
+    has_more: page.has_more,
+    accounts: page.accounts,
+  });
+
+  if (isEtagMatch(ifNoneMatch, etag)) {
+    void logTenantApiUsage({
+      tenant,
+      endpoint: parsedUrl.pathname,
+      method: 'GET',
+      statusCode: 304,
+      responseMs: Date.now() - startedAt,
+      metadata: { format: 'json', source: page.source, not_modified: true, credits_charged: 0 },
+    });
+
+    return new NextResponse(null, {
+      status: 304,
+      headers: buildTenantHeaders(tenant, page.source, {
+        ...creditHeaders,
+        ETag: etag,
+        'Cache-Control': 'private, no-cache',
+      }),
+    });
+  }
+
+  void logTenantApiUsage({
+    tenant,
+    endpoint: parsedUrl.pathname,
+    method: 'GET',
+    statusCode: 200,
+    responseMs: Date.now() - startedAt,
+    metadata: {
+      returned: page.accounts.length,
+      format: 'json',
+      source: page.source,
+      state,
+      vertical,
+      offset: page.offset,
+      has_more: page.has_more,
+      credits_charged: 0,
+    },
+  });
+
+  return NextResponse.json(responsePayload, {
+    status: 200,
+    headers: buildTenantHeaders(tenant, page.source, {
+      ...creditHeaders,
+      ETag: etag,
+      'Cache-Control': 'private, no-cache',
+    }),
+  });
 }
 
 /**
  * POST /api/v1/accounts (and /api/v1/signals)
- * Supports JSON body queries for Clay HTTP enrichments and webhook automation.
+ * Supports JSON body queries for Clay HTTP enrichments, n8n, and custom sync jobs.
  */
 export async function POST(req: NextRequest) {
   const startedAt = Date.now();
   const auth = await resolveTenantContext(req);
 
   if (!auth.ok) {
-    return NextResponse.json({ status: 'error', error: auth.error }, { status: auth.status });
+    return createAuthErrorResponse(auth);
   }
 
   const { tenant } = auth;
+  const pathname = new URL(req.url).pathname;
 
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const vertical =
-      typeof body.vertical === 'string' && body.vertical.trim()
-        ? body.vertical.trim().toUpperCase()
+      typeof (body.vertical ?? body.engine) === 'string' &&
+      String(body.vertical ?? body.engine).trim()
+        ? String(body.vertical ?? body.engine)
+            .trim()
+            .toUpperCase()
         : null;
     const state =
       typeof body.state === 'string' && body.state.trim()
         ? body.state.trim().toUpperCase()
         : null;
+    const domain =
+      typeof body.domain === 'string' && body.domain.trim() ? body.domain.trim() : null;
+    const recordStatus =
+      typeof body.record_status === 'string' && body.record_status.trim()
+        ? body.record_status.trim().toLowerCase()
+        : null;
     const query = typeof body.q === 'string' && body.q.trim() ? body.q.trim() : null;
     const since = typeof body.since === 'string' && body.since.trim() ? body.since.trim() : null;
-    const minScore = Number(body.min_score ?? 0);
+    const updatedSince =
+      typeof body.updated_since === 'string' && body.updated_since.trim()
+        ? body.updated_since.trim()
+        : null;
+    const cursor =
+      typeof body.cursor === 'string' && body.cursor.trim() ? body.cursor.trim() : null;
+    const rawOffset = body.offset !== undefined && body.offset !== null ? Number(body.offset) : undefined;
+    const offset =
+      rawOffset !== undefined && Number.isFinite(rawOffset) && rawOffset >= 0
+        ? Math.floor(rawOffset)
+        : undefined;
+    const minScore = Number(body.min_score ?? body.min_urgency ?? 0);
     const limit = Math.max(1, Number(body.limit ?? 25));
 
-    const { source, accounts } = await fetchTenantAccounts(tenant, {
-      vertical,
-      state,
-      minScore: Number.isFinite(minScore) ? minScore : 0,
-      query,
-      since,
-      limit,
-    });
+    const [usage, page] = await Promise.all([
+      getTenantUsageSummary(tenant),
+      fetchTenantAccounts(tenant, {
+        vertical,
+        state,
+        domain,
+        recordStatus,
+        minScore: Number.isFinite(minScore) ? minScore : 0,
+        query,
+        since,
+        updatedSince,
+        cursor,
+        offset,
+        limit: Number.isFinite(limit) ? limit : 25,
+      }),
+    ]);
 
     void logTenantApiUsage({
       tenant,
-      endpoint: new URL(req.url).pathname,
+      endpoint: pathname,
       method: 'POST',
       statusCode: 200,
       responseMs: Date.now() - startedAt,
-      metadata: { returned: accounts.length, source, action: body.action || 'query_accounts' },
+      metadata: {
+        returned: page.accounts.length,
+        source: page.source,
+        offset: page.offset,
+        has_more: page.has_more,
+        credits_charged: 0,
+        action: body.action || 'query_accounts',
+      },
     });
 
-    return NextResponse.json({
-      status: 'ok',
-      data_posture: 'pure_corporate_entity_only',
-      workspace: {
-        tenant_id: tenant.tenantId,
-        organization: tenant.organizationName,
-        mode: tenant.isSandbox ? 'SANDBOX_PREVIEW' : 'LIVE_CLIENT',
-        data_source: source,
+    return NextResponse.json(
+      {
+        status: 'ok',
+        api_version: '2026.12-v1',
+        data_posture: 'pure_corporate_entity_only',
+        workspace: {
+          tenant_id: tenant.tenantId,
+          organization: tenant.organizationName,
+          mode: tenant.isSandbox ? 'SANDBOX_PREVIEW' : 'LIVE_CLIENT',
+          data_source: page.source,
+        },
+        pagination: {
+          total: page.total,
+          offset: page.offset,
+          limit: page.limit,
+          next_offset: page.next_offset,
+          next_cursor: page.next_cursor,
+          has_more: page.has_more,
+        },
+        total_returned: page.accounts.length,
+        next_cursor: page.next_cursor,
+        has_more: page.has_more,
+        accounts: page.accounts,
+        signals: page.accounts,
       },
-      total_returned: accounts.length,
-      accounts,
-    });
+      {
+        status: 200,
+        headers: buildTenantHeaders(tenant, page.source, {
+          ...getCreditHeaders({
+            limit: usage.limit,
+            remaining: usage.remaining,
+            charged: 0,
+          }),
+        }),
+      },
+    );
   } catch (err: unknown) {
     return NextResponse.json(
       {
         status: 'error',
-        error: err instanceof Error ? err.message : 'Invalid JSON request body',
+        error: err instanceof Error ? err.message : 'Send a valid JSON request body.',
       },
-      { status: 400 },
+      {
+        status: 400,
+        headers: buildTenantHeaders(tenant, tenant.isSandbox ? 'sandbox_catalog' : 'supabase_live'),
+      },
     );
   }
 }

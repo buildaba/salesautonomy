@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Terms of Service & Data License — Sales Autonomy",
+  description:
+    "Commercial licensing terms for Sales Autonomy custom vertical corporate databases, Agency Partner white-label delivery, and strict Non-FCRA compliance.",
+};
 
 export default function TermsPage() {
   return (
@@ -6,96 +13,140 @@ export default function TermsPage() {
       <div className="max-w-4xl mx-auto">
         <div className="pb-10 mb-10 border-b border-black/10">
           <p className="text-xs font-medium text-[#2e6f40] mb-3">
-            Commercial Licensing Terms · Strict Non-FCRA Covenant · Public-Record Attribution
+            Pure Corporate Data · Agency White-Label Permitted · Strict Non-FCRA
           </p>
           <h1 className="text-4xl sm:text-5xl font-serif font-medium tracking-tight text-[#141413] mb-3">
             Terms of Service &amp; Data License Agreement
           </h1>
-          <p className="text-sm text-[#6b665e]">Last Updated: November 24, 2026</p>
+          <p className="text-sm text-[#6b665e]">Last Updated: December 3, 2026</p>
         </div>
 
         <div className="space-y-6">
           <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
-            <h3 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              1. Scope of Service &amp; B2B Territory License
-            </h3>
+            <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
+              1. Service Scope, Billing &amp; On-Time Delivery Guarantee
+            </h2>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              Every project begins with 50 free sample accounts delivered within 48 hours. You
+              review real companies, custom fields, and source links before paying anything.
+            </p>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              A Proven Vertical Database Build costs <strong>$3,500 one-time</strong> (delivered in
+              5–7 days). A Custom Vertical Database Build costs <strong>$4,500 one-time</strong>{" "}
+              (delivered in 14 days). For either path, you pay 50% upfront after sample approval and
+              50% on delivery. If we miss the agreed deadline (Day 7 for proven verticals, Day 14
+              for custom builds), we waive the second payment and finish your build free.
+            </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              Sales Autonomy (&ldquo;Provider&rdquo;) grants Customer a limited, non-exclusive,
-              non-transferable, credit-metered license to access our 15-Agency Federal Statutory
-              Graph, Vertical Market Packs, PowerTable UI, CRM Webhooks, REST API (
-              <code className="font-mono text-xs">/api/v1/signals</code>), and Remote MCP Server (
-              <code className="font-mono text-xs">/api/mcp</code>) solely for Customer&apos;s
-              internal B2B sales, marketing, and revenue operations. Bulk resale, syndication, or
-              redistribution of raw or enriched records to third parties is strictly prohibited.
+              Optional Weekly Sync costs <strong>$1,500 per month</strong>. It sends automated
+              Monday updates straight to your CRM, Clay, webhooks, REST API, or private MCP key. You
+              may cancel before any monthly billing date and keep 100% ownership of all delivered
+              records.
             </p>
           </div>
 
           <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
-            <h3 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              2. Strict Non-FCRA Notice &amp; Prohibited Eligibility Uses (15 U.S.C. § 1681)
-            </h3>
+            <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
+              2. Pure Corporate Entity Data (Zero Personal PII)
+            </h2>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              Sales Autonomy delivers pure corporate account datasets. Records include parent
+              companies, location counts, verified domains, public team URLs, target buyer titles,
+              custom research fields, and source links.
+            </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              Sales Autonomy is <strong>NOT</strong> a &ldquo;Consumer Reporting Agency&rdquo; as
-              defined by the Fair Credit Reporting Act (15 U.S.C. § 1681 et seq.) (&ldquo;FCRA&rdquo;),
-              and the data, urgency scores, and compliance signals provided do{" "}
-              <strong>NOT</strong> constitute &ldquo;Consumer Reports.&rdquo; Customer expressly
-              covenants that it will never use any Sales Autonomy data, signal, or score in whole or
-              in part as a factor in determining any individual natural person&apos;s or sole
-              proprietor&apos;s eligibility for: (a) personal or consumer credit or lending; (b)
-              insurance underwriting, pricing, or policy cancellation; (c) employment, hiring, or
-              background screening; (d) tenant housing; or (e) any other purpose regulated under the
-              FCRA.
+              We never store, append, or resell personal contact emails, mobile numbers, or consumer
+              records. If you connect a separate email finder inside Clay or your CRM, you run that
+              tool under your own vendor agreement.
             </p>
           </div>
 
           <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
-            <h3 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              3. Federal &amp; Municipal Public-Record Attribution &amp; Non-Endorsement
-            </h3>
+            <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
+              3. Commercial License &amp; Agency Partner White-Label Delivery
+            </h2>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              Direct customers receive a perpetual commercial license for all delivered corporate
+              records. Use your data across HubSpot, Salesforce, Clay, spreadsheets, internal APIs,
+              and private AI tools.
+            </p>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              <strong>Agency Partner &amp; White-Label Delivery:</strong> Authorized agencies and
+              GTM consultants may deliver Sales Autonomy corporate records into their own
+              end-clients&apos; CRMs and Clay workspaces. Agency workspaces use isolated client
+              sub-tenants and optional white-label field prefixes. Written non-solicitation
+              agreements are available upon request.
+            </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              Underlying statutory records are sourced from public U.S. federal and municipal data
-              feeds (including GSA SAM.gov, DOL EFAST2 Form 5500, DOL OFLC LCA, CMS NPPES, HHS OIG
-              LEIE, CMS QCOR, FDA OpenFDA, U.S. DOT FMCSA, DOL OSHA, U.S. EPA ECHO, FAA, SEC EDGAR,
-              SBA, Treasury USAspending, and Municipal Socrata portals) pursuant to 17 U.S.C. § 105
-              and the OPEN Government Data Act. Sales Autonomy is an independent commercial entity
-              resolving, cross-walking, and enriching public filings; our platform is not affiliated
-              with, endorsed by, or sponsored by any federal, state, or municipal government agency.
+              Neither direct clients nor agencies may resell, syndicate, or publish Sales Autonomy
+              databases as a public directory or competing mass-data product.
             </p>
           </div>
 
           <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
-            <h3 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              4. Outbound Compliance (CAN-SPAM, TCPA &amp; Opt-Out Propagation)
-            </h3>
+            <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
+              4. Strict Non-FCRA Notice &amp; Prohibited Eligibility Uses (15 U.S.C. § 1681)
+            </h2>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              Sales Autonomy is <strong>not</strong> a Consumer Reporting Agency under the Fair
+              Credit Reporting Act (15 U.S.C. § 1681). Our corporate records, custom fields, and
+              priority scores are <strong>not</strong> Consumer Reports.
+            </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              When Customer initiates commercial email or telephone outreach using contacts unlocked
-              through Sales Autonomy, Customer acts as the independent sender/initiator and is
-              solely responsible for complying with the CAN-SPAM Act (15 U.S.C. § 7701), the
-              Telephone Consumer Protection Act (47 U.S.C. § 227), and applicable state telemarketing
-              laws. Customer agrees not to use automated dialing systems, pre-recorded voice blasts,
-              or SMS text messaging to direct-dial numbers without documented prior express consent,
-              and agrees to honor all recipient opt-out requests and{" "}
+              Use Sales Autonomy strictly for B2B commercial sales and market research. Never use
+              our data to decide any person&apos;s or sole proprietor&apos;s eligibility for credit,
+              insurance, employment, hiring, or tenant housing.
+            </p>
+          </div>
+
+          <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
+            <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
+              5. Public-Record Provenance &amp; Non-Endorsement
+            </h2>
+            <p className="text-sm text-[#5c5852] leading-relaxed">
+              Underlying entity facts come from public U.S. federal, state, and city filings
+              (including CMS organization registries, FMCSA, OSHA, EPA, SAM.gov, state boards, and
+              building permits under 17 U.S.C. § 105) plus live public websites. Sales Autonomy is
+              an independent company. No government agency endorses or sponsors our platform.
+            </p>
+          </div>
+
+          <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
+            <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
+              6. Quality Guarantee, Acceptable Use &amp; Privacy
+            </h2>
+            <p className="text-sm text-[#5c5852] leading-relaxed">
+              For 30 days after final build delivery, we replace any account that misses your
+              approved buyer criteria free of charge. Your use of our APIs, webhooks, and datasets is
+              also governed by our{" "}
               <Link
-                href="/privacy#opt-out"
+                href="/legal/aup"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
               >
-                Sales Autonomy suppression flags
-              </Link>{" "}
-              immediately.
-            </p>
-          </div>
-
-          <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
-            <h3 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              5. Credit-Metered Agent Firewall, Bounce SLA &amp; Billing
-            </h3>
-            <p className="text-sm text-[#5c5852] leading-relaxed">
-              API, MCP, and PowerTable unlocks are metered according to Customer&apos;s active tier
-              (e.g., 1,250 unique company unlocks/month on Tier 1; 3,500/month on Tier 2). Any
-              verified executive email that hard-bounces above our &lt;2.0% contractual SLA is
-              automatically replaced 2-for-1 on the next weekly territory sync. The $1,950 7-Day
-              Territory Pilot fee is 100% credited toward Tier 2 or Tier 3 deployment when upgraded
-              within 30 days.
+                Acceptable Use Policy
+              </Link>
+              ,{" "}
+              <Link
+                href="/legal/refund"
+                className="text-[#2e6f40] font-medium underline underline-offset-4"
+              >
+                Refund &amp; Guarantee Policy
+              </Link>
+              , and{" "}
+              <Link
+                href="/privacy"
+                className="text-[#2e6f40] font-medium underline underline-offset-4"
+              >
+                Privacy Policy
+              </Link>
+              . Questions? Email{" "}
+              <a
+                href="mailto:legal@salesautonomy.com"
+                className="text-[#2e6f40] font-medium underline underline-offset-4"
+              >
+                legal@salesautonomy.com
+              </a>
+              .
             </p>
           </div>
         </div>

@@ -1,19 +1,22 @@
 #!/usr/bin/env node
 /**
- * Sales Autonomy — Zero-Friction HubSpot Company Connector
+ * Sales Autonomy — Batch HubSpot Company Connector (Targeted Search + Batch v3)
  *
  * Features:
- *   1. --provision-fields : Auto-creates a dedicated "Sales Autonomy Account Data"
- *      property group and clean `sa_*` company properties via HubSpot Properties API v3
- *      (handles 409 Conflict idempotently—zero manual field creation for clients).
- *   2. Read-Back Deduplication : Reads existing HubSpot Companies first, normalizes
- *      domains/names, tags every record as `already_in_crm` vs `net_new`, and prevents
- *      duplicate records.
- *   3. Non-Destructive Write-Back : Writes ONLY to dedicated `sa_*` fields (plus blank
- *      standard fields like city/state/website). NEVER overwrites rep notes, lifecycle
- *      stage, or owners.
+ *   1. --provision-fields : Auto-creates a dedicated property group and clean
+ *      `<prefix>_*` company properties via HubSpot Properties API v3 (409-safe).
+ *   2. Targeted Chunked Lookup (NO full-CRM scan) : Searches HubSpot in chunks of 50
+ *      using `POST /crm/v3/objects/companies/search` by `<prefix>_external_id` (`IN`)
+ *      and normalized `domain` (`IN`).
+ *   3. HubSpot Batch API v3 : Upserts via `batch/create` and `batch/update` in
+ *      chunks of 100 with 429 `Retry-After` + exponential backoff.
+ *   4. Strictly Non-Destructive Writes : Writes ONLY prefixed custom properties plus
+ *      blank standard fields (`domain`, `city`, `state`). NEVER overwrites rep notes,
+ *      owners, lifecycle stage, or filled standard fields.
+ *   5. Live Dry-Run Diff Preview : When `--dry-run` runs with `HUBSPOT_ACCESS_TOKEN`,
+ *      performs read-only targeted searches and writes `crm_dry_run_diff.json`.
  *
- * Required HubSpot Private App scopes (3 checkboxes):
+ * Required HubSpot Private App scopes:
  *   - crm.objects.companies.read
  *   - crm.objects.companies.write
  *   - crm.schemas.companies.write  (only needed when running --provision-fields)
@@ -21,18 +24,23 @@
  * Usage:
  *   HUBSPOT_ACCESS_TOKEN=pat-na1-... node pipelines/deliver_hubspot_upsert.mjs \
  *     --input ./out/run_01/accounts.json \
+ *     [--deltas ./out/run_01/weekly_deltas.json --deltas-only] \
+ *     [--prefix sa] \
+ *     [--group-label "Sales Autonomy Account Data"] \
  *     [--provision-fields] \
  *     [--report ./out/run_01/hubspot_match_report.json] \
+ *     [--diff-out ./out/run_01/crm_dry_run_diff.json] \
  *     [--limit 100] \
  *     [--dry-run]
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { loadProjectEnv } from './lib/http_client.mjs';
 
 const HUBSPOT_BASE = 'https://api.hubapi.com';
-const PROPERTY_GROUP_NAME = 'sales_autonomy_data';
-const PROPERTY_GROUP_LABEL = 'Sales Autonomy Account Data';
+const SEARCH_CHUNK_SIZE = 50;
+const BATCH_WRITE_SIZE = 100;
 
 function parseArgs(argv) {
   const args = {};
@@ -51,6 +59,16 @@ function parseArgs(argv) {
   return args;
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function chunk(arr, size) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
 function normalizeDomain(raw) {
   if (!raw || typeof raw !== 'string') return null;
   let cleaned = raw.trim().toLowerCase();
@@ -62,14 +80,6 @@ function normalizeDomain(raw) {
   } catch {
     return null;
   }
-}
-
-function normalizeName(raw) {
-  return String(raw || '')
-    .toLowerCase()
-    .replace(/\b(llc|inc|corp|corporation|co|ltd|pllc|pc|pa|lp|llp)\b/g, ' ')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
 }
 
 function toSnake(key) {
@@ -86,6 +96,91 @@ function toTitleLabel(key) {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+function sanitizePrefix(raw) {
+  const cleaned = String(raw || 'sa')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 20);
+  return cleaned || 'sa';
+}
+
+function normalizeDeltaOrAccount(item) {
+  if (item && item.account && typeof item.account === 'object') {
+    return {
+      ...item.account,
+      external_account_id: item.external_account_id || item.account.external_account_id,
+      parent_company: item.parent_company || item.account.parent_company,
+      domain: item.domain ?? item.account.domain ?? null,
+      hq_city: item.hq_city ?? item.account.hq_city ?? null,
+      hq_state: item.hq_state ?? item.account.hq_state ?? null,
+      raw_fact: item.raw_fact || item.account.raw_fact || '',
+      fit_rule_passed: item.account.fit_rule_passed || item.why_it_matters || '',
+      source_url: item.source_url || item.account.source_url || null,
+      record_status:
+        item.change_type === 'closed' ? 'closed' : item.account.record_status || 'active',
+      _change_type: item.change_type || null,
+    };
+  }
+  return item;
+}
+
+function loadTargetAccounts(args) {
+  const raw = JSON.parse(fs.readFileSync(path.resolve(args.input), 'utf8'));
+  const rawRows = Array.isArray(raw) ? raw : raw.accounts || raw.changes || [];
+  let accounts = rawRows.map(normalizeDeltaOrAccount);
+
+  if (args['deltas-only']) {
+    if (args.deltas && fs.existsSync(path.resolve(args.deltas))) {
+      const deltasRaw = JSON.parse(fs.readFileSync(path.resolve(args.deltas), 'utf8'));
+      const deltas = Array.isArray(deltasRaw) ? deltasRaw : deltasRaw.changes || [];
+      const acctById = new Map(accounts.map((a) => [a.external_account_id, a]));
+      const deltaAccounts = [];
+      const seen = new Set();
+      for (const d of deltas) {
+        const extId = d.external_account_id;
+        if (!extId || seen.has(extId)) continue;
+        seen.add(extId);
+        const full = acctById.get(extId);
+        if (full) {
+          deltaAccounts.push({
+            ...full,
+            record_status: d.change_type === 'closed' ? 'closed' : full.record_status,
+            _change_type: d.change_type,
+          });
+        } else {
+          deltaAccounts.push(normalizeDeltaOrAccount(d));
+        }
+      }
+      accounts = deltaAccounts;
+    } else {
+      // If --input itself is a weekly_deltas.json (every item has change_type), keep as-is
+      const looksLikeDeltas = accounts.some((a) => Boolean(a._change_type || a.change_type));
+      if (!looksLikeDeltas) {
+        // Check for sibling weekly_deltas.json automatically
+        const siblingDeltas = path.join(path.dirname(path.resolve(args.input)), 'weekly_deltas.json');
+        if (fs.existsSync(siblingDeltas)) {
+          const deltasRaw = JSON.parse(fs.readFileSync(siblingDeltas, 'utf8'));
+          const deltas = Array.isArray(deltasRaw) ? deltasRaw : deltasRaw.changes || [];
+          const acctById = new Map(accounts.map((a) => [a.external_account_id, a]));
+          const deltaIds = new Set(deltas.map((d) => d.external_account_id));
+          accounts = accounts.filter((a) => deltaIds.has(a.external_account_id));
+          for (const d of deltas) {
+            if (!acctById.has(d.external_account_id)) {
+              accounts.push(normalizeDeltaOrAccount(d));
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const limit = args.limit
+    ? Math.min(accounts.length, Number.parseInt(String(args.limit), 10) || accounts.length)
+    : accounts.length;
+  return accounts.slice(0, limit);
+}
+
 function collectCustomFitKeys(accounts) {
   const keys = new Set();
   for (const acct of accounts) {
@@ -93,151 +188,155 @@ function collectCustomFitKeys(accounts) {
     for (const k of Object.keys(acct.custom_fit_fields)) {
       const safe = toSnake(k);
       if (safe) keys.add(safe);
-      if (keys.size >= 5) break;
+      if (keys.size >= 8) break;
     }
-    if (keys.size >= 5) break;
+    if (keys.size >= 8) break;
   }
   return Array.from(keys).sort();
 }
 
-function buildPropertyDefinitions(customKeys) {
+function buildPropertyDefinitions({ prefix, groupName, groupLabel, customKeys }) {
+  const isDefault = prefix === 'sa';
+  const brandLabel = isDefault ? 'Sales Autonomy' : toTitleLabel(prefix);
+  const shortTag = prefix.toUpperCase();
+
   const baseProps = [
     {
-      name: 'sa_external_id',
-      label: 'Sales Autonomy Account ID',
+      name: `${prefix}_external_id`,
+      label: `${brandLabel} Account ID`,
       type: 'string',
       fieldType: 'text',
-      groupName: PROPERTY_GROUP_NAME,
-      description: 'Stable deterministic account ID managed by Sales Autonomy.',
+      groupName,
+      description: `Stable deterministic account ID managed by ${brandLabel}.`,
     },
     {
-      name: 'sa_vertical',
-      label: 'Sales Autonomy Vertical',
+      name: `${prefix}_vertical`,
+      label: `${brandLabel} Vertical`,
       type: 'string',
       fieldType: 'text',
-      groupName: PROPERTY_GROUP_NAME,
+      groupName,
       description: 'Custom market database category.',
     },
     {
-      name: 'sa_location_count',
+      name: `${prefix}_location_count`,
       label: 'Verified Location Count',
       type: 'number',
       fieldType: 'number',
-      groupName: PROPERTY_GROUP_NAME,
+      groupName,
       description: 'Total verified operating sites grouped under this parent company.',
     },
     {
-      name: 'sa_operating_states',
+      name: `${prefix}_operating_states`,
       label: 'Operating States',
       type: 'string',
       fieldType: 'text',
-      groupName: PROPERTY_GROUP_NAME,
+      groupName,
       description: 'Comma-separated U.S. states where this company operates.',
     },
     {
-      name: 'sa_team_page_url',
+      name: `${prefix}_team_page_url`,
       label: 'Leadership / Team Page URL',
       type: 'string',
       fieldType: 'text',
-      groupName: PROPERTY_GROUP_NAME,
+      groupName,
       description: 'Public leadership, about, or locations page URL.',
     },
     {
-      name: 'sa_target_buyer_titles',
+      name: `${prefix}_target_buyer_titles`,
       label: 'Target Buyer Titles',
       type: 'string',
       fieldType: 'text',
-      groupName: PROPERTY_GROUP_NAME,
+      groupName,
       description: 'Recommended decision-maker job titles for outreach or contact enrichment.',
     },
     {
-      name: 'sa_observed_fact',
+      name: `${prefix}_observed_fact`,
       label: 'Verified Fact',
       type: 'string',
       fieldType: 'textarea',
-      groupName: PROPERTY_GROUP_NAME,
+      groupName,
       description: 'Direct public fact observed on source websites, registries, or filings.',
     },
     {
-      name: 'sa_fit_reason',
+      name: `${prefix}_fit_reason`,
       label: 'Why They Qualify',
       type: 'string',
       fieldType: 'textarea',
-      groupName: PROPERTY_GROUP_NAME,
+      groupName,
       description: 'Plain-English qualification rule passed by this company.',
     },
     {
-      name: 'sa_source_url',
+      name: `${prefix}_source_url`,
       label: 'Verification Source Link',
       type: 'string',
       fieldType: 'text',
-      groupName: PROPERTY_GROUP_NAME,
+      groupName,
       description: 'Direct source URL proving the verified account facts.',
     },
     {
-      name: 'sa_confidence_status',
+      name: `${prefix}_confidence_status`,
       label: 'Verification Confidence',
       type: 'string',
       fieldType: 'text',
-      groupName: PROPERTY_GROUP_NAME,
+      groupName,
       description: 'verified, partial, or not_verified.',
     },
     {
-      name: 'sa_record_status',
+      name: `${prefix}_record_status`,
       label: 'Account Status',
       type: 'string',
       fieldType: 'text',
-      groupName: PROPERTY_GROUP_NAME,
+      groupName,
       description: 'active, acquired, closed, or out_of_fit.',
     },
     {
-      name: 'sa_last_checked',
+      name: `${prefix}_last_checked`,
       label: 'Last Verified Date',
       type: 'string',
       fieldType: 'text',
-      groupName: PROPERTY_GROUP_NAME,
-      description: 'Most recent ISO timestamp checked by Sales Autonomy.',
+      groupName,
+      description: `Most recent ISO timestamp checked under ${groupLabel}.`,
     },
   ];
 
   const dynamicProps = customKeys.map((k) => ({
-    name: `sa_fit_${k}`,
-    label: `SA Custom: ${toTitleLabel(k)}`,
+    name: `${prefix}_fit_${k}`,
+    label: `${shortTag} Custom: ${toTitleLabel(k)}`,
     type: 'string',
     fieldType: 'text',
-    groupName: PROPERTY_GROUP_NAME,
-    description: `Custom researched account attribute (${k}) synced by Sales Autonomy.`,
+    groupName,
+    description: `Custom researched account attribute (${k}) synced by ${brandLabel}.`,
   }));
 
   return [...baseProps, ...dynamicProps];
 }
 
-function buildSaProperties(acct, customKeys) {
-  const sa = {
-    sa_external_id: acct.external_account_id || '',
-    sa_vertical: acct.vertical || '',
-    sa_location_count: String(acct.location_count ?? 1),
-    sa_operating_states: (acct.operating_states || []).join(', '),
-    sa_team_page_url: acct.team_page_url || '',
-    sa_target_buyer_titles: (acct.target_buyer_titles || []).join(', '),
-    sa_observed_fact: acct.raw_fact || '',
-    sa_fit_reason: acct.fit_rule_passed || '',
-    sa_source_url: acct.source_url || '',
-    sa_confidence_status: acct.confidence_status || 'verified',
-    sa_record_status: acct.record_status || 'active',
-    sa_last_checked: acct.last_checked_at || new Date().toISOString(),
+function buildPrefixedProperties(acct, prefix, customKeys) {
+  const props = {
+    [`${prefix}_external_id`]: acct.external_account_id || '',
+    [`${prefix}_vertical`]: acct.vertical || '',
+    [`${prefix}_location_count`]: String(acct.location_count ?? 1),
+    [`${prefix}_operating_states`]: (acct.operating_states || []).join(', '),
+    [`${prefix}_team_page_url`]: acct.team_page_url || '',
+    [`${prefix}_target_buyer_titles`]: (acct.target_buyer_titles || []).join(', '),
+    [`${prefix}_observed_fact`]: acct.raw_fact || '',
+    [`${prefix}_fit_reason`]: acct.fit_rule_passed || '',
+    [`${prefix}_source_url`]: acct.source_url || '',
+    [`${prefix}_confidence_status`]: acct.confidence_status || 'verified',
+    [`${prefix}_record_status`]: acct.record_status || 'active',
+    [`${prefix}_last_checked`]: acct.last_checked_at || new Date().toISOString(),
   };
 
   for (const k of customKeys) {
     const val = acct.custom_fit_fields?.[k];
     if (val !== undefined && val !== null) {
-      sa[`sa_fit_${k}`] = String(val);
+      props[`${prefix}_fit_${k}`] = String(val);
     }
   }
-  return sa;
+  return props;
 }
 
-function buildStandardDefaults(acct) {
+function buildNewCompanyStandardFields(acct) {
   const std = { name: acct.parent_company };
   if (acct.domain) {
     std.domain = acct.domain;
@@ -248,143 +347,348 @@ function buildStandardDefaults(acct) {
   return std;
 }
 
-async function hsRequest(token, method, endpoint, body, allowConflict = false) {
-  const res = await fetch(`${HUBSPOT_BASE}${endpoint}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-
-  if (allowConflict && res.status === 409) {
-    return { conflict: true };
-  }
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`HubSpot ${method} ${endpoint} failed (${res.status}): ${text.slice(0, 240)}`);
-  }
-  if (res.status === 204) return {};
-  return res.json();
+function buildBlankStandardFillFields(acct, existingProps) {
+  const fill = {};
+  if (!existingProps?.domain && acct.domain) fill.domain = acct.domain;
+  if (!existingProps?.city && acct.hq_city) fill.city = acct.hq_city;
+  if (!existingProps?.state && acct.hq_state) fill.state = acct.hq_state;
+  return fill;
 }
 
-async function provisionHubSpotSchema(token, propDefs) {
+function parseRetryAfterMs(headerVal, fallbackMs) {
+  if (!headerVal) return fallbackMs;
+  const secs = Number(headerVal);
+  if (Number.isFinite(secs) && secs >= 0) {
+    return Math.min(30_000, Math.max(100, Math.round(secs * 1000)));
+  }
+  return fallbackMs;
+}
+
+async function hsRequest(token, method, endpoint, body, { allowConflict = false, maxAttempts = 5 } = {}) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const res = await fetch(`${HUBSPOT_BASE}${endpoint}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(25_000),
+      });
+
+      if (allowConflict && res.status === 409) {
+        return { conflict: true };
+      }
+
+      if (res.status === 429 || res.status >= 500) {
+        if (attempt < maxAttempts) {
+          const expMs = 800 * 2 ** (attempt - 1);
+          const jitter = Math.floor(Math.random() * 250);
+          await sleep(parseRetryAfterMs(res.headers.get('retry-after'), expMs + jitter));
+          continue;
+        }
+      }
+
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`HubSpot ${method} ${endpoint} failed (${res.status}): ${text.slice(0, 260)}`);
+      }
+      if (res.status === 204) return {};
+      return res.json();
+    } catch (err) {
+      if (attempt < maxAttempts && (err.name === 'AbortError' || err.name === 'TypeError')) {
+        await sleep(800 * 2 ** (attempt - 1));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error(`HubSpot ${method} ${endpoint} failed after ${maxAttempts} attempts.`);
+}
+
+async function provisionHubSpotSchema(token, { groupName, groupLabel, propDefs }) {
   const groupRes = await hsRequest(
     token,
     'POST',
     '/crm/v3/properties/companies/groups',
     {
-      name: PROPERTY_GROUP_NAME,
-      label: PROPERTY_GROUP_LABEL,
+      name: groupName,
+      label: groupLabel,
       displayOrder: -1,
     },
-    true,
+    { allowConflict: true },
   );
 
   let createdProps = 0;
   let existingProps = 0;
   for (const prop of propDefs) {
-    const res = await hsRequest(token, 'POST', '/crm/v3/properties/companies', prop, true);
+    const res = await hsRequest(token, 'POST', '/crm/v3/properties/companies', prop, {
+      allowConflict: true,
+    });
     if (res.conflict) existingProps += 1;
     else createdProps += 1;
   }
 
   return {
-    group: PROPERTY_GROUP_NAME,
+    group: groupName,
+    group_label: groupLabel,
     group_status: groupRes.conflict ? 'already_exists' : 'created',
     properties_created: createdProps,
     properties_already_existing: existingProps,
   };
 }
 
-async function readBackExistingCompanies(token) {
-  const byDomain = new Map();
-  const byExternalId = new Map();
-  const byName = new Map();
-  let after = null;
-  let totalRead = 0;
+async function searchCompaniesByPropertyIn(token, propertyName, values, returnProps) {
+  const matched = [];
+  let searchCalls = 0;
 
-  while (true) {
-    const params = new URLSearchParams({
-      limit: '100',
-      properties: 'name,domain,website,city,state,sa_external_id',
-    });
-    if (after) params.set('after', after);
+  for (const batch of chunk(values, SEARCH_CHUNK_SIZE)) {
+    let after = undefined;
+    while (true) {
+      const payload = {
+        filterGroups: [
+          {
+            filters: [
+              {
+                propertyName,
+                operator: 'IN',
+                values: batch,
+              },
+            ],
+          },
+        ],
+        properties: returnProps,
+        limit: 100,
+      };
+      if (after) payload.after = after;
 
-    const data = await hsRequest(token, 'GET', `/crm/v3/objects/companies?${params.toString()}`);
-    for (const c of data.results || []) {
-      totalRead += 1;
-      const props = c.properties || {};
-      const extId = props.sa_external_id;
-      const dom = normalizeDomain(props.domain || props.website);
-      const normName = normalizeName(props.name);
-
-      if (extId) byExternalId.set(extId, c);
-      if (dom && !byDomain.has(dom)) byDomain.set(dom, c);
-      if (normName && !byName.has(normName)) byName.set(normName, c);
+      searchCalls += 1;
+      const data = await hsRequest(token, 'POST', '/crm/v3/objects/companies/search', payload);
+      const results = Array.isArray(data.results) ? data.results : [];
+      matched.push(...results);
+      after = data?.paging?.next?.after;
+      if (!after) break;
     }
-
-    after = data?.paging?.next?.after || null;
-    if (!after) break;
   }
 
-  return { totalRead, byDomain, byExternalId, byName };
+  return { matched, searchCalls };
+}
+
+/**
+ * Targeted HubSpot lookup in chunks of 50 (zero full-CRM scan).
+ * 1) Search by `<prefix>_external_id IN (...)`
+ * 2) For remaining unmatched accounts, search by `domain IN (...)`
+ */
+async function lookupExistingCompaniesTargeted(token, accounts, prefix) {
+  const extIdProp = `${prefix}_external_id`;
+  const returnProps = ['name', 'domain', 'website', 'city', 'state', extIdProp];
+  const byExternalId = new Map();
+  const byDomain = new Map();
+  let totalSearchCalls = 0;
+
+  const externalIds = Array.from(
+    new Set(accounts.map((a) => a.external_account_id).filter(Boolean)),
+  );
+  if (externalIds.length > 0) {
+    try {
+      const res = await searchCompaniesByPropertyIn(token, extIdProp, externalIds, returnProps);
+      totalSearchCalls += res.searchCalls;
+      for (const c of res.matched) {
+        const extVal = c.properties?.[extIdProp];
+        const dom = normalizeDomain(c.properties?.domain || c.properties?.website);
+        if (extVal) byExternalId.set(extVal, c);
+        if (dom && !byDomain.has(dom)) byDomain.set(dom, c);
+      }
+    } catch (err) {
+      // Property might not exist yet if --dry-run runs before --provision-fields
+      if (!String(err.message).includes('400')) throw err;
+    }
+  }
+
+  const unmatchedDomains = Array.from(
+    new Set(
+      accounts
+        .filter((a) => !byExternalId.has(a.external_account_id))
+        .map((a) => normalizeDomain(a.domain))
+        .filter(Boolean),
+    ),
+  );
+  if (unmatchedDomains.length > 0) {
+    const res = await searchCompaniesByPropertyIn(token, 'domain', unmatchedDomains, returnProps);
+    totalSearchCalls += res.searchCalls;
+    for (const c of res.matched) {
+      const dom = normalizeDomain(c.properties?.domain || c.properties?.website);
+      const extVal = c.properties?.[extIdProp];
+      if (extVal && !byExternalId.has(extVal)) byExternalId.set(extVal, c);
+      if (dom && !byDomain.has(dom)) byDomain.set(dom, c);
+    }
+  }
+
+  return {
+    byExternalId,
+    byDomain,
+    searchCalls: totalSearchCalls,
+    matchedCount: new Set([
+      ...Array.from(byExternalId.values()).map((c) => c.id),
+      ...Array.from(byDomain.values()).map((c) => c.id),
+    ]).size,
+  };
+}
+
+function isDisqualifiedStatus(status) {
+  return ['closed', 'out_of_fit', 'acquired'].includes(String(status || '').toLowerCase());
 }
 
 async function main() {
+  loadProjectEnv();
   const args = parseArgs(process.argv.slice(2));
   const dryRun = Boolean(args['dry-run']);
   const provisionFields = Boolean(args['provision-fields']);
+  const deltasOnly = Boolean(args['deltas-only']);
 
   if (!args.input) {
     console.error(
-      'Usage: node pipelines/deliver_hubspot_upsert.mjs --input <accounts.json> [--provision-fields] [--report <match_report.json>] [--limit 100] [--dry-run]',
+      'Usage: node pipelines/deliver_hubspot_upsert.mjs --input <accounts.json> [--deltas <weekly_deltas.json> --deltas-only] [--prefix sa] [--group-label "Sales Autonomy Account Data"] [--provision-fields] [--report <match_report.json>] [--diff-out <crm_dry_run_diff.json>] [--limit 100] [--dry-run]',
     );
     process.exit(1);
   }
 
-  const raw = JSON.parse(fs.readFileSync(path.resolve(args.input), 'utf8'));
-  const rows = Array.isArray(raw) ? raw : raw.accounts || [];
-  const limit = args.limit
-    ? Math.min(rows.length, Number.parseInt(String(args.limit), 10) || rows.length)
-    : rows.length;
-  const accounts = rows.slice(0, limit);
-  const customKeys = collectCustomFitKeys(accounts);
-  const propDefs = buildPropertyDefinitions(customKeys);
+  const prefix = sanitizePrefix(args.prefix || 'sa');
+  const groupName = prefix === 'sa' ? 'sales_autonomy_data' : `${prefix}_account_data`;
+  const groupLabel = String(
+    args['group-label'] ||
+      (prefix === 'sa' ? 'Sales Autonomy Account Data' : `${toTitleLabel(prefix)} Account Data`),
+  ).trim();
 
+  const accounts = loadTargetAccounts(args);
+  const customKeys = collectCustomFitKeys(accounts);
+  const propDefs = buildPropertyDefinitions({ prefix, groupName, groupLabel, customKeys });
+  const customFieldsWritten = propDefs.map((p) => p.name);
+  const token = process.env.HUBSPOT_ACCESS_TOKEN || '';
+
+  const defaultDiffPath = args['diff-out']
+    ? path.resolve(args['diff-out'])
+    : args.report
+      ? path.join(path.dirname(path.resolve(args.report)), 'crm_dry_run_diff.json')
+      : path.join(path.dirname(path.resolve(args.input)), 'crm_dry_run_diff.json');
+
+  // Dry-run mode: perform a real read-only CRM diff preview when HUBSPOT_ACCESS_TOKEN is present
   if (dryRun) {
-    const sample = accounts[0] || null;
+    let liveChecked = false;
+    let searchCalls = 0;
+    const toCreate = [];
+    const toUpdate = [];
+    const toFlagDisqualified = [];
+
+    if (token && accounts.length > 0) {
+      const existingIndex = await lookupExistingCompaniesTargeted(token, accounts, prefix);
+      liveChecked = true;
+      searchCalls = existingIndex.searchCalls;
+
+      for (const acct of accounts) {
+        const dom = normalizeDomain(acct.domain);
+        const matched =
+          existingIndex.byExternalId.get(acct.external_account_id) ||
+          (dom ? existingIndex.byDomain.get(dom) : null) ||
+          null;
+        if (isDisqualifiedStatus(acct.record_status)) {
+          toFlagDisqualified.push({
+            external_account_id: acct.external_account_id,
+            parent_company: acct.parent_company,
+            domain: acct.domain,
+            record_status: acct.record_status,
+            hubspot_company_id: matched?.id || null,
+          });
+        }
+        if (matched) {
+          toUpdate.push({
+            external_account_id: acct.external_account_id,
+            parent_company: acct.parent_company,
+            domain: acct.domain,
+            hubspot_company_id: matched.id,
+            blank_standard_fields_filled: Object.keys(
+              buildBlankStandardFillFields(acct, matched.properties || {}),
+            ),
+          });
+        } else {
+          toCreate.push({
+            external_account_id: acct.external_account_id,
+            parent_company: acct.parent_company,
+            domain: acct.domain,
+          });
+        }
+      }
+    } else {
+      for (const acct of accounts) {
+        if (isDisqualifiedStatus(acct.record_status)) {
+          toFlagDisqualified.push({
+            external_account_id: acct.external_account_id,
+            parent_company: acct.parent_company,
+            domain: acct.domain,
+            record_status: acct.record_status,
+          });
+        }
+        toCreate.push({
+          external_account_id: acct.external_account_id,
+          parent_company: acct.parent_company,
+          domain: acct.domain,
+        });
+      }
+    }
+
+    const diffPreview = {
+      mode: 'dry_run',
+      crm: 'hubspot',
+      live_crm_checked: liveChecked,
+      deltas_only: deltasOnly,
+      prefix,
+      property_group: { name: groupName, label: groupLabel },
+      provision_fields_enabled: provisionFields,
+      targeted_search_calls: searchCalls,
+      accounts_evaluated: accounts.length,
+      net_new_to_create: toCreate.length,
+      existing_matched_to_update: toUpdate.length,
+      disqualified_to_flag: toFlagDisqualified.length,
+      custom_fields_written: customFieldsWritten,
+      rep_fields_touched: 0,
+      safety_guarantees: [
+        'Uses targeted chunked Search API (50/query) instead of scanning the full CRM.',
+        `Writes ONLY dedicated ${prefix}_* properties and blank domain/city/state fields.`,
+        'Never overwrites rep notes, owners, lifecycle stage, or filled standard fields.',
+      ],
+      sample_net_new: toCreate.slice(0, 10),
+      sample_existing_matches: toUpdate.slice(0, 10),
+      sample_disqualified: toFlagDisqualified.slice(0, 10),
+      diff_file: defaultDiffPath,
+    };
+
+    fs.mkdirSync(path.dirname(defaultDiffPath), { recursive: true });
+    fs.writeFileSync(defaultDiffPath, `${JSON.stringify(diffPreview, null, 2)}\n`);
+    console.log(JSON.stringify(diffPreview, null, 2));
+    return;
+  }
+
+  if (!token) {
+    throw new Error('Missing HUBSPOT_ACCESS_TOKEN environment variable.');
+  }
+
+  let schemaResult = null;
+  if (provisionFields) {
+    schemaResult = await provisionHubSpotSchema(token, { groupName, groupLabel, propDefs });
+  }
+
+  if (accounts.length === 0) {
     console.log(
       JSON.stringify(
         {
-          mode: 'dry_run',
-          accounts_ready: accounts.length,
-          property_group: {
-            name: PROPERTY_GROUP_NAME,
-            label: PROPERTY_GROUP_LABEL,
-            properties_count: propDefs.length,
-            property_names: propDefs.map((p) => p.name),
-          },
-          provision_fields_enabled: provisionFields,
-          safety_rules: [
-            'Reads all existing HubSpot Companies first to prevent duplicates and tag already_in_crm vs net_new.',
-            'Writes ONLY to dedicated sa_* fields and blank standard fields.',
-            'NEVER overwrites rep notes, lifecycle stage, or deal owners.',
-          ],
-          sample_new_company_payload: sample
-            ? {
-                properties: {
-                  ...buildStandardDefaults(sample),
-                  ...buildSaProperties(sample, customKeys),
-                },
-              }
-            : null,
-          sample_existing_company_patch: sample
-            ? {
-                properties: buildSaProperties(sample, customKeys),
-              }
-            : null,
+          status: 'ok',
+          deltas_only: deltasOnly,
+          schema_provisioned: schemaResult,
+          targeted_search_calls: 0,
+          net_new_created: 0,
+          already_in_crm_updated: 0,
+          rep_fields_touched: 0,
         },
         null,
         2,
@@ -393,70 +697,94 @@ async function main() {
     return;
   }
 
-  const token = process.env.HUBSPOT_ACCESS_TOKEN;
-  if (!token) {
-    throw new Error('Missing HUBSPOT_ACCESS_TOKEN environment variable.');
-  }
+  const existingIndex = await lookupExistingCompaniesTargeted(token, accounts, prefix);
 
-  let schemaResult = null;
-  if (provisionFields) {
-    schemaResult = await provisionHubSpotSchema(token, propDefs);
-  }
-
-  const existingIndex = await readBackExistingCompanies(token);
-
-  let created = 0;
-  let updatedExisting = 0;
+  const createQueue = [];
+  const updateQueue = [];
   const matchReport = [];
 
   for (const acct of accounts) {
     const dom = normalizeDomain(acct.domain);
-    const normName = normalizeName(acct.parent_company);
     const matched =
       existingIndex.byExternalId.get(acct.external_account_id) ||
       (dom ? existingIndex.byDomain.get(dom) : null) ||
-      existingIndex.byName.get(normName) ||
       null;
 
-    const saProps = buildSaProperties(acct, customKeys);
-    const stdProps = buildStandardDefaults(acct);
+    const prefixedProps = buildPrefixedProperties(acct, prefix, customKeys);
 
     if (!matched) {
-      await hsRequest(token, 'POST', '/crm/v3/objects/companies', {
-        properties: { ...stdProps, ...saProps },
+      createQueue.push({
+        acct,
+        input: {
+          properties: {
+            ...buildNewCompanyStandardFields(acct),
+            ...prefixedProps,
+          },
+        },
       });
-      created += 1;
+    } else {
+      const blankFill = buildBlankStandardFillFields(acct, matched.properties || {});
+      updateQueue.push({
+        acct,
+        hubspotId: matched.id,
+        input: {
+          id: matched.id,
+          properties: {
+            ...blankFill,
+            ...prefixedProps,
+          },
+        },
+      });
+    }
+  }
+
+  let created = 0;
+  let updatedExisting = 0;
+  let batchErrors = 0;
+
+  for (const batch of chunk(createQueue, BATCH_WRITE_SIZE)) {
+    const res = await hsRequest(token, 'POST', '/crm/v3/objects/companies/batch/create', {
+      inputs: batch.map((item) => item.input),
+    });
+    const results = Array.isArray(res.results) ? res.results : [];
+    created += results.length;
+    if (Array.isArray(res.errors) && res.errors.length > 0) {
+      batchErrors += res.errors.length;
+    }
+    const idByExt = new Map(
+      results.map((r) => [r.properties?.[`${prefix}_external_id`], r.id]),
+    );
+    for (const item of batch) {
       matchReport.push({
-        external_account_id: acct.external_account_id,
-        parent_company: acct.parent_company,
-        domain: acct.domain,
+        external_account_id: item.acct.external_account_id,
+        parent_company: item.acct.parent_company,
+        domain: item.acct.domain,
         already_in_crm: false,
+        hubspot_company_id: idByExt.get(item.acct.external_account_id) || null,
         action: 'created',
       });
-      continue;
     }
+  }
 
-    // Fill ONLY blank standard properties + always refresh dedicated sa_* fields
-    const currentProps = matched.properties || {};
-    const patchProps = { ...saProps };
-    for (const [k, v] of Object.entries(stdProps)) {
-      if (!currentProps[k] && v) {
-        patchProps[k] = v;
-      }
+  for (const batch of chunk(updateQueue, BATCH_WRITE_SIZE)) {
+    const res = await hsRequest(token, 'POST', '/crm/v3/objects/companies/batch/update', {
+      inputs: batch.map((item) => item.input),
+    });
+    const results = Array.isArray(res.results) ? res.results : [];
+    updatedExisting += results.length;
+    if (Array.isArray(res.errors) && res.errors.length > 0) {
+      batchErrors += res.errors.length;
     }
-
-    await hsRequest(token, 'PATCH', `/crm/v3/objects/companies/${matched.id}`, {
-      properties: patchProps,
-    });
-    updatedExisting += 1;
-    matchReport.push({
-      external_account_id: acct.external_account_id,
-      parent_company: acct.parent_company,
-      domain: acct.domain,
-      already_in_crm: true,
-      hubspot_company_id: matched.id,
-      action: 'updated_sa_fields_only',
-    });
+    for (const item of batch) {
+      matchReport.push({
+        external_account_id: item.acct.external_account_id,
+        parent_company: item.acct.parent_company,
+        domain: item.acct.domain,
+        already_in_crm: true,
+        hubspot_company_id: item.hubspotId,
+        action: `updated_${prefix}_fields_only`,
+      });
+    }
   }
 
   if (args.report) {
@@ -468,11 +796,17 @@ async function main() {
   console.log(
     JSON.stringify(
       {
-        status: 'ok',
+        status: batchErrors === 0 ? 'ok' : 'partial',
+        deltas_only: deltasOnly,
+        prefix,
         schema_provisioned: schemaResult,
-        existing_crm_companies_scanned: existingIndex.totalRead,
+        targeted_search_calls: existingIndex.searchCalls,
+        existing_matches_found: existingIndex.matchedCount,
         net_new_created: created,
         already_in_crm_updated: updatedExisting,
+        batch_errors: batchErrors,
+        custom_fields_written: customFieldsWritten,
+        rep_fields_touched: 0,
         report_written: args.report ? path.resolve(args.report) : null,
       },
       null,

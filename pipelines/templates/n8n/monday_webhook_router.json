@@ -1,0 +1,351 @@
+{
+  "name": "Sales Autonomy — Monday Webhook Router",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Setup (2 Minutes)\n1. Set `SALES_AUTONOMY_WEBHOOK_SECRET` (`whsec_...`) in n8n Environment Variables.\n2. Activate this workflow and copy the Production Webhook URL (`/webhook/salesautonomy-sync`).\n3. Register it via `POST https://salesautonomy.com/api/v1/webhooks` with `payload_mode: \"flat_record\"`.\n4. Run `POST /api/v1/webhooks/:id/test` to verify signatures and test routing.\n5. Replace the two HTTP placeholders and connect your Slack credential.",
+        "height": 230,
+        "width": 440
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "salesautonomy-sync",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000002",
+      "name": "Sales Autonomy Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        360
+      ],
+      "webhookId": "salesautonomy-sync"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst item = $input.first();\nconst headers = Object.fromEntries(\n  Object.entries(item.json.headers || {}).map(([k, v]) => [k.toLowerCase(), String(v)])\n);\n\n// Agencies using white-label headers can override SALES_AUTONOMY_HEADER_PREFIX (e.g. 'x-webhook-').\nconst prefix = (process.env.SALES_AUTONOMY_HEADER_PREFIX || 'x-salesautonomy-').toLowerCase();\nconst secret = process.env.SALES_AUTONOMY_WEBHOOK_SECRET || '';\n\nif (!secret) {\n  throw new Error('Missing SALES_AUTONOMY_WEBHOOK_SECRET (whsec_...) in n8n environment variables.');\n}\n\nconst sigHeader = headers[`${prefix}signature`] || headers['x-salesautonomy-signature'] || '';\nconst sigParts = Object.fromEntries(\n  sigHeader.split(',').map((segment) => {\n    const [k, ...rest] = segment.trim().split('=');\n    return [k, rest.join('=')];\n  })\n);\n\nconst timestamp = Number(sigParts.t);\nconst receivedSig = sigParts.v1 || '';\n\nif (!timestamp || !receivedSig) {\n  throw new Error('Missing or invalid X-SalesAutonomy-Signature header.');\n}\n\n// Reject events older or newer than 5 minutes (300 seconds) to prevent replay attacks.\nconst nowSeconds = Math.floor(Date.now() / 1000);\nif (Math.abs(nowSeconds - timestamp) > 300) {\n  throw new Error(`Webhook timestamp failed 5-minute replay check (drift=${nowSeconds - timestamp}s).`);\n}\n\nlet rawBody = '';\nif (item.binary && item.binary.data && item.binary.data.data) {\n  rawBody = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\n} else if (typeof item.json.rawBody === 'string') {\n  rawBody = item.json.rawBody;\n} else {\n  rawBody = JSON.stringify(item.json.body ?? item.json);\n}\n\nconst expectedSig = crypto\n  .createHmac('sha256', secret)\n  .update(`${timestamp}.${rawBody}`)\n  .digest('hex');\n\nconst receivedBuf = Buffer.from(receivedSig, 'utf8');\nconst expectedBuf = Buffer.from(expectedSig, 'utf8');\nif (receivedBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(receivedBuf, expectedBuf)) {\n  throw new Error('Webhook HMAC-SHA256 signature mismatch.');\n}\n\nconst body =\n  item.json.body && typeof item.json.body === 'object'\n    ? item.json.body\n    : JSON.parse(rawBody || '{}');\n\nconst eventType =\n  headers[`${prefix}event`] ||\n  headers['x-salesautonomy-event'] ||\n  body.event_type ||\n  'unknown';\n\nconst eventId =\n  headers[`${prefix}event-id`] ||\n  headers['x-salesautonomy-event-id'] ||\n  body.event_id ||\n  '';\n\nconst idempotencyKey =\n  headers[`${prefix}idempotency-key`] ||\n  headers['x-salesautonomy-idempotency-key'] ||\n  body.idempotency_key ||\n  '';\n\n// Normalize both flat_record and envelope_single payloads (pure corporate fields only).\nconst record = body.account || body.data || body;\n\nreturn [\n  {\n    json: {\n      verified: true,\n      event_type: eventType,\n      event_id: eventId,\n      idempotency_key: idempotencyKey,\n      account_id: record.account_id || record.external_account_id || null,\n      parent_company: record.parent_company || null,\n      domain: record.domain || record.enrichment_ready?.domain || null,\n      hq_city: record.hq_city || null,\n      hq_state: record.hq_state || null,\n      location_count: record.location_count ?? null,\n      record_status: record.record_status || null,\n      confidence_status: record.confidence_status || null,\n      priority_score: record.priority_score ?? null,\n      fit_rule_passed: record.fit_rule_passed || null,\n      raw_fact: record.raw_fact || null,\n      source_url: record.source_url || null,\n      team_page_url: record.enrichment_ready?.team_page_url || record.team_page_url || null,\n      target_buyer_titles:\n        record.enrichment_ready?.target_buyer_titles || record.target_buyer_titles || [],\n      custom_fit_fields: record.custom_fit_fields || {},\n      last_checked_at: record.last_checked_at || null,\n      digest_summary: body.summary_markdown || body.summary || null,\n      artifacts: body.artifacts || null,\n      received_at: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000003",
+      "name": "Verify Signature & Parse Event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cond-account-created",
+                    "leftValue": "={{ $json.event_type }}",
+                    "rightValue": "account.created",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "cond-account-updated",
+                    "leftValue": "={{ $json.event_type }}",
+                    "rightValue": "account.updated",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "account_upsert"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cond-account-disqualified",
+                    "leftValue": "={{ $json.event_type }}",
+                    "rightValue": "account.disqualified",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "account_disqualified"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cond-signal-detected",
+                    "leftValue": "={{ $json.event_type }}",
+                    "rightValue": "signal.detected",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "signal_detected"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cond-weekly-digest",
+                    "leftValue": "={{ $json.event_type }}",
+                    "rightValue": "sync.weekly_digest",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "weekly_digest"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000004",
+      "name": "Route by Event Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        740,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://your-crm-endpoint.example.com/api/companies/upsert",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ external_id: $json.account_id, parent_company: $json.parent_company, domain: $json.domain, hq_city: $json.hq_city, hq_state: $json.hq_state, location_count: $json.location_count, record_status: $json.record_status, priority_score: $json.priority_score, fit_rule_passed: $json.fit_rule_passed, raw_fact: $json.raw_fact, source_url: $json.source_url, team_page_url: $json.team_page_url, target_buyer_titles: $json.target_buyer_titles, custom_fit_fields: $json.custom_fit_fields, last_checked_at: $json.last_checked_at }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000005",
+      "name": "CRM Upsert (HTTP Placeholder)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://your-sequencer.example.com/api/suppression/domains",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ account_id: $json.account_id, domain: $json.domain, parent_company: $json.parent_company, record_status: $json.record_status || 'disqualified', reason: $json.raw_fact || 'Account disqualified on Monday sync', source_url: $json.source_url }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000006",
+      "name": "Suppress in Sequencer (HTTP Placeholder)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#sales-signals",
+          "mode": "name"
+        },
+        "text": "=*Verified Account Signal* — {{ $json.parent_company }} (`{{ $json.domain }}`)\n• *Score:* {{ $json.priority_score }} | *Sites:* {{ $json.location_count }}\n• *Fact:* {{ $json.raw_fact }}\n• *Proof:* {{ $json.source_url }}",
+        "otherOptions": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000007",
+      "name": "Slack Signal Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1060,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#sales-ops",
+          "mode": "name"
+        },
+        "text": "=*Monday Account Sync Digest*\n{{ $json.digest_summary || 'Weekly account sync finished. Check /api/v1/runs for 7-day signed CSV downloads.' }}\n*Artifacts:* {{ $json.artifacts ? JSON.stringify($json.artifacts) : 'See https://salesautonomy.com/api/v1/runs' }}",
+        "otherOptions": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000008",
+      "name": "Monday Digest Notification",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1060,
+        620
+      ]
+    }
+  ],
+  "connections": {
+    "Sales Autonomy Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify Signature & Parse Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Signature & Parse Event": {
+      "main": [
+        [
+          {
+            "node": "Route by Event Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Event Type": {
+      "main": [
+        [
+          {
+            "node": "CRM Upsert (HTTP Placeholder)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Suppress in Sequencer (HTTP Placeholder)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Slack Signal Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Monday Digest Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "sales-autonomy-monday-webhook-router"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "sales-autonomy"
+    }
+  ]
+}

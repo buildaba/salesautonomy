@@ -1,0 +1,397 @@
+{
+  "name": "Sales Autonomy — Monday Cursor Sync Poller",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Setup (2 Minutes)\n1. Set `SALES_AUTONOMY_API_KEY` (`sa_live_...`) in n8n Environment Variables.\n2. Replace the CRM HTTP URL or connect your Google Sheets credential.\n3. Activate this workflow. It polls Mondays at 7:00 AM using your saved cursor.\n4. Cursor progress saves automatically in `$getWorkflowStaticData('global').last_cursor`.\n5. Only pure corporate account fields flow downstream (zero personal PII).",
+        "height": 230,
+        "width": 440
+      },
+      "id": "b2c3d4e5-0002-4000-8000-000000000001",
+      "name": "Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        140,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "b2c3d4e5-0002-4000-8000-000000000002",
+      "name": "Monday 7AM Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst lastCursor = Number(staticData.last_cursor || 0);\n\nreturn [\n  {\n    json: {\n      last_cursor: Number.isFinite(lastCursor) ? lastCursor : 0,\n      last_synced_at: staticData.last_synced_at || null\n    }\n  }\n];"
+      },
+      "id": "b2c3d4e5-0002-4000-8000-000000000003",
+      "name": "Load Saved Cursor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://salesautonomy.com/api/v1/sync/changes?after_cursor={{ $json.last_cursor }}&limit=100",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{ $env.SALES_AUTONOMY_API_KEY || 'sa_live_YOUR_KEY' }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "b2c3d4e5-0002-4000-8000-000000000004",
+      "name": "Fetch Sync Changes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst response = $input.first().json || {};\nconst rawEvents = Array.isArray(response.events) ? response.events : [];\n\nif (response.next_cursor !== undefined && response.next_cursor !== null) {\n  const nextCursorNum = Number(response.next_cursor);\n  const prevCursorNum = Number(staticData.last_cursor || 0);\n  if (Number.isFinite(nextCursorNum) && nextCursorNum >= prevCursorNum) {\n    staticData.last_cursor = nextCursorNum;\n  } else if (typeof response.next_cursor === 'string' && response.next_cursor.trim()) {\n    staticData.last_cursor = response.next_cursor.trim();\n  }\n}\nstaticData.last_synced_at = new Date().toISOString();\n\nconst normalizedEvents = rawEvents.map((ev) => {\n  const payload = ev.payload || ev.account || ev.data || ev;\n  const enrichment = payload.enrichment_ready || {};\n  return {\n    cursor_id: ev.cursor_id ?? null,\n    event_id: ev.event_id || null,\n    event_type: ev.event_type || payload.event_type || 'account.updated',\n    idempotency_key: ev.idempotency_key || null,\n    created_at: ev.created_at || null,\n    account_id: payload.account_id || payload.external_account_id || ev.external_account_id || null,\n    parent_company: payload.parent_company || null,\n    domain: payload.domain || enrichment.domain || null,\n    hq_city: payload.hq_city || null,\n    hq_state: payload.hq_state || null,\n    location_count: payload.location_count ?? null,\n    record_status: payload.record_status || null,\n    confidence_status: payload.confidence_status || null,\n    priority_score: payload.priority_score ?? null,\n    fit_rule_passed: payload.fit_rule_passed || null,\n    raw_fact: payload.raw_fact || null,\n    source_url: payload.source_url || null,\n    team_page_url: enrichment.team_page_url || payload.team_page_url || null,\n    target_buyer_titles: Array.isArray(enrichment.target_buyer_titles || payload.target_buyer_titles)\n      ? (enrichment.target_buyer_titles || payload.target_buyer_titles).join(', ')\n      : (enrichment.target_buyer_titles || payload.target_buyer_titles || ''),\n    custom_fit_fields: payload.custom_fit_fields || {},\n    last_checked_at: payload.last_checked_at || null\n  };\n});\n\nreturn [\n  {\n    json: {\n      events: normalizedEvents,\n      event_count: normalizedEvents.length,\n      next_cursor: response.next_cursor ?? staticData.last_cursor ?? 0,\n      has_more: Boolean(response.has_more)\n    }\n  }\n];"
+      },
+      "id": "b2c3d4e5-0002-4000-8000-000000000005",
+      "name": "Extract Events & Save Cursor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "events",
+        "options": {}
+      },
+      "id": "b2c3d4e5-0002-4000-8000-000000000006",
+      "name": "Split Out Events",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://your-crm-endpoint.example.com/api/companies/upsert",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Idempotency-Key",
+              "value": "={{ $json.idempotency_key }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "b2c3d4e5-0002-4000-8000-000000000007",
+      "name": "CRM Upsert (HTTP Placeholder)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1420,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sales Autonomy Accounts",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "account_id": "={{ $json.account_id }}",
+            "parent_company": "={{ $json.parent_company }}",
+            "domain": "={{ $json.domain }}",
+            "hq_city": "={{ $json.hq_city }}",
+            "hq_state": "={{ $json.hq_state }}",
+            "location_count": "={{ $json.location_count }}",
+            "record_status": "={{ $json.record_status }}",
+            "priority_score": "={{ $json.priority_score }}",
+            "fit_rule_passed": "={{ $json.fit_rule_passed }}",
+            "raw_fact": "={{ $json.raw_fact }}",
+            "source_url": "={{ $json.source_url }}",
+            "team_page_url": "={{ $json.team_page_url }}",
+            "target_buyer_titles": "={{ $json.target_buyer_titles }}",
+            "last_checked_at": "={{ $json.last_checked_at }}"
+          },
+          "matchingColumns": [
+            "account_id"
+          ],
+          "schema": [
+            {
+              "id": "account_id",
+              "displayName": "account_id",
+              "required": true,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "parent_company",
+              "displayName": "parent_company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "hq_city",
+              "displayName": "hq_city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "hq_state",
+              "displayName": "hq_state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "location_count",
+              "displayName": "location_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "record_status",
+              "displayName": "record_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "priority_score",
+              "displayName": "priority_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "fit_rule_passed",
+              "displayName": "fit_rule_passed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "raw_fact",
+              "displayName": "raw_fact",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "source_url",
+              "displayName": "source_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "team_page_url",
+              "displayName": "team_page_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "target_buyer_titles",
+              "displayName": "target_buyer_titles",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "last_checked_at",
+              "displayName": "last_checked_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-0002-4000-8000-000000000008",
+      "name": "Google Sheets Upsert (Placeholder)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1420,
+        480
+      ]
+    }
+  ],
+  "connections": {
+    "Monday 7AM Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Load Saved Cursor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Saved Cursor": {
+      "main": [
+        [
+          {
+            "node": "Fetch Sync Changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Sync Changes": {
+      "main": [
+        [
+          {
+            "node": "Extract Events & Save Cursor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Events & Save Cursor": {
+      "main": [
+        [
+          {
+            "node": "Split Out Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Events": {
+      "main": [
+        [
+          {
+            "node": "CRM Upsert (HTTP Placeholder)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Sheets Upsert (Placeholder)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "sales-autonomy-cursor-sync-poller"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "sales-autonomy"
+    }
+  ]
+}

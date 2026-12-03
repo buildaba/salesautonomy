@@ -6,16 +6,20 @@ on:
     - cron: '0 6 * * 1'
   workflow_dispatch:
     inputs:
+      all_active:
+        description: 'Run all active weekly_sync workspaces instead of a single config'
+        type: boolean
+        default: false
       config_path:
-        description: 'Path to client pipeline manifest JSON'
-        required: true
+        description: 'Path to single client pipeline manifest JSON (ignored when all_active is true)'
+        required: false
         default: 'clients/example_healthcare_sample.json'
       limit:
         description: 'Optional account limit override (blank uses manifest limit)'
         required: false
         default: ''
       deliver:
-        description: 'Push to configured Supabase/CRM/Clay targets after QA passes'
+        description: 'Push to configured Supabase/CRM/Webhook/Digest targets after QA passes'
         type: boolean
         default: false
 
@@ -42,8 +46,10 @@ jobs:
           pip install --quiet playwright
           python -m playwright install chromium --with-deps
 
-      - name: Run Client Delivery Pipeline (Ingest -> Verify -> QA Gate -> Sync)
+      - name: Run Client Delivery Pipeline (Ingest -> Live Snapshot Diff -> Verify -> QA Gate -> Sync)
         env:
+          SA_VAULT_MASTER_KEY: ${{ secrets.SA_VAULT_MASTER_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           DATAFORSEO_LOGIN: ${{ secrets.DATAFORSEO_LOGIN }}
           DATAFORSEO_PASSWORD: ${{ secrets.DATAFORSEO_PASSWORD }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -51,18 +57,34 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           HUBSPOT_ACCESS_TOKEN: ${{ secrets.HUBSPOT_ACCESS_TOKEN }}
           SALESFORCE_INSTANCE_URL: ${{ secrets.SALESFORCE_INSTANCE_URL }}
+          SALESFORCE_CLIENT_ID: ${{ secrets.SALESFORCE_CLIENT_ID }}
+          SALESFORCE_CLIENT_SECRET: ${{ secrets.SALESFORCE_CLIENT_SECRET }}
+          SALESFORCE_REFRESH_TOKEN: ${{ secrets.SALESFORCE_REFRESH_TOKEN }}
           SALESFORCE_ACCESS_TOKEN: ${{ secrets.SALESFORCE_ACCESS_TOKEN }}
         run: |
-          CONFIG="${{ github.event.inputs.config_path || 'clients/example_healthcare_sample.json' }}"
-          ARGS="--config $CONFIG --out-dir ./out/ci_run"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            node pipelines/run_client_pipeline.mjs --all-active --deliver --out-dir ./out/ci_run
+            exit 0
+          fi
+
+          ARGS="--out-dir ./out/ci_run"
+          if [ "${{ github.event.inputs.all_active }}" = "true" ]; then
+            ARGS="--all-active $ARGS"
+          else
+            CONFIG="${{ github.event.inputs.config_path || 'clients/example_healthcare_sample.json' }}"
+            ARGS="--config $CONFIG $ARGS"
+          fi
+
           if [ -n "${{ github.event.inputs.limit }}" ]; then
             ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"
           fi
+
           if [ "${{ github.event.inputs.deliver }}" = "true" ]; then
             ARGS="$ARGS --deliver"
           else
             ARGS="$ARGS --dry-run"
           fi
+
           node pipelines/run_client_pipeline.mjs $ARGS
 
       - name: Upload QA Spot-Check & Weekly Deliverables
@@ -71,8 +93,12 @@ jobs:
         with:
           name: weekly-delivery-artifacts
           retention-days: 14
+          if-no-files-found: ignore
           path: |
-            out/ci_run/accounts.csv
-            out/ci_run/monday_summary.md
-            out/ci_run/qa_report.json
-            out/ci_run/qa_spotcheck.md
+            out/ci_run/**/accounts.csv
+            out/ci_run/**/weekly_deltas.csv
+            out/ci_run/**/monday_summary.md
+            out/ci_run/**/qa_report.json
+            out/ci_run/**/qa_spotcheck.md
+            out/ci_run/**/crm_dry_run_diff.json
+            out/ci_run/**/*_dry_run_diff.json

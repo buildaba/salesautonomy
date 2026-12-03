@@ -1,5 +1,6 @@
 {
   "tenant_id": "sample_healthcare_groups",
+  "weekly_sync_enabled": false,
   "vertical": "HEALTHCARE_GROUPS",
   "fit_rules": "Multi-location outpatient healthcare clinic groups (2+ registered sites) operating in target states. Verify whether ownership appears independent or PE/chain backed, core clinical specialty, and whether an active careers or multi-location footprint is visible.",
   "target_buyer_titles": [
@@ -28,9 +29,23 @@
   "resolve_domains": true,
   "research": true,
   "qa_check_live_domains": false,
+  "white_label": {
+    "brand_name": "Sales Autonomy",
+    "source_tag": "sales_autonomy",
+    "header_prefix": "X-SalesAutonomy",
+    "hubspot_prefix": "sa",
+    "hubspot_group_label": "Sales Autonomy Account Data",
+    "salesforce_prefix": "SA",
+    "salesforce_external_id_field": "Sales_Autonomy_ID__c"
+  },
   "delivery": {
     "supabase": false,
+    "use_db_destinations": true,
     "hubspot_enabled": false,
-    "clay_webhook_env": ""
+    "hubspot_provision_fields": true,
+    "salesforce_enabled": false,
+    "clay_webhook_env": "",
+    "clay_payload_mode": "flat_record",
+    "digest_recipients": []
   }
 }

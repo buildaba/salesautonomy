@@ -21,10 +21,10 @@ interface GrokbotMcpModalProps {
   stateFilter: string;
   urgencyFilter: string;
   searchQuery: string;
-  creditsRemaining: number;
+  creditsRemaining?: number;
 }
 
-function mapUiEngineToApiEngine(uiEngine: string): string {
+function mapUiEngineToApiVertical(uiEngine: string): string {
   if (uiEngine === "Healthcare & Clinics") return "HEALTHCARE_NPPES";
   if (uiEngine === "Trucking & Factories") return "INDUSTRIAL_FLEET_OSHA";
   if (uiEngine === "Gov Contractors & Builders") return "PUBLIC_SECTOR_SAM";
@@ -38,9 +38,8 @@ export function GrokbotMcpModal({
   stateFilter,
   urgencyFilter,
   searchQuery,
-  creditsRemaining,
 }: GrokbotMcpModalProps) {
-  const [activeTab, setActiveTab] = useState<"grokbot" | "mcp" | "rest">("grokbot");
+  const [activeTab, setActiveTab] = useState<"agent" | "mcp" | "rest">("mcp");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [liveTestOutput, setLiveTestOutput] = useState<string | null>(null);
   const [isTesting, setIsTesting] = useState(false);
@@ -50,15 +49,16 @@ export function GrokbotMcpModal({
   const origin =
     typeof window !== "undefined" ? window.location.origin : "http://localhost:3005";
 
-  const apiEngine = mapUiEngineToApiEngine(selectedEngine);
+  const apiVertical = mapUiEngineToApiVertical(selectedEngine);
   const queryParams = new URLSearchParams();
-  if (apiEngine !== "ALL") queryParams.set("engine", apiEngine);
+  if (apiVertical !== "ALL") queryParams.set("vertical", apiVertical);
   if (stateFilter !== "ALL") queryParams.set("state", stateFilter);
-  if (urgencyFilter === "0–30 Days") queryParams.set("min_urgency", "80");
+  if (urgencyFilter === "0–30 Days") queryParams.set("min_score", "80");
   if (searchQuery.trim()) queryParams.set("q", searchQuery.trim());
   queryParams.set("limit", "5");
 
-  const previewApiUrl = `${origin}/api/v1/signals?${queryParams.toString()}`;
+  const accountsApiUrl = `${origin}/api/v1/accounts?${queryParams.toString()}`;
+  const syncChangesUrl = `${origin}/api/v1/sync/changes?after_cursor=0&limit=25`;
 
   const browserDemoParams = new URLSearchParams();
   if (selectedEngine !== "ALL") browserDemoParams.set("engine", selectedEngine);
@@ -69,23 +69,24 @@ export function GrokbotMcpModal({
     browserDemoParams.toString() ? `?${browserDemoParams.toString()}` : ""
   }`;
 
-  const grokbotChiefOfStaffPrompt = `You are my Chief-of-Staff Grokbot for outbound revenue.
-Every Monday at 6:00 AM:
-1. Read the Sales Autonomy machine spec at ${origin}/llms.txt
-2. Run a zero-cost territory scan (0 credits) in your cloud terminal:
-   curl -s "${previewApiUrl}"
-3. Cross-check the returned primary_domain and ein values against our CRM so we skip existing customers and open deals.
-4. For the top 5 highest-urgency signals (urgency_score >= 80), call the credit-metered unlock endpoint to get the CPA-filtered decision maker's verified email and statutory SHA-256 citation opener:
-   curl -s -X POST "${origin}/api/v1/signals" -H "Content-Type: application/json" -H "x-api-key: sa_pilot_2026_demo" -d '{"action":"unlock_contacts","engine":"${apiEngine === "ALL" ? "INDUSTRIAL_FLEET_OSHA" : apiEngine}","state":"${stateFilter === "ALL" ? "TX" : stateFilter}","limit":5}'
-5. Queue the citation-backed first lines for my approval.`;
+  const weeklyAgentRoutine = `Every Monday at 7:00 AM:
+1. Read the API specification at ${origin}/api/v1/openapi.json
+2. Pull new corporate account updates using cursor polling:
+   curl -s "${syncChangesUrl}" -H "x-api-key: YOUR_CLIENT_API_KEY"
+3. Cross-check returned domains against our CRM with exact batch lookup:
+   curl -s -X POST "${origin}/api/v1/accounts/lookup" \\
+     -H "Content-Type: application/json" \\
+     -H "x-api-key: YOUR_CLIENT_API_KEY" \\
+     -d '{"domains":["example-clinic.com","acme-fleet.com"]}'
+4. Send qualified parent accounts and target buyer titles to Clay or HubSpot.`;
 
   const mcpConfigJson = JSON.stringify(
     {
       mcpServers: {
-        "sales-autonomy-vault": {
+        salesautonomy: {
           url: `${origin}/api/mcp`,
           headers: {
-            "x-api-key": "sa_pilot_2026_demo",
+            "x-api-key": "YOUR_CLIENT_API_KEY",
           },
         },
       },
@@ -94,14 +95,11 @@ Every Monday at 6:00 AM:
     2
   );
 
-  const restUnlockCurl = `curl -s -X POST "${origin}/api/v1/signals" \\
+  const restBatchLookupCurl = `curl -s -X POST "${origin}/api/v1/accounts/lookup" \\
   -H "Content-Type: application/json" \\
-  -H "x-api-key: sa_pilot_2026_demo" \\
+  -H "x-api-key: sa_demo_preview" \\
   -d '{
-    "action": "unlock_contacts",
-    "engine": "${apiEngine === "ALL" ? "HEALTHCARE_NPPES" : apiEngine}",
-    "state": "${stateFilter === "ALL" ? "TX" : stateFilter}",
-    "limit": 3
+    "domains": ["example-clinic.com", "meridian-ops.com"]
   }'`;
 
   const copyText = (id: string, text: string) => {
@@ -110,55 +108,71 @@ Every Monday at 6:00 AM:
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const runLiveEndpointTest = async (mode: "mcp" | "rest_preview" | "rest_unlock") => {
+  const runLiveEndpointTest = async (
+    mode: "mcp_search" | "mcp_workspace" | "rest_accounts" | "rest_changes"
+  ) => {
     setIsTesting(true);
     setLiveTestOutput(null);
     try {
-      if (mode === "mcp") {
+      if (mode === "mcp_search") {
         const res = await fetch("/api/mcp", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": "sa_demo_preview",
+          },
           body: JSON.stringify({
             jsonrpc: "2.0",
             id: 1,
             method: "tools/call",
             params: {
-              name: "generate_grokbot_outbound_brief",
+              name: "search_accounts",
               arguments: {
-                vertical_engine:
-                  apiEngine === "ALL" ? undefined : apiEngine,
+                vertical: apiVertical === "ALL" ? undefined : apiVertical,
                 state: stateFilter === "ALL" ? undefined : stateFilter,
-                limit: 2,
+                query: searchQuery.trim() || undefined,
+                limit: 3,
               },
             },
           }),
         });
         const data = await res.json();
         setLiveTestOutput(JSON.stringify(data, null, 2));
-      } else if (mode === "rest_preview") {
-        const res = await fetch(`/api/v1/signals?${queryParams.toString()}`);
-        const data = await res.json();
-        setLiveTestOutput(JSON.stringify(data, null, 2));
-      } else {
-        const res = await fetch("/api/v1/signals", {
+      } else if (mode === "mcp_workspace") {
+        const res = await fetch("/api/mcp", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "x-api-key": "sa_pilot_2026_demo",
+            "x-api-key": "sa_demo_preview",
           },
           body: JSON.stringify({
-            action: "unlock_contacts",
-            engine: apiEngine === "ALL" ? undefined : apiEngine,
-            state: stateFilter === "ALL" ? undefined : stateFilter,
-            limit: 2,
+            jsonrpc: "2.0",
+            id: 2,
+            method: "tools/call",
+            params: {
+              name: "list_my_workspace",
+              arguments: {},
+            },
           }),
+        });
+        const data = await res.json();
+        setLiveTestOutput(JSON.stringify(data, null, 2));
+      } else if (mode === "rest_accounts") {
+        const res = await fetch(`/api/v1/accounts?${queryParams.toString()}`, {
+          headers: { "x-api-key": "sa_demo_preview" },
+        });
+        const data = await res.json();
+        setLiveTestOutput(JSON.stringify(data, null, 2));
+      } else {
+        const res = await fetch("/api/v1/sync/changes?after_cursor=0&limit=5", {
+          headers: { "x-api-key": "sa_demo_preview" },
         });
         const data = await res.json();
         setLiveTestOutput(JSON.stringify(data, null, 2));
       }
     } catch (err: unknown) {
       setLiveTestOutput(
-        `Error testing endpoint: ${err instanceof Error ? err.message : String(err)}`
+        `We could not reach the endpoint: ${err instanceof Error ? err.message : String(err)}`
       );
     } finally {
       setIsTesting(false);
@@ -181,20 +195,20 @@ Every Monday at 6:00 AM:
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#ecfdf5] border border-[#a7f3d0] text-[#2e6f40] text-xs font-medium">
                   <Sparkles className="w-3.5 h-3.5" />
-                  2026 Autonomous Agent &amp; MCP Gateway
+                  Pure Corporate Entity API &amp; MCP Gateway
                 </span>
                 <span className="px-2.5 py-1 rounded-md bg-[#f0eee6] text-xs font-medium text-[#141413]">
-                  Credit Firewall Active · {creditsRemaining.toLocaleString()} Credits Remaining
+                  Zero Personal PII · Header Auth Only
                 </span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413]">
-                Connect Grokbot, Claude MCP, Cursor, or Clay
+                Connect Claude MCP, Cursor, Clay, or Custom Scripts
               </h2>
               <p className="text-xs sm:text-sm text-[#5c5852] mt-1">
-                Every command below is pre-scoped to your active table filters (
+                Commands below match your active table filters (
                 <strong className="text-[#141413]">{selectedEngine}</strong> · State:{" "}
-                <strong className="text-[#141413]">{stateFilter}</strong>). Discovery scans cost 0
-                credits; contact unlocks cost 1 credit per company.
+                <strong className="text-[#141413]">{stateFilter}</strong>). Every record returns
+                verified company domains, source links, and buyer titles.
               </p>
             </div>
             <button
@@ -212,21 +226,6 @@ Every Monday at 6:00 AM:
             <button
               type="button"
               onClick={() => {
-                setActiveTab("grokbot");
-                setLiveTestOutput(null);
-              }}
-              className={`py-2.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                activeTab === "grokbot"
-                  ? "bg-[#141413] text-[#faf9f5] shadow-xs"
-                  : "text-[#5c5852] hover:text-[#141413]"
-              }`}
-            >
-              <Terminal className="w-3.5 h-3.5" />
-              1. xAI Grokbot (Cloud VM + Routine)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
                 setActiveTab("mcp");
                 setLiveTestOutput(null);
               }}
@@ -237,7 +236,7 @@ Every Monday at 6:00 AM:
               }`}
             >
               <Cpu className="w-3.5 h-3.5" />
-              2. Remote MCP Server (/api/mcp)
+              1. Remote MCP Server (/api/mcp)
             </button>
             <button
               type="button"
@@ -252,92 +251,28 @@ Every Monday at 6:00 AM:
               }`}
             >
               <Code2 className="w-3.5 h-3.5" />
-              3. REST API v1 &amp; /llms.txt
+              2. REST API v1 &amp; OpenAPI
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("agent");
+                setLiveTestOutput(null);
+              }}
+              className={`py-2.5 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                activeTab === "agent"
+                  ? "bg-[#141413] text-[#faf9f5] shadow-xs"
+                  : "text-[#5c5852] hover:text-[#141413]"
+              }`}
+            >
+              <Terminal className="w-3.5 h-3.5" />
+              3. Monday Sync Routine
             </button>
           </div>
         </div>
 
         {/* Modal Body */}
         <div className="p-6 space-y-5 max-h-[70vh] overflow-y-auto">
-          {activeTab === "grokbot" && (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white border border-black/10 rounded-2xl p-5">
-                  <div className="text-xs font-medium text-[#2e6f40] mb-1">
-                    Mode A · Grokbot Cloud Computer Terminal
-                  </div>
-                  <h3 className="text-base font-serif font-medium text-[#141413] mb-1.5">
-                    Zero-DOM-Scraping Terminal Skill
-                  </h3>
-                  <p className="text-xs text-[#5c5852] leading-relaxed">
-                    Grokbot runs in a persistent cloud VM with its own terminal. Point your
-                    Chief-of-Staff Grokbot at <code className="font-mono">/llms.txt</code> so its
-                    specialist SDR bots pull deterministic JSON with SHA-256 filing receipts.
-                  </p>
-                </div>
-                <div className="bg-white border border-black/10 rounded-2xl p-5">
-                  <div className="text-xs font-medium text-[#2e6f40] mb-1">
-                    Mode B · Grokbot &ldquo;Watch Me Once&rdquo; Browser URL
-                  </div>
-                  <h3 className="text-base font-serif font-medium text-[#141413] mb-1.5">
-                    Deterministic URL-Synced Filter State
-                  </h3>
-                  <p className="text-xs text-[#5c5852] leading-relaxed mb-2.5">
-                    Teaching Grokbot by browser demonstration? Bookmark or navigate directly to this
-                    deterministic URL so Grokbot never misses a dropdown click:
-                  </p>
-                  <div className="flex items-center justify-between gap-2 bg-[#faf9f5] border border-black/10 rounded-xl px-3 py-2">
-                    <code className="text-[11px] font-mono text-[#141413] truncate">
-                      {deterministicBrowserUrl}
-                    </code>
-                    <button
-                      type="button"
-                      onClick={() => copyText("browser-url", deterministicBrowserUrl)}
-                      className="text-xs font-medium text-[#2e6f40] hover:underline shrink-0 cursor-pointer"
-                    >
-                      {copiedId === "browser-url" ? "Copied" : "Copy URL"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Copyable Grokbot Chief-of-Staff Prompt */}
-              <div className="bg-white border border-black/10 rounded-2xl p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div>
-                    <div className="text-xs font-medium text-[#141413]">
-                      Grokbot Chief-of-Staff Autonomous Monday 6:00 AM Routine
-                    </div>
-                    <p className="text-xs text-[#5c5852]">
-                      Paste this prompt into Grokbot to automate weekly territory lead pulls and
-                      citation-backed outbound drafting:
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => copyText("grokbot-prompt", grokbotChiefOfStaffPrompt)}
-                    className="px-3.5 py-2 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {copiedId === "grokbot-prompt" ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-[#08d6a0]" />
-                        Copied to Clipboard
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        Copy Grokbot Routine
-                      </>
-                    )}
-                  </button>
-                </div>
-                <pre className="p-4 rounded-xl bg-[#faf9f5] border border-black/10 font-mono text-xs text-[#141413] overflow-x-auto whitespace-pre-wrap leading-relaxed">
-                  {grokbotChiefOfStaffPrompt}
-                </pre>
-              </div>
-            </>
-          )}
-
           {activeTab === "mcp" && (
             <>
               <div className="bg-white border border-black/10 rounded-2xl p-5">
@@ -350,15 +285,24 @@ Every Monday at 6:00 AM:
                       Paste into Claude Desktop, Cursor (.cursor/mcp.json), or Clay MCP
                     </h3>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => runLiveEndpointTest("mcp")}
+                      onClick={() => runLiveEndpointTest("mcp_workspace")}
+                      disabled={isTesting}
+                      className="px-3 py-2 rounded-xl bg-[#f0eee6] hover:bg-[#e5e2d9] text-[#141413] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5 text-[#2e6f40]" />
+                      Test Workspace
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => runLiveEndpointTest("mcp_search")}
                       disabled={isTesting}
                       className="px-3.5 py-2 rounded-xl bg-[#ecfdf5] border border-[#a7f3d0] hover:bg-[#d1fae5] text-[#2e6f40] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5" />
-                      {isTesting ? "Running MCP Tool..." : "Test Live MCP Tool Call"}
+                      {isTesting ? "Running..." : "Test search_accounts"}
                     </button>
                     <button
                       type="button"
@@ -384,28 +328,38 @@ Every Monday at 6:00 AM:
                 </pre>
               </div>
 
-              {/* 4 MCP Tools Breakdown */}
+              {/* Live MCP Tools Breakdown */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
                   {
-                    name: "search_compliance_signals",
-                    cost: "0 Credits (Free Discovery)",
-                    desc: "Filter 76+ live buyer signals by industry, state, and urgency score.",
+                    name: "list_my_workspace",
+                    badge: "Scope & Health",
+                    desc: "Check your allowed states, verticals, custom fit columns, and latest Monday run.",
                   },
                   {
-                    name: "get_entity_compliance_dossier",
-                    cost: "0 Credits (Free Proof)",
-                    desc: "Pull the full company profile, physical locations, and official government proof links by EIN, NPI, UEI, or USDOT.",
+                    name: "search_accounts",
+                    badge: "SQL Search",
+                    desc: "Filter parent-matched corporate accounts by state, vertical, score, status, or keyword.",
                   },
                   {
-                    name: "get_verified_buying_committee",
-                    cost: "1 Credit / Company Unlock",
-                    desc: "Unlocks real company executives (outside accountants screened out) with <2% bounce verification.",
+                    name: "get_account_dossier",
+                    badge: "Exact Lookup",
+                    desc: "Look up one company by Account ID, domain, EIN, NPI, or USDOT with recent events.",
                   },
                   {
-                    name: "generate_grokbot_outbound_brief",
-                    cost: "1 Credit / Company Unlock",
-                    desc: "Builds a ready-to-send Clay or AI agent brief with verified emails and proof-backed call openers.",
+                    name: "get_weekly_changes",
+                    badge: "Cursor Feed",
+                    desc: "Pull incremental Monday deltas using cursor_id so your agents never process duplicates.",
+                  },
+                  {
+                    name: "get_sync_status",
+                    badge: "Run Ledger",
+                    desc: "Read QA pass counts, created and updated totals, and 7-day signed CSV download links.",
+                  },
+                  {
+                    name: "export_filtered_csv",
+                    badge: "CSV Export",
+                    desc: "Get the matching row count and a ready-to-fetch CSV link for any filter set.",
                   },
                 ].map((tool) => (
                   <div
@@ -417,7 +371,7 @@ Every Monday at 6:00 AM:
                         {tool.name}
                       </code>
                       <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#f0eee6] text-[#2e6f40]">
-                        {tool.cost}
+                        {tool.badge}
                       </span>
                     </div>
                     <p className="text-xs text-[#5c5852] leading-relaxed">{tool.desc}</p>
@@ -433,67 +387,146 @@ Every Monday at 6:00 AM:
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-xs font-medium text-[#2e6f40]">
-                      Credit-Metered Agent Firewall · /api/v1/signals
+                      REST API v1 · /api/v1/accounts, /lookup &amp; /sync/changes
                     </div>
                     <h3 className="text-base font-serif font-medium text-[#141413]">
-                      Separate Zero-Cost Discovery from Credit-Metered Contact Unlocks
+                      Pull Corporate Accounts, Batch Lookup Domains, or Stream Monday Changes
                     </h3>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => runLiveEndpointTest("rest_preview")}
+                      onClick={() => runLiveEndpointTest("rest_accounts")}
                       disabled={isTesting}
                       className="px-3 py-1.5 rounded-xl bg-[#f0eee6] hover:bg-[#e5e2d9] text-[#141413] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5 text-[#2e6f40]" />
-                      Test 0-Credit Preview
+                      Test /api/v1/accounts
                     </button>
                     <button
                       type="button"
-                      onClick={() => runLiveEndpointTest("rest_unlock")}
+                      onClick={() => runLiveEndpointTest("rest_changes")}
                       disabled={isTesting}
                       className="px-3 py-1.5 rounded-xl bg-[#ecfdf5] border border-[#a7f3d0] hover:bg-[#d1fae5] text-[#2e6f40] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Play className="w-3.5 h-3.5" />
-                      Test Credit-Metered Unlock
+                      Test /api/v1/sync/changes
                     </button>
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between text-xs text-[#5c5852] mb-1.5">
-                    <span>1. Zero-Cost Agent Discovery Scan (0 Credits · Emails Masked)</span>
+                    <span>1. Query Scoped Corporate Accounts (Keyset Pagination + ETag)</span>
                     <button
                       type="button"
-                      onClick={() => copyText("rest-get", `curl -s "${previewApiUrl}"`)}
+                      onClick={() =>
+                        copyText(
+                          "rest-get",
+                          `curl -s "${accountsApiUrl}" -H "x-api-key: sa_demo_preview"`
+                        )
+                      }
                       className="text-[#2e6f40] font-medium hover:underline cursor-pointer"
                     >
                       {copiedId === "rest-get" ? "Copied" : "Copy cURL"}
                     </button>
                   </div>
                   <pre className="p-3.5 rounded-xl bg-[#faf9f5] border border-black/10 font-mono text-xs text-[#141413] overflow-x-auto">
-                    {`curl -s "${previewApiUrl}"`}
+                    {`curl -s "${accountsApiUrl}" -H "x-api-key: sa_demo_preview"`}
                   </pre>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between text-xs text-[#5c5852] mb-1.5">
-                    <span>
-                      2. Credit-Metered Contact Unlock &amp; Outbound Brief (1 Credit / Company)
-                    </span>
+                    <span>2. Exact Batch Domain Lookup for Clay or n8n (Up to 100 Domains)</span>
                     <button
                       type="button"
-                      onClick={() => copyText("rest-post", restUnlockCurl)}
+                      onClick={() => copyText("rest-post", restBatchLookupCurl)}
                       className="text-[#2e6f40] font-medium hover:underline cursor-pointer"
                     >
                       {copiedId === "rest-post" ? "Copied" : "Copy cURL"}
                     </button>
                   </div>
                   <pre className="p-3.5 rounded-xl bg-[#faf9f5] border border-black/10 font-mono text-xs text-[#141413] overflow-x-auto">
-                    {restUnlockCurl}
+                    {restBatchLookupCurl}
                   </pre>
                 </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === "agent" && (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-white border border-black/10 rounded-2xl p-5">
+                  <div className="text-xs font-medium text-[#2e6f40] mb-1">
+                    Mode A · Signed Webhooks + Cursor Sync
+                  </div>
+                  <h3 className="text-base font-serif font-medium text-[#141413] mb-1.5">
+                    No Scraping Required
+                  </h3>
+                  <p className="text-xs text-[#5c5852] leading-relaxed">
+                    Point your agent or Clay table at <code className="font-mono">/api/v1/sync/changes</code>{" "}
+                    or register an HTTPS webhook at <code className="font-mono">/api/v1/webhooks</code>.
+                    Every push is HMAC-SHA256 signed.
+                  </p>
+                </div>
+                <div className="bg-white border border-black/10 rounded-2xl p-5">
+                  <div className="text-xs font-medium text-[#2e6f40] mb-1">
+                    Mode B · Filter-Synced Table URL
+                  </div>
+                  <h3 className="text-base font-serif font-medium text-[#141413] mb-1.5">
+                    Shareable Workspace View
+                  </h3>
+                  <p className="text-xs text-[#5c5852] leading-relaxed mb-2.5">
+                    Bookmark this URL to reopen the exact filters you have set right now:
+                  </p>
+                  <div className="flex items-center justify-between gap-2 bg-[#faf9f5] border border-black/10 rounded-xl px-3 py-2">
+                    <code className="text-[11px] font-mono text-[#141413] truncate">
+                      {deterministicBrowserUrl}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => copyText("browser-url", deterministicBrowserUrl)}
+                      className="text-xs font-medium text-[#2e6f40] hover:underline shrink-0 cursor-pointer"
+                    >
+                      {copiedId === "browser-url" ? "Copied" : "Copy URL"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white border border-black/10 rounded-2xl p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div>
+                    <div className="text-xs font-medium text-[#141413]">
+                      Weekly Monday Sync Workflow Prompt
+                    </div>
+                    <p className="text-xs text-[#5c5852]">
+                      Paste this checklist into your automation agent for weekly account updates:
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyText("agent-routine", weeklyAgentRoutine)}
+                    className="px-3.5 py-2 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedId === "agent-routine" ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[#08d6a0]" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        Copy Routine
+                      </>
+                    )}
+                  </button>
+                </div>
+                <pre className="p-4 rounded-xl bg-[#faf9f5] border border-black/10 font-mono text-xs text-[#141413] overflow-x-auto whitespace-pre-wrap leading-relaxed">
+                  {weeklyAgentRoutine}
+                </pre>
               </div>
             </>
           )}
@@ -503,7 +536,7 @@ Every Monday at 6:00 AM:
             <div className="bg-[#141413] text-[#faf9f5] rounded-2xl p-5 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-mono text-[#08d6a0]">
-                  ● Live Response from Sales Autonomy Vault
+                  ● Live Response from Sales Autonomy API
                 </span>
                 <button
                   type="button"
@@ -522,18 +555,27 @@ Every Monday at 6:00 AM:
 
         {/* Footer */}
         <div className="bg-white border-t border-black/10 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-4 text-xs text-[#5c5852]">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-[#5c5852]">
             <span className="inline-flex items-center gap-1.5 text-[#2e6f40] font-medium">
               <ShieldCheck className="w-4 h-4" />
-               Protected by Credit-Metered Agent Firewall
+              Pure Corporate Data · Zero Personal PII
             </span>
+            <a
+              href="/api/v1/openapi.json"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[#141413] font-medium hover:text-[#2e6f40] underline underline-offset-4"
+            >
+              OpenAPI 3.1 Spec
+              <ExternalLink className="w-3 h-3" />
+            </a>
             <a
               href="/llms.txt"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-[#141413] font-medium hover:text-[#2e6f40] underline underline-offset-4"
             >
-              Open /llms.txt Spec
+              /llms.txt
               <ExternalLink className="w-3 h-3" />
             </a>
           </div>

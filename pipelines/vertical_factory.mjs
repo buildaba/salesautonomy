@@ -53,6 +53,42 @@ const BLOCKED_PII_KEYS = new Set([
   'dob',
 ]);
 
+const PIPELINE_META_KEYS = new Set([
+  'domain_resolution',
+  'website_live',
+  'rendered_via_playwright',
+  'resolved_brand_name',
+  'maps_category',
+  'maps_rating',
+  'maps_reviews',
+  'locations_url',
+  'careers_url',
+  'rejected_domain',
+  'registry_fact',
+  'research_note',
+  'detection_method',
+]);
+
+const IDENTIFIER_ALIAS_MAP = {
+  ein: 'ein',
+  sponsor_ein: 'ein',
+  spons_dfe_ein: 'ein',
+  npi: 'npi',
+  npi_number: 'npi',
+  primary_npi: 'npi',
+  usdot: 'usdot',
+  usdot_number: 'usdot',
+  dot_number: 'usdot',
+  cage_code: 'cage_code',
+  cage: 'cage_code',
+  uei: 'uei',
+  sam_uei: 'uei',
+  uei_number: 'uei',
+  license_number: 'license_number',
+  state_license_number: 'license_number',
+  contractor_license: 'license_number',
+};
+
 const GENERIC_DIRECTORY_DOMAINS = new Set([
   'facebook.com',
   'instagram.com',
@@ -236,11 +272,89 @@ function computePayloadHash(acct) {
       location_count: acct.location_count,
       team_page_url: acct.team_page_url,
       custom_fit_fields: acct.custom_fit_fields,
+      identifiers: acct.identifiers || {},
       raw_fact: acct.raw_fact,
       fit_rule_passed: acct.fit_rule_passed,
       record_status: acct.record_status,
     }),
   );
+}
+
+function buildAccountSnapshot(acct) {
+  return {
+    external_account_id: acct.external_account_id,
+    vertical: acct.vertical,
+    parent_company: acct.parent_company,
+    domain: acct.domain || null,
+    hq_city: acct.hq_city || null,
+    hq_state: acct.hq_state || null,
+    operating_states: Array.isArray(acct.operating_states) ? acct.operating_states : [],
+    location_count: Number(acct.location_count ?? 1),
+    team_page_url: acct.team_page_url || null,
+    target_buyer_titles: Array.isArray(acct.target_buyer_titles) ? acct.target_buyer_titles : [],
+    custom_fit_fields: acct.custom_fit_fields || {},
+    identifiers: acct.identifiers || {},
+    raw_fact: acct.raw_fact || '',
+    fit_rule_passed: acct.fit_rule_passed || '',
+    source_url: acct.source_url || null,
+    confidence_status: acct.confidence_status || 'verified',
+    record_status: acct.record_status || 'active',
+    priority_score: Number(acct.priority_score ?? 80),
+    payload_sha256: acct.payload_sha256 || null,
+    last_checked_at: acct.last_checked_at || null,
+  };
+}
+
+function computeChangedFields(prev, curr) {
+  const changed = {};
+  const scalarFields = [
+    'parent_company',
+    'domain',
+    'hq_city',
+    'hq_state',
+    'operating_states',
+    'location_count',
+    'team_page_url',
+    'target_buyer_titles',
+    'raw_fact',
+    'fit_rule_passed',
+    'source_url',
+    'confidence_status',
+    'record_status',
+    'priority_score',
+  ];
+
+  for (const field of scalarFields) {
+    const oldVal = prev?.[field] ?? null;
+    const newVal = curr?.[field] ?? null;
+    if (stableJson(oldVal) !== stableJson(newVal)) {
+      changed[field] = { old: oldVal, new: newVal };
+    }
+  }
+
+  const prevFit = prev?.custom_fit_fields || {};
+  const currFit = curr?.custom_fit_fields || {};
+  const allFitKeys = new Set([...Object.keys(prevFit), ...Object.keys(currFit)]);
+  for (const k of Array.from(allFitKeys).sort()) {
+    const oldVal = prevFit[k] ?? null;
+    const newVal = currFit[k] ?? null;
+    if (stableJson(oldVal) !== stableJson(newVal)) {
+      changed[`custom_fit_fields.${k}`] = { old: oldVal, new: newVal };
+    }
+  }
+
+  const prevIds = prev?.identifiers || {};
+  const currIds = curr?.identifiers || {};
+  const allIdKeys = new Set([...Object.keys(prevIds), ...Object.keys(currIds)]);
+  for (const k of Array.from(allIdKeys).sort()) {
+    const oldVal = prevIds[k] ?? null;
+    const newVal = currIds[k] ?? null;
+    if (stableJson(oldVal) !== stableJson(newVal)) {
+      changed[`identifiers.${k}`] = { old: oldVal, new: newVal };
+    }
+  }
+
+  return changed;
 }
 
 async function runWithConcurrency(items, concurrency, worker) {
@@ -283,6 +397,8 @@ function mergeAccountsByResolvedDomain(accounts, vertical) {
       if (!existing.source_url && acct.source_url) existing.source_url = acct.source_url;
       if (acct.priority_score > existing.priority_score) existing.priority_score = acct.priority_score;
       existing.custom_fit_fields = { ...acct.custom_fit_fields, ...existing.custom_fit_fields };
+      existing.pipeline_meta = { ...(acct.pipeline_meta || {}), ...(existing.pipeline_meta || {}) };
+      existing.identifiers = { ...(acct.identifiers || {}), ...(existing.identifiers || {}) };
       existing.external_account_id = `sa_${sha256(`${vertical}|${dom}`).slice(0, 12)}`;
     }
   }
@@ -350,6 +466,52 @@ function accountsToCsv(accounts) {
   return `${lines.join('\n')}\n`;
 }
 
+function deltasToCsv(deltas) {
+  const headers = [
+    'detected_on',
+    'change_type',
+    'external_account_id',
+    'parent_company',
+    'domain',
+    'hq_city',
+    'hq_state',
+    'location_count',
+    'record_status',
+    'changed_fields',
+    'raw_fact',
+    'why_it_matters',
+    'source_url',
+    'payload_sha256',
+  ];
+
+  const lines = [headers.join(',')];
+  for (const d of deltas) {
+    const changedKeys = d.changed_fields && typeof d.changed_fields === 'object'
+      ? Object.entries(d.changed_fields)
+          .map(([k, diff]) => `${k}: ${JSON.stringify(diff?.old)} -> ${JSON.stringify(diff?.new)}`)
+          .join('; ')
+      : '';
+    const row = [
+      d.detected_on || '',
+      d.change_type || '',
+      d.external_account_id || '',
+      d.parent_company || '',
+      d.domain || '',
+      d.hq_city || '',
+      d.hq_state || '',
+      d.account?.location_count ?? '',
+      d.account?.record_status ?? '',
+      changedKeys,
+      d.raw_fact || '',
+      d.why_it_matters || '',
+      d.source_url || '',
+      d.payload_sha256 || '',
+    ];
+    lines.push(row.map(escapeCsvCell).join(','));
+  }
+  return `${lines.join('\n')}\n`;
+}
+
 function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
   const prevById = new Map(previousAccounts.map((a) => [a.external_account_id, a]));
   const currById = new Map(currentAccounts.map((a) => [a.external_account_id, a]));
@@ -370,11 +532,16 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
         source_url: curr.source_url,
         detected_on: todayIso,
         payload_sha256: curr.payload_sha256,
+        changed_fields: {},
+        account: buildAccountSnapshot(curr),
       });
       continue;
     }
 
     if (prev.payload_sha256 === curr.payload_sha256) continue;
+
+    const changedFields = computeChangedFields(prev, curr);
+    const snapshot = buildAccountSnapshot(curr);
 
     if (curr.record_status === 'acquired' && prev.record_status !== 'acquired') {
       deltas.push({
@@ -389,6 +556,8 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
         source_url: curr.source_url,
         detected_on: todayIso,
         payload_sha256: curr.payload_sha256,
+        changed_fields: changedFields,
+        account: snapshot,
       });
     } else if (curr.record_status === 'closed' && prev.record_status !== 'closed') {
       deltas.push({
@@ -403,6 +572,8 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
         source_url: curr.source_url,
         detected_on: todayIso,
         payload_sha256: curr.payload_sha256,
+        changed_fields: changedFields,
+        account: snapshot,
       });
     } else if (
       curr.location_count > prev.location_count ||
@@ -424,6 +595,8 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
         source_url: curr.source_url,
         detected_on: todayIso,
         payload_sha256: curr.payload_sha256,
+        changed_fields: changedFields,
+        account: snapshot,
       });
     } else {
       deltas.push({
@@ -438,6 +611,8 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
         source_url: curr.source_url,
         detected_on: todayIso,
         payload_sha256: curr.payload_sha256,
+        changed_fields: changedFields,
+        account: snapshot,
       });
     }
   }
@@ -446,6 +621,7 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
   for (const prev of previousAccounts) {
     if (prev.record_status === 'closed') continue;
     if (!currById.has(prev.external_account_id)) {
+      const closedSnapshot = { ...buildAccountSnapshot(prev), record_status: 'closed' };
       deltas.push({
         external_account_id: prev.external_account_id,
         parent_company: prev.parent_company,
@@ -458,6 +634,10 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
         source_url: prev.source_url,
         detected_on: todayIso,
         payload_sha256: sha256(`closed|${prev.external_account_id}|${todayIso}`),
+        changed_fields: {
+          record_status: { old: prev.record_status || 'active', new: 'closed' },
+        },
+        account: closedSnapshot,
       });
     }
   }
@@ -583,6 +763,8 @@ async function main() {
     );
 
     const reservedKeys = new Set([
+      'id',
+      'tenant_id',
       'parent_company',
       'company_name',
       'organization',
@@ -595,11 +777,14 @@ async function main() {
       'city',
       'hq_state',
       'state',
+      'operating_states',
+      'linked_states',
       'location_count',
       'locations',
       'source_url',
       'proof_url',
       'team_page_url',
+      'target_buyer_titles',
       'raw_fact',
       'observed_fact',
       'signal',
@@ -610,16 +795,81 @@ async function main() {
       'external_account_id',
       'vertical',
       'confidence_status',
+      'custom_fit_fields',
+      'pipeline_meta',
+      'identifiers',
+      'payload_sha256',
+      'last_checked_at',
+      'created_at',
+      'updated_at',
     ]);
 
     const customFields = {};
+    const pipelineMeta = {};
+    const identifiers = {};
+
+    // Preserve structured identifiers if present on JSON rows
+    if (row.identifiers && typeof row.identifiers === 'object' && !Array.isArray(row.identifiers)) {
+      for (const [ik, iv] of Object.entries(row.identifiers)) {
+        const mapped = IDENTIFIER_ALIAS_MAP[ik.toLowerCase()];
+        if (mapped && iv !== '' && iv !== null && iv !== undefined) {
+          identifiers[mapped] = String(iv).trim();
+        }
+      }
+    }
+
+    // Preserve structured pipeline_meta if present on JSON rows
+    if (row.pipeline_meta && typeof row.pipeline_meta === 'object' && !Array.isArray(row.pipeline_meta)) {
+      for (const [mk, mv] of Object.entries(row.pipeline_meta)) {
+        const normKey = mk.toLowerCase();
+        if (BLOCKED_PII_KEYS.has(normKey) || normKey.includes('email') || normKey.includes('phone')) continue;
+        if (mv !== '' && mv !== null && mv !== undefined) {
+          pipelineMeta[normKey] = mv;
+        }
+      }
+    }
+
+    // Unpack nested custom_fit_fields if input is JSON
+    if (row.custom_fit_fields && typeof row.custom_fit_fields === 'object' && !Array.isArray(row.custom_fit_fields)) {
+      for (const [ck, cv] of Object.entries(row.custom_fit_fields)) {
+        const normKey = ck.toLowerCase();
+        if (BLOCKED_PII_KEYS.has(normKey) || normKey.includes('email') || normKey.includes('phone') || normKey.includes('mobile')) {
+          continue;
+        }
+        if (cv === '' || cv === null || cv === undefined) continue;
+        if (PIPELINE_META_KEYS.has(normKey)) {
+          pipelineMeta[normKey] = cv;
+        } else if (IDENTIFIER_ALIAS_MAP[normKey]) {
+          identifiers[IDENTIFIER_ALIAS_MAP[normKey]] = String(cv).trim();
+        } else {
+          customFields[normKey] = cv;
+        }
+      }
+    }
+
     for (const [k, v] of Object.entries(row)) {
       const normKey = k.toLowerCase();
       if (reservedKeys.has(normKey) || BLOCKED_PII_KEYS.has(normKey)) continue;
       if (normKey.includes('email') || normKey.includes('phone') || normKey.includes('mobile')) continue;
-      if (v !== '' && v !== null && v !== undefined) {
-        customFields[normKey] = v;
+      if (v === '' || v === null || v === undefined) continue;
+
+      if (IDENTIFIER_ALIAS_MAP[normKey]) {
+        identifiers[IDENTIFIER_ALIAS_MAP[normKey]] = String(v).trim();
+        continue;
       }
+      if (
+        normKey === 'primary_registry_id' &&
+        (vertical.includes('HEALTH') || vertical.includes('CLINIC') || vertical.includes('DENTAL')) &&
+        /^\d{10}$/.test(String(v).trim())
+      ) {
+        identifiers.npi = String(v).trim();
+        continue;
+      }
+      if (PIPELINE_META_KEYS.has(normKey)) {
+        pipelineMeta[normKey] = v;
+        continue;
+      }
+      customFields[normKey] = v;
     }
 
     const dedupeKey = domain || canonicalCompanyKey(parentCompany);
@@ -650,6 +900,8 @@ async function main() {
         team_page_url: teamPageUrl,
         target_buyer_titles: targetTitles,
         custom_fit_fields: customFields,
+        pipeline_meta: pipelineMeta,
+        identifiers,
         raw_fact: rawFact,
         fit_rule_passed: fitRulePassed,
         source_url: sourceUrl,
@@ -670,6 +922,8 @@ async function main() {
       if (!existing.source_url && sourceUrl) existing.source_url = sourceUrl;
       if (priorityScore > existing.priority_score) existing.priority_score = priorityScore;
       existing.custom_fit_fields = { ...existing.custom_fit_fields, ...customFields };
+      existing.pipeline_meta = { ...existing.pipeline_meta, ...pipelineMeta };
+      existing.identifiers = { ...existing.identifiers, ...identifiers };
     }
   }
 
@@ -698,30 +952,30 @@ async function main() {
           acct.domain = resolved.domain;
           acct.team_page_url = resolved.teamPageUrl || acct.team_page_url || `https://${resolved.domain}`;
           if (!acct.source_url) acct.source_url = resolved.finalUrl || `https://${resolved.domain}`;
-          acct.custom_fit_fields.domain_resolution = resolved.resolutionSource;
-          acct.custom_fit_fields.website_live = true;
+          acct.pipeline_meta.domain_resolution = resolved.resolutionSource;
+          acct.pipeline_meta.website_live = true;
           if (resolved.mapsMeta?.resolved_brand_name) {
-            acct.custom_fit_fields.resolved_brand_name = resolved.mapsMeta.resolved_brand_name;
+            acct.pipeline_meta.resolved_brand_name = resolved.mapsMeta.resolved_brand_name;
           }
           if (resolved.mapsMeta?.maps_category) {
-            acct.custom_fit_fields.maps_category = resolved.mapsMeta.maps_category;
+            acct.pipeline_meta.maps_category = resolved.mapsMeta.maps_category;
           }
           if (resolved.mapsMeta?.maps_rating) {
-            acct.custom_fit_fields.maps_rating = resolved.mapsMeta.maps_rating;
+            acct.pipeline_meta.maps_rating = resolved.mapsMeta.maps_rating;
           }
           if (resolved.mapsMeta?.maps_reviews) {
-            acct.custom_fit_fields.maps_reviews = resolved.mapsMeta.maps_reviews;
+            acct.pipeline_meta.maps_reviews = resolved.mapsMeta.maps_reviews;
           }
-          if (resolved.locationsUrl) acct.custom_fit_fields.locations_url = resolved.locationsUrl;
-          if (resolved.careersUrl) acct.custom_fit_fields.careers_url = resolved.careersUrl;
+          if (resolved.locationsUrl) acct.pipeline_meta.locations_url = resolved.locationsUrl;
+          if (resolved.careersUrl) acct.pipeline_meta.careers_url = resolved.careersUrl;
         } else {
-          acct.custom_fit_fields.domain_resolution = resolved.resolutionSource;
-          acct.custom_fit_fields.website_live = false;
+          acct.pipeline_meta.domain_resolution = resolved.resolutionSource;
+          acct.pipeline_meta.website_live = false;
         }
         webCache.set(acct.external_account_id, resolved);
       } else if (shouldCheckWeb && acct.domain) {
         const verified = await verifyLiveDomain(acct.domain);
-        acct.custom_fit_fields.website_live = verified.live;
+        acct.pipeline_meta.website_live = verified.live;
         if (verified.live) {
           acct.domain = verified.domain;
           if (!acct.source_url) acct.source_url = verified.finalUrl;
@@ -742,20 +996,20 @@ async function main() {
           finalUrl,
           initialHtml: cached.html || '',
           needsPlaywright: Boolean(cached.needsPlaywright),
-          locationsUrl: cached.locationsUrl || acct.custom_fit_fields.locations_url || null,
+          locationsUrl: cached.locationsUrl || acct.pipeline_meta.locations_url || null,
         });
 
         if (pageData.usedPlaywright) {
-          acct.custom_fit_fields.rendered_via_playwright = true;
+          acct.pipeline_meta.rendered_via_playwright = true;
         }
         if (pageData.discoveredLinks?.team_page_url) {
           acct.team_page_url = pageData.discoveredLinks.team_page_url;
         }
         if (pageData.discoveredLinks?.careers_url) {
-          acct.custom_fit_fields.careers_url = pageData.discoveredLinks.careers_url;
+          acct.pipeline_meta.careers_url = pageData.discoveredLinks.careers_url;
         }
         if (pageData.discoveredLinks?.locations_url) {
-          acct.custom_fit_fields.locations_url = pageData.discoveredLinks.locations_url;
+          acct.pipeline_meta.locations_url = pageData.discoveredLinks.locations_url;
         }
 
         if (pageData.text && pageData.text.length >= 120) {
@@ -775,14 +1029,14 @@ async function main() {
             if (llm) {
               if (llm.domain_matches_company === false) {
                 // Self-healing guard: clear wrong/parked website and preserve truthful official registry fact
-                acct.custom_fit_fields.rejected_domain = acct.domain;
-                acct.custom_fit_fields.domain_resolution = 'rejected_website_mismatch';
-                acct.custom_fit_fields.website_live = false;
+                acct.pipeline_meta.rejected_domain = acct.domain;
+                acct.pipeline_meta.domain_resolution = 'rejected_website_mismatch';
+                acct.pipeline_meta.website_live = false;
                 acct.domain = null;
                 acct.team_page_url = null;
               } else {
                 if (llm.raw_fact) {
-                  acct.custom_fit_fields.registry_fact = acct.raw_fact;
+                  acct.pipeline_meta.registry_fact = acct.raw_fact;
                   acct.raw_fact = llm.raw_fact;
                 }
                 if (llm.fit_rule_passed) {
@@ -797,14 +1051,18 @@ async function main() {
                   acct.confidence_status = 'partial';
                 }
                 for (const [k, v] of Object.entries(llm.custom_fit_fields || {})) {
-                  if (!BLOCKED_PII_KEYS.has(k.toLowerCase())) {
+                  const normKey = k.toLowerCase();
+                  if (BLOCKED_PII_KEYS.has(normKey) || normKey.includes('email') || normKey.includes('phone')) continue;
+                  if (PIPELINE_META_KEYS.has(normKey)) {
+                    acct.pipeline_meta[normKey] = v;
+                  } else {
                     acct.custom_fit_fields[k] = v;
                   }
                 }
               }
             }
           } catch (err) {
-            acct.custom_fit_fields.research_note = `skipped:${err.message.slice(0, 60)}`;
+            acct.pipeline_meta.research_note = `skipped:${err.message.slice(0, 60)}`;
           }
         }
       });
@@ -831,6 +1089,7 @@ async function main() {
   fs.writeFileSync(path.join(outDir, 'accounts.json'), `${JSON.stringify(accounts, null, 2)}\n`);
   fs.writeFileSync(path.join(outDir, 'accounts.csv'), accountsToCsv(accounts));
   fs.writeFileSync(path.join(outDir, 'weekly_deltas.json'), `${JSON.stringify(deltas, null, 2)}\n`);
+  fs.writeFileSync(path.join(outDir, 'weekly_deltas.csv'), deltasToCsv(deltas));
   fs.writeFileSync(
     path.join(outDir, 'monday_summary.md'),
     buildMondaySummary(vertical, accounts, deltas, todayIso),
@@ -848,6 +1107,7 @@ async function main() {
           accounts_json: path.join(outDir, 'accounts.json'),
           accounts_csv: path.join(outDir, 'accounts.csv'),
           weekly_deltas_json: path.join(outDir, 'weekly_deltas.json'),
+          weekly_deltas_csv: path.join(outDir, 'weekly_deltas.csv'),
           monday_summary_md: path.join(outDir, 'monday_summary.md'),
         },
       },

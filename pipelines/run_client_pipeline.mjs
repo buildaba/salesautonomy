@@ -2,15 +2,23 @@
 /**
  * Sales Autonomy — End-to-End Client Delivery Pipeline Orchestrator
  *
- * Runs the full verified production loop for any client vertical manifest:
- *   1. Live Source Ingestion (6 vertical ingestors or custom seed CSV)
- *   2. Vertical Factory (parent rollup, DataForSEO Maps + OpenRouter domain resolution,
- *      Playwright + Gemini 3.8 Flash custom-column verification, SHA-256 weekly delta diff)
- *   3. Mandatory Pre-Delivery QA Gate (`qa_audit.mjs` — HARD STOP on any PII, dupes, or missing proof)
- *   4. Optional Delivery Sync (Supabase private API/MCP, Clay webhook, HubSpot, Salesforce)
+ * Runs the full verified production loop for a single client manifest OR across
+ * all active Monday `weekly_sync` workspaces (`--all-active`):
+ *   1. Live Source Ingestion (6 vertical ingestors or static seed CSV)
+ *   1b. Live Supabase Prior-Snapshot Export (`load_to_supabase.mjs --export-snapshot`)
+ *       so ephemeral CI runners diff against live Supabase instead of empty disk
+ *   2. Vertical Factory (parent rollup, domain resolution, Playwright + OpenRouter,
+ *       SHA-256 delta diff with `changed_fields` + `weekly_deltas.csv`)
+ *   3. Mandatory Pre-Delivery QA Gate (`qa_audit.mjs` — HARD STOP on PII, dupes, or missing proof)
+ *   4. Canonical Outbox Load + Delivery Dispatch:
+ *      - Supabase outbox (`client_accounts`, `sync_runs`, `client_weekly_deltas`, `sync_events`, Storage)
+ *      - DB-configured `delivery_destinations` (`dispatch_deliveries.mjs`)
+ *      - Direct manifest fallbacks (Clay webhook, HubSpot Batch v3 `--provision-fields`,
+ *        Salesforce Composite OAuth, Monday Resend Digest)
  *
  * Usage:
  *   node pipelines/run_client_pipeline.mjs --config clients/example_healthcare_sample.json [--limit 20] [--dry-run] [--deliver]
+ *   node pipelines/run_client_pipeline.mjs --all-active --deliver [--out-dir ./out/ci_run]
  */
 
 import fs from 'node:fs';
@@ -47,16 +55,30 @@ function parseArgs(argv) {
   return args;
 }
 
-async function runNodeScript(scriptRelPath, scriptArgs) {
+function hasSupabaseEnv() {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+function hasSalesforceEnv() {
+  return Boolean(
+    (process.env.SALESFORCE_CLIENT_ID && process.env.SALESFORCE_REFRESH_TOKEN) ||
+      (process.env.SALESFORCE_CLIENT_ID &&
+        process.env.SALESFORCE_CLIENT_SECRET &&
+        process.env.SALESFORCE_INSTANCE_URL) ||
+      (process.env.SALESFORCE_ACCESS_TOKEN && process.env.SALESFORCE_INSTANCE_URL),
+  );
+}
+
+async function runNodeScript(scriptRelPath, scriptArgs, extraEnv = null) {
   const absScript = path.resolve(process.cwd(), scriptRelPath);
   const { stdout, stderr } = await execFileAsync('node', [absScript, ...scriptArgs], {
     maxBuffer: 25 * 1024 * 1024,
-    env: process.env,
+    env: extraEnv ? { ...process.env, ...extraEnv } : process.env,
   });
   return { stdout: stdout.trim(), stderr: stderr.trim() };
 }
 
-function findPreviousSnapshot(tenantOutRoot, currentRunDir) {
+function findPreviousSnapshotOnDisk(tenantOutRoot, currentRunDir) {
   if (!fs.existsSync(tenantOutRoot)) return null;
   const dirs = fs
     .readdirSync(tenantOutRoot, { withFileTypes: true })
@@ -68,31 +90,149 @@ function findPreviousSnapshot(tenantOutRoot, currentRunDir) {
   return dirs.length > 0 ? path.join(dirs[0], 'accounts.json') : null;
 }
 
-async function main() {
-  loadProjectEnv();
-  const args = parseArgs(process.argv.slice(2));
-
-  if (!args.config) {
-    console.error(
-      'Usage: node pipelines/run_client_pipeline.mjs --config <clients/manifest.json> [--out-dir <dir>] [--limit N] [--dry-run] [--deliver]',
-    );
-    process.exit(1);
+async function resolvePreviousSnapshot({ explicitPrevious, tenantId, tenantOutRoot, runDir }) {
+  if (explicitPrevious) {
+    return { path: path.resolve(explicitPrevious), source: 'cli_flag', warning: null };
   }
 
-  const configPath = path.resolve(args.config);
-  const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  // Prefer live Supabase snapshot so CI runners diff reliably across stateless runs
+  if (hasSupabaseEnv()) {
+    const snapshotPath = path.join(runDir, 'prior_snapshot.json');
+    try {
+      const expRes = await runNodeScript('pipelines/load_to_supabase.mjs', [
+        '--tenant',
+        tenantId,
+        '--export-snapshot',
+        snapshotPath,
+      ]);
+      const parsed = JSON.parse(expRes.stdout);
+      if (Number(parsed.accounts_exported || 0) > 0 && fs.existsSync(snapshotPath)) {
+        return {
+          path: snapshotPath,
+          source: 'supabase_live',
+          accounts_exported: parsed.accounts_exported,
+          warning: null,
+        };
+      }
+      // Clean empty snapshot file so local fallback can take over
+      if (fs.existsSync(snapshotPath)) fs.unlinkSync(snapshotPath);
+    } catch (err) {
+      const localPath = findPreviousSnapshotOnDisk(tenantOutRoot, runDir);
+      return {
+        path: localPath,
+        source: localPath ? 'local_disk_fallback' : 'none_initial_build',
+        warning: `Supabase snapshot export skipped: ${(err.stderr || err.message || '').slice(0, 180)}`,
+      };
+    }
+  }
 
+  const localPath = findPreviousSnapshotOnDisk(tenantOutRoot, runDir);
+  return {
+    path: localPath,
+    source: localPath ? 'local_disk' : 'none_initial_build',
+    warning: null,
+  };
+}
+
+async function discoverActiveWorkspaces() {
+  const discovered = [];
+
+  // 1. Primary source: Supabase public.workspaces registry
+  if (hasSupabaseEnv()) {
+    const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, '');
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    try {
+      const res = await fetch(
+        `${baseUrl}/rest/v1/workspaces?weekly_sync_enabled=eq.true&status=eq.active&order=tenant_id.asc`,
+        {
+          headers: {
+            apikey: serviceKey,
+            Authorization: `Bearer ${serviceKey}`,
+          },
+          signal: AbortSignal.timeout(20_000),
+        },
+      );
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          for (const ws of rows) {
+            let baseCfg = {};
+            if (ws.config_path) {
+              const absCfg = path.resolve(process.cwd(), ws.config_path);
+              if (fs.existsSync(absCfg)) {
+                baseCfg = JSON.parse(fs.readFileSync(absCfg, 'utf8'));
+              }
+            }
+            const merged = {
+              ...baseCfg,
+              ...(ws.pipeline_config || {}),
+              tenant_id: ws.tenant_id,
+              weekly_sync_enabled: true,
+              white_label: {
+                ...(baseCfg.white_label || {}),
+                ...(ws.white_label_config || {}),
+              },
+              delivery: {
+                supabase: true,
+                use_db_destinations: true,
+                ...(baseCfg.delivery || {}),
+                ...(ws.pipeline_config?.delivery || {}),
+                digest_recipients:
+                  Array.isArray(ws.digest_recipients) && ws.digest_recipients.length > 0
+                    ? ws.digest_recipients
+                    : baseCfg.delivery?.digest_recipients || [],
+              },
+            };
+            discovered.push({
+              source: 'supabase_workspaces',
+              tenant_id: ws.tenant_id,
+              config: merged,
+            });
+          }
+          return discovered;
+        }
+      }
+    } catch {
+      // Fall through to local clients/*.json discovery
+    }
+  }
+
+  // 2. Local fallback: clients/*.json where weekly_sync_enabled === true
+  const clientsDir = path.resolve(process.cwd(), 'clients');
+  if (fs.existsSync(clientsDir)) {
+    const files = fs
+      .readdirSync(clientsDir)
+      .filter((f) => f.endsWith('.json'))
+      .sort();
+    for (const file of files) {
+      const absPath = path.join(clientsDir, file);
+      try {
+        const cfg = JSON.parse(fs.readFileSync(absPath, 'utf8'));
+        if (cfg.weekly_sync_enabled === true) {
+          discovered.push({
+            source: `local_manifest:${file}`,
+            tenant_id: String(cfg.tenant_id || path.basename(file, '.json')).trim(),
+            config: cfg,
+          });
+        }
+      } catch {
+        // ignore invalid json files in clients/
+      }
+    }
+  }
+
+  return discovered;
+}
+
+async function runSingleClientPipeline(cfg, args, { perTenantOutDir = null } = {}) {
   const tenantId = String(cfg.tenant_id || 'sample_client').trim();
   const vertical = String(cfg.vertical || 'CUSTOM_VERTICAL').toUpperCase();
   const runStamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const tenantOutRoot = path.resolve(process.cwd(), 'out', tenantId);
-  const runDir = path.resolve(args['out-dir'] || path.join(tenantOutRoot, runStamp));
+  const runDir = path.resolve(perTenantOutDir || args['out-dir'] || path.join(tenantOutRoot, runStamp));
   fs.mkdirSync(runDir, { recursive: true });
 
-  const previousSnapshot = args.previous
-    ? path.resolve(args.previous)
-    : findPreviousSnapshot(tenantOutRoot, runDir);
-
+  const whiteLabel = cfg.white_label || {};
   const effectiveLimit = args.limit
     ? Number.parseInt(String(args.limit), 10)
     : Number.parseInt(String(cfg.limit || '50'), 10);
@@ -101,7 +241,9 @@ async function main() {
     tenant_id: tenantId,
     vertical,
     run_dir: runDir,
-    previous_snapshot: previousSnapshot,
+    previous_snapshot: null,
+    previous_snapshot_source: null,
+    run_mode: null,
     steps: {},
   };
 
@@ -114,12 +256,13 @@ async function main() {
     const ingestorName = cfg.ingestor?.name;
     const ingestorScript = INGESTOR_MAP[ingestorName];
     if (!ingestorScript) {
-      throw new Error(`Unknown ingestor "${ingestorName}". Supported: ${Object.keys(INGESTOR_MAP).join(', ')}`);
+      throw new Error(
+        `Unknown ingestor "${ingestorName}" for tenant "${tenantId}". Supported: ${Object.keys(INGESTOR_MAP).join(', ')}`,
+      );
     }
     const ingestArgs = ['--out', seedCsvPath];
     const params = { ...(cfg.ingestor.args || {}) };
     if (effectiveLimit && !params.limit) {
-      // Pull a small headroom buffer (1.5x) so parent rollups still hit target count
       params.limit = String(Math.min(200, Math.ceil(effectiveLimit * 1.5)));
     }
     for (const [k, v] of Object.entries(params)) {
@@ -129,6 +272,23 @@ async function main() {
     }
     const ingRes = await runNodeScript(ingestorScript, ingestArgs);
     summary.steps.ingest = JSON.parse(ingRes.stdout);
+  }
+
+  // STEP 1b: Resolve prior snapshot (live Supabase first, then local disk)
+  const snapshotInfo = await resolvePreviousSnapshot({
+    explicitPrevious: args.previous,
+    tenantId,
+    tenantOutRoot,
+    runDir,
+  });
+  const previousSnapshot = snapshotInfo.path;
+  const isIncremental = Boolean(previousSnapshot);
+  const runMode = args['run-mode'] || (isIncremental ? 'weekly_sync' : 'initial_build');
+  summary.previous_snapshot = previousSnapshot;
+  summary.previous_snapshot_source = snapshotInfo.source;
+  summary.run_mode = runMode;
+  if (snapshotInfo.warning) {
+    summary.steps.snapshot_warning = snapshotInfo.warning;
   }
 
   // STEP 2: Vertical Factory (Parent Rollup, Domain Resolution, Playwright + OpenRouter, SHA-256 Diff)
@@ -168,6 +328,8 @@ async function main() {
   // STEP 3: Mandatory QA Gate (HARD STOP on failure — never ships bad data)
   const accountsJsonPath = path.join(runDir, 'accounts.json');
   const deltasJsonPath = path.join(runDir, 'weekly_deltas.json');
+  const mondaySummaryPath = path.join(runDir, 'monday_summary.md');
+  const qaReportPath = path.join(runDir, 'qa_report.json');
   const qaArgs = ['--input', accountsJsonPath, '--out-dir', runDir];
   if (cfg.qa_check_live_domains) {
     qaArgs.push('--check-live-domains');
@@ -175,11 +337,21 @@ async function main() {
   const qaRes = await runNodeScript('pipelines/qa_audit.mjs', qaArgs);
   summary.steps.qa = JSON.parse(qaRes.stdout);
 
-  // STEP 4: Optional Delivery Sync (only when --deliver is passed and QA passed)
+  // STEP 4: Canonical Outbox Load + Delivery Dispatch (only after QA passes)
   const shouldDeliver = Boolean(args.deliver) && !args['dry-run'];
-  summary.steps.delivery = { executed: false, mode: shouldDeliver ? 'live' : 'dry_run_only', targets: {} };
+  const previewDelivery = shouldDeliver || Boolean(args['dry-run']);
+  summary.steps.delivery = {
+    executed: false,
+    mode: shouldDeliver ? 'live' : 'dry_run_only',
+    incremental_deltas_only: isIncremental,
+    targets: {},
+  };
 
-  if (cfg.delivery?.supabase && (shouldDeliver || args['dry-run'])) {
+  let supabaseRunId = null;
+  const dbDispatchedTypes = new Set();
+
+  // 4A. Supabase Outbox + Private Storage Archival
+  if (cfg.delivery?.supabase && previewDelivery) {
     const supaArgs = [
       '--tenant',
       tenantId,
@@ -187,32 +359,142 @@ async function main() {
       accountsJsonPath,
       '--deltas',
       deltasJsonPath,
+      '--summary',
+      mondaySummaryPath,
+      '--qa',
+      qaReportPath,
+      '--run-mode',
+      runMode,
+      '--vertical',
+      vertical,
     ];
     if (!shouldDeliver) supaArgs.push('--dry-run');
     const supaRes = await runNodeScript('pipelines/load_to_supabase.mjs', supaArgs);
-    summary.steps.delivery.targets.supabase = JSON.parse(supaRes.stdout);
+    const supaParsed = JSON.parse(supaRes.stdout);
+    summary.steps.delivery.targets.supabase = supaParsed;
+    supabaseRunId = supaParsed.run_id || null;
     summary.steps.delivery.executed = shouldDeliver;
   }
 
-  if (cfg.delivery?.clay_webhook_env && process.env[cfg.delivery.clay_webhook_env]) {
-    const pushFile = previousSnapshot ? deltasJsonPath : accountsJsonPath;
-    const clayArgs = ['--webhook', process.env[cfg.delivery.clay_webhook_env], '--input', pushFile];
+  // 4B. Universal DB Destinations Dispatcher (signed webhooks, per-tenant HubSpot/SF, Resend digest)
+  if (cfg.delivery?.use_db_destinations !== false && hasSupabaseEnv() && previewDelivery) {
+    const dispatchArgs = ['--tenant', tenantId, '--run-dir', runDir];
+    if (supabaseRunId && shouldDeliver) {
+      dispatchArgs.push('--run-id', supabaseRunId);
+    }
+    if (!shouldDeliver) dispatchArgs.push('--dry-run');
+    try {
+      const dispRes = await runNodeScript('pipelines/dispatch_deliveries.mjs', dispatchArgs);
+      const dispParsed = JSON.parse(dispRes.stdout);
+      summary.steps.delivery.targets.db_destinations = dispParsed;
+      for (const r of dispParsed.results || []) {
+        if (r.type && r.status !== 'failed') dbDispatchedTypes.add(r.type);
+      }
+      if (shouldDeliver && (dispParsed.destinations_dispatched || 0) > 0) {
+        summary.steps.delivery.executed = true;
+      }
+    } catch (err) {
+      summary.steps.delivery.targets.db_destinations = {
+        status: 'error',
+        error: (err.stderr || err.message || 'Dispatch failed').slice(0, 300),
+      };
+      if (shouldDeliver) throw err;
+    }
+  }
+
+  // 4C. Direct Manifest Fallbacks (Clay Webhook, HubSpot, Salesforce, Monday Digest)
+  if (cfg.delivery?.clay_webhook_env && process.env[cfg.delivery.clay_webhook_env] && previewDelivery) {
+    const pushFile = isIncremental ? deltasJsonPath : accountsJsonPath;
+    const clayArgs = [
+      '--webhook',
+      process.env[cfg.delivery.clay_webhook_env],
+      '--input',
+      pushFile,
+      '--tenant',
+      tenantId,
+    ];
+    if (cfg.delivery.clay_payload_mode) clayArgs.push('--mode', cfg.delivery.clay_payload_mode);
+    if (whiteLabel.source_tag) clayArgs.push('--source-tag', whiteLabel.source_tag);
+    if (whiteLabel.header_prefix) clayArgs.push('--header-prefix', whiteLabel.header_prefix);
     if (!shouldDeliver) clayArgs.push('--dry-run');
     const clayRes = await runNodeScript('pipelines/deliver_clay_webhook.mjs', clayArgs);
     summary.steps.delivery.targets.clay = JSON.parse(clayRes.stdout);
     summary.steps.delivery.executed = shouldDeliver;
   }
 
-  if (cfg.delivery?.hubspot_enabled && process.env.HUBSPOT_ACCESS_TOKEN) {
+  if (
+    cfg.delivery?.hubspot_enabled &&
+    !dbDispatchedTypes.has('hubspot') &&
+    (process.env.HUBSPOT_ACCESS_TOKEN || !shouldDeliver) &&
+    previewDelivery
+  ) {
     const hsArgs = [
       '--input',
       accountsJsonPath,
       '--report',
       path.join(runDir, 'hubspot_match_report.json'),
+      '--diff-out',
+      path.join(runDir, 'hubspot_dry_run_diff.json'),
     ];
+    if (cfg.delivery.hubspot_provision_fields !== false) hsArgs.push('--provision-fields');
+    if (isIncremental) hsArgs.push('--deltas-only', '--deltas', deltasJsonPath);
+    if (whiteLabel.hubspot_prefix) hsArgs.push('--prefix', whiteLabel.hubspot_prefix);
+    if (whiteLabel.hubspot_group_label) hsArgs.push('--group-label', whiteLabel.hubspot_group_label);
     if (!shouldDeliver) hsArgs.push('--dry-run');
     const hsRes = await runNodeScript('pipelines/deliver_hubspot_upsert.mjs', hsArgs);
     summary.steps.delivery.targets.hubspot = JSON.parse(hsRes.stdout);
+    summary.steps.delivery.executed = shouldDeliver;
+  }
+
+  if (
+    cfg.delivery?.salesforce_enabled &&
+    !dbDispatchedTypes.has('salesforce') &&
+    (hasSalesforceEnv() || !shouldDeliver) &&
+    previewDelivery
+  ) {
+    const sfArgs = [
+      '--input',
+      accountsJsonPath,
+      '--report',
+      path.join(runDir, 'salesforce_match_report.json'),
+      '--diff-out',
+      path.join(runDir, 'salesforce_dry_run_diff.json'),
+    ];
+    if (isIncremental) sfArgs.push('--deltas-only', '--deltas', deltasJsonPath);
+    if (whiteLabel.salesforce_prefix) sfArgs.push('--prefix', whiteLabel.salesforce_prefix);
+    if (whiteLabel.salesforce_external_id_field) {
+      sfArgs.push('--external-id-field', whiteLabel.salesforce_external_id_field);
+    }
+    if (!shouldDeliver) sfArgs.push('--dry-run');
+    const sfRes = await runNodeScript('pipelines/deliver_salesforce_upsert.mjs', sfArgs);
+    summary.steps.delivery.targets.salesforce = JSON.parse(sfRes.stdout);
+    summary.steps.delivery.executed = shouldDeliver;
+  }
+
+  const digestRecipients = Array.isArray(cfg.delivery?.digest_recipients)
+    ? cfg.delivery.digest_recipients.filter(Boolean)
+    : [];
+  if (
+    digestRecipients.length > 0 &&
+    !dbDispatchedTypes.has('email_digest') &&
+    (process.env.RESEND_API_KEY || !shouldDeliver) &&
+    previewDelivery
+  ) {
+    const digestArgs = [
+      '--to',
+      digestRecipients.join(','),
+      '--summary',
+      mondaySummaryPath,
+      '--deltas',
+      deltasJsonPath,
+      '--vertical',
+      vertical,
+    ];
+    if (whiteLabel.brand_name) digestArgs.push('--brand-name', whiteLabel.brand_name);
+    if (whiteLabel.digest_from) digestArgs.push('--from', whiteLabel.digest_from);
+    if (!shouldDeliver) digestArgs.push('--dry-run');
+    const digRes = await runNodeScript('pipelines/deliver_monday_digest.mjs', digestArgs);
+    summary.steps.delivery.targets.monday_digest = JSON.parse(digRes.stdout);
     summary.steps.delivery.executed = shouldDeliver;
   }
 
@@ -220,11 +502,87 @@ async function main() {
     accounts_csv: path.join(runDir, 'accounts.csv'),
     accounts_json: accountsJsonPath,
     weekly_deltas_json: deltasJsonPath,
-    monday_summary_md: path.join(runDir, 'monday_summary.md'),
-    qa_report_json: path.join(runDir, 'qa_report.json'),
+    weekly_deltas_csv: path.join(runDir, 'weekly_deltas.csv'),
+    monday_summary_md: mondaySummaryPath,
+    qa_report_json: qaReportPath,
     qa_spotcheck_md: path.join(runDir, 'qa_spotcheck.md'),
   };
 
+  return summary;
+}
+
+async function main() {
+  loadProjectEnv();
+  const args = parseArgs(process.argv.slice(2));
+
+  // Multi-tenant Monday cron mode: isolate each workspace in try/catch
+  if (args['all-active']) {
+    const workspaces = await discoverActiveWorkspaces();
+    const baseOutDir = args['out-dir'] ? path.resolve(args['out-dir']) : null;
+    const results = [];
+    let succeeded = 0;
+    let failed = 0;
+
+    for (const ws of workspaces) {
+      const tenantOutDir = baseOutDir ? path.join(baseOutDir, ws.tenant_id) : null;
+      try {
+        const res = await runSingleClientPipeline(ws.config, args, {
+          perTenantOutDir: tenantOutDir,
+        });
+        succeeded += 1;
+        results.push({
+          tenant_id: ws.tenant_id,
+          source: ws.source,
+          status: 'ok',
+          run_mode: res.run_mode,
+          accounts: res.steps.factory?.deduplicated_parent_accounts ?? 0,
+          deltas: res.steps.factory?.weekly_deltas_detected ?? 0,
+          qa_passed: Boolean(res.steps.qa?.passed),
+          run_dir: res.run_dir,
+        });
+      } catch (err) {
+        failed += 1;
+        results.push({
+          tenant_id: ws.tenant_id,
+          source: ws.source,
+          status: 'failed',
+          error: (err.stderr || err.message || 'Pipeline failed').slice(0, 400),
+        });
+      }
+    }
+
+    console.log(
+      JSON.stringify(
+        {
+          mode: 'all_active',
+          discovered: workspaces.length,
+          succeeded,
+          failed,
+          message:
+            workspaces.length === 0
+              ? 'No active weekly_sync workspaces found in Supabase or clients/*.json.'
+              : undefined,
+          results,
+        },
+        null,
+        2,
+      ),
+    );
+    if (failed > 0) process.exit(1);
+    return;
+  }
+
+  if (!args.config) {
+    console.error(
+      'Usage: node pipelines/run_client_pipeline.mjs --config <clients/manifest.json> [--out-dir <dir>] [--limit N] [--previous <accounts.json>] [--dry-run] [--deliver]\n' +
+        '       node pipelines/run_client_pipeline.mjs --all-active [--out-dir <dir>] [--dry-run] [--deliver]',
+    );
+    process.exit(1);
+  }
+
+  const configPath = path.resolve(args.config);
+  const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  const summary = await runSingleClientPipeline(cfg, args);
   console.log(JSON.stringify(summary, null, 2));
 }
 
