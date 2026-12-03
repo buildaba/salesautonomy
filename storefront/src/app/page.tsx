@@ -169,7 +169,7 @@ export default function HomePage() {
       <section className="relative pt-32 pb-20 sm:pt-36 sm:pb-24 overflow-hidden paper-grain">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[480px] bg-[radial-gradient(ellipse_at_top,rgba(212,163,81,0.11)_0%,rgba(46,111,64,0.04)_45%,transparent_72%)]"
+          className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[480px] bg-[radial-gradient(ellipse_at_top,rgba(46,111,64,0.05)_0%,transparent_70%)]"
         />
 
         <div className="relative z-10 max-w-6xl mx-auto px-6">
@@ -932,7 +932,7 @@ export default function HomePage() {
       <section className="relative py-24 sm:py-32 border-t border-black/[0.09] overflow-hidden paper-grain">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(212,163,81,0.11)_0%,transparent_65%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(46,111,64,0.045)_0%,transparent_65%)]"
         />
         <div className="relative z-10 max-w-3xl mx-auto px-6 text-center">
           <ScrollReveal>

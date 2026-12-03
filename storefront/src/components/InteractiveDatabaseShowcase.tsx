@@ -144,7 +144,7 @@ export function InteractiveDatabaseShowcase() {
           </div>
 
           {/* Animated Body */}
-          <div className="flex-1 p-6 sm:p-8 flex items-center justify-center bg-[radial-gradient(circle_at_top_right,rgba(212,163,81,0.07),transparent_55%)]">
+          <div className="flex-1 p-6 sm:p-8 flex items-center justify-center bg-[#faf9f5]/40">
             <AnimatePresence mode="wait">
               <motion.div
                 key={active}

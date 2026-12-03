@@ -125,7 +125,7 @@ function FreeSampleFormInner() {
     <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-32 pb-28 px-6 relative overflow-hidden paper-grain">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(212,163,81,0.11)_0%,transparent_70%)]"
+        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(46,111,64,0.045)_0%,transparent_70%)]"
       />
 
       <div className="relative z-10 max-w-5xl mx-auto">
