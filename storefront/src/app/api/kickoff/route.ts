@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
             contact_email: d.contactEmail,
             website_url: '',
             source: 'salesautonomy_paid_kickoff',
-            status: 'kickoff_locked',
+            status: 'won',
             next_action: `Run full build for ${tenantSlug} (${d.lockedColumns.length} columns, ${cleanExcluded.length} suppressed domains)`,
             notes: [
               `Vertical: ${d.vertical}`,
@@ -201,6 +201,24 @@ export async function POST(req: NextRequest) {
         emailAlertSent = res.ok;
       } catch {
         emailAlertSent = false;
+      }
+    }
+
+    // Optional instant Slack / Discord / Zapier webhook notification
+    const webhookUrl = process.env.FOUNDER_WEBHOOK_URL;
+    if (webhookUrl && webhookUrl.startsWith('https://')) {
+      try {
+        await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: `Kickoff Locked: ${d.companyName} (${d.contactEmail}) | ${d.vertical} | ${d.lockedColumns.length} cols | ${cleanExcluded.length} suppressed domains`,
+            kickoff_id: kickoffId,
+            pipeline_manifest: pipelineManifest,
+          }),
+        });
+      } catch {
+        // non-fatal
       }
     }
 
