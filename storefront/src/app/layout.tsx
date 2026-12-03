@@ -8,15 +8,15 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL("https://salesautonomy.com"),
   title: {
-    default: "sales autonomy — Custom Account Databases",
+    default: "sales autonomy — Custom Account Data",
     template: "%s | sales autonomy",
   },
   description:
-    "Own the custom account database other providers miss. Built from scratch for your market, continuously enriched, and synced weekly to your source of truth.",
+    "Own the custom account data other providers miss. Built from scratch for your market, continuously enriched, and synced weekly to your source of truth.",
   openGraph: {
-    title: "sales autonomy — Custom Account Databases",
+    title: "sales autonomy — Custom Account Data",
     description:
-      "Own the custom account database other providers miss. Built from scratch for your market, continuously enriched, and synced weekly to your source of truth.",
+      "Own the custom account data other providers miss. Built from scratch for your market, continuously enriched, and synced weekly to your source of truth.",
     url: "https://salesautonomy.com",
     siteName: "sales autonomy",
     locale: "en_US",
@@ -129,8 +129,8 @@ export default function RootLayout({
 
               <div className="pt-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs text-[#6b665e]">
                 <p>
-                  &copy; {new Date().getFullYear()} Sales Autonomy. Custom B2B Vertical Account
-                  Databases &middot; Non-FCRA.
+                  &copy; {new Date().getFullYear()} sales autonomy &middot; Custom B2B Account Data
+                  &middot; Non-FCRA.
                 </p>
                 <p>Built to plug straight into HubSpot, Salesforce, Clay, CSV, API, and MCP.</p>
               </div>

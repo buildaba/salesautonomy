@@ -70,7 +70,7 @@ export default function PricingPage() {
         {/* Header */}
         <ScrollReveal>
           <div className="mb-12 pb-10 border-b border-black/[0.09] max-w-3xl">
-            <PremiumPill className="mb-6">Simple, Transparent Pricing</PremiumPill>
+            <PremiumPill className="mb-6">Pricing</PremiumPill>
             <h1 className="text-4xl sm:text-5xl font-serif tracking-[-0.024em] leading-[1.06] text-[#141413] font-medium mb-4">
               One clear build price. Optional weekly updates.
             </h1>
@@ -86,17 +86,17 @@ export default function PricingPage() {
           <div className="bg-white border border-black/[0.11] rounded-3xl p-7 sm:p-9 mb-10 shadow-[0_10px_32px_rgba(20,20,19,0.04)]">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="max-w-2xl">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#ecfdf5] text-[#2e6f40] border border-[#a7f3d0] text-xs font-medium mb-3">
-                  <Sparkles className="w-3.5 h-3.5" />
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#f0eee6] text-[#141413] border border-black/[0.08] text-xs font-medium mb-3">
+                  <Sparkles className="w-3.5 h-3.5 text-[#2e6f40]" />
                   <span>Approve Before Scale · Delivered in 48 Hours</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413]">
                   Start with 50 free source-linked sample accounts.
                 </h2>
                 <p className="text-sm sm:text-base text-[#5c5852] mt-2 leading-relaxed">
-                  Send your market rules in 60 seconds. We research 50 real accounts with parent
-                  rollups, custom fit columns, and live source links so you judge our exact quality
-                  first.
+                  Send your market rules in 60 seconds. We research 50 real accounts grouped by
+                  parent company, custom-researched fields, and live source links so you judge our
+                  exact quality first.
                 </p>
               </div>
 
@@ -269,9 +269,9 @@ export default function PricingPage() {
 
         {/* Guarantee Banner */}
         <ScrollReveal delay={0.14}>
-          <div className="bg-[#ecfdf5] border border-[#a7f3d0] rounded-2xl p-6 sm:p-7 mb-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="bg-[#f5f2ea] border border-black/[0.11] rounded-2xl p-6 sm:p-7 mb-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5 max-w-2xl">
-              <div className="w-9 h-9 rounded-xl bg-white border border-[#a7f3d0] flex items-center justify-center text-[#2e6f40] shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-xl bg-white border border-black/[0.09] flex items-center justify-center text-[#2e6f40] shrink-0 mt-0.5">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>

@@ -14,9 +14,9 @@ import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { TiltSurface } from "@/components/ui/TiltSurface";
 
 export const metadata: Metadata = {
-  title: "Use Cases — Real Vertical Account Databases",
+  title: "Use Cases — Custom Account Data",
   description:
-    "See how B2B sales teams, RevOps leaders, and outbound agencies map hard-to-reach markets with live tech-stack scans, parent rollups, and Monday updates.",
+    "See how B2B sales teams, RevOps leaders, and outbound agencies cover hard-to-reach markets with live tech-stack scans, parent company grouping, and weekly updates.",
 };
 
 const PLAYBOOKS = [
@@ -87,7 +87,7 @@ const PLAYBOOKS = [
       "Franchisee vs. corporate-owned parent rollup",
       "Active operating status and official safety/registry proof links",
       "Recent acquisition, new facility opening, or fleet expansion",
-      "Clean domains, parent hierarchy, and target buyer-title map",
+      "Clean domains, parent structure, and target buyer titles",
     ],
     mondayTrigger:
       "Regional operator adds new units or gets acquired — CRM updates automatically so reps never pitch out-of-fit accounts.",
@@ -106,9 +106,9 @@ export default function UseCasesPage() {
         {/* Header */}
         <ScrollReveal>
           <div className="mb-14 pb-10 border-b border-black/[0.09] max-w-3xl">
-            <PremiumPill className="mb-6">Real Vertical Playbooks</PremiumPill>
+            <PremiumPill className="mb-6">Use Cases</PremiumPill>
             <h1 className="text-4xl sm:text-6xl font-serif tracking-[-0.025em] leading-[1.06] text-[#141413] font-medium mb-4">
-              How teams map markets standard databases miss.
+              How teams cover markets other providers miss.
             </h1>
             <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed">
               Every build is scoped strictly around your exact target companies. Below are four real
@@ -128,7 +128,7 @@ export default function UseCasesPage() {
                   <div className="bg-white border border-black/[0.1] rounded-3xl p-7 sm:p-10 shadow-[0_8px_28px_rgba(20,20,19,0.04)]">
                     <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-6 border-b border-black/[0.08]">
                       <div>
-                        <span className="inline-block px-3 py-1 rounded-md bg-[#ecfdf5] border border-[#a7f3d0] text-xs font-medium text-[#2e6f40] mb-3">
+                        <span className="inline-block px-3 py-1 rounded-md bg-[#f0eee6] border border-black/[0.08] text-xs font-medium text-[#141413] mb-3">
                           {item.badge}
                         </span>
                         <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413]">

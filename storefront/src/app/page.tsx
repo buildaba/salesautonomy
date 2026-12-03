@@ -111,7 +111,7 @@ const STEPS = [
     body: 'Tell us who qualifies as a real target company in your niche. We pull 50 real accounts with live source links so you check the quality before spending a dollar.',
     outcomes: [
       '50 real accounts matched to your exact rules',
-      'Parent rollups, fit notes, and live proof links included',
+      'Grouped by parent company with fit notes and source links',
       'Zero commitment until you approve the layout',
     ],
   },
@@ -182,7 +182,7 @@ export default function HomePage() {
 
             <ScrollReveal delay={0.07}>
               <h1 className="text-4xl sm:text-6xl lg:text-[4.15rem] font-serif font-medium tracking-[-0.024em] leading-[1.05] text-[#141413] mb-6">
-                Own the custom account database other providers miss.
+                Own the custom account data other providers miss.
               </h1>
             </ScrollReveal>
 
@@ -218,13 +218,13 @@ export default function HomePage() {
               {[
                 {
                   icon: FileCheck2,
-                  title: 'Approve 50 Accounts Free',
-                  desc: 'Inspect 50 real companies from your market in 48 hours before paying a dollar.',
+                  title: 'Test the Data Free',
+                  desc: 'Inspect 50 real accounts from your market in 48 hours before paying a dollar.',
                 },
                 {
                   icon: Database,
                   title: '5 Custom Fit Columns',
-                  desc: 'Researched yes/no answers, parent rollups, site counts, and live proof links.',
+                  desc: 'Researched yes/no answers, parent grouping, site counts, and live source links.',
                 },
                 {
                   icon: RefreshCw,
@@ -260,7 +260,7 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
             <div className="max-w-2xl mb-12">
-              <p className="text-xs font-medium text-[#2e6f40] mb-2">No New Dashboard to Learn</p>
+              <p className="text-xs font-medium text-[#5c5852] mb-2">Zero New Software</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
                 Where the data comes from, and where it lands.
               </h2>
@@ -295,31 +295,31 @@ export default function HomePage() {
               </div>
 
               {/* Stage 2: Your Qualification Bar */}
-              <div className="lg:col-span-4 bg-[#ecfdf5] border-2 border-[#2e6f40]/35 rounded-2xl p-6 flex flex-col justify-between shadow-[0_10px_28px_rgba(46,111,64,0.07)]">
+              <div className="lg:col-span-4 bg-[#141413] text-[#faf9f5] border border-black rounded-2xl p-6 flex flex-col justify-between shadow-[0_14px_36px_rgba(20,20,19,0.14)]">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] mb-3">
-                    <Filter className="w-3.5 h-3.5" />
+                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#faf9f5]/70 mb-3">
+                    <Filter className="w-3.5 h-3.5 text-[#86efac]" />
                     <span>2. Passes through your bar</span>
                   </div>
-                  <h3 className="text-xl font-serif font-medium text-[#141413] mb-3">
+                  <h3 className="text-xl font-serif font-medium text-white mb-3">
                     Only qualified companies get through.
                   </h3>
-                  <ul className="space-y-2.5 text-sm text-[#141413]">
+                  <ul className="space-y-2.5 text-sm text-[#faf9f5]/90">
                     {[
-                      'Branches rolled cleanly under true parent companies',
+                      'Locations grouped cleanly under true parent companies',
                       'Raw facts separated from "why they qualify" notes',
                       'Live source link & checked date on every row',
                       'Uncertain fields marked "Not verified"—never guessed',
                     ].map((rule) => (
                       <li key={rule} className="flex items-start gap-2">
-                        <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
+                        <Check className="w-4 h-4 text-[#86efac] shrink-0 mt-0.5" />
                         <span>{rule}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="pt-4 mt-4 border-t border-[#2e6f40]/15 text-xs text-[#2e6f40] font-medium">
-                  100% pure corporate account intelligence. Zero junk rows.
+                <div className="pt-4 mt-4 border-t border-white/12 text-xs text-[#faf9f5]/75 font-medium">
+                  Verified company data only. Zero filler.
                 </div>
               </div>
 
@@ -354,13 +354,13 @@ export default function HomePage() {
           <ScrollReveal>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
               <div className="max-w-2xl">
-                <p className="text-xs font-medium text-[#2e6f40] mb-2">Real Use Cases</p>
+                <p className="text-xs font-medium text-[#5c5852] mb-2">Use Cases</p>
                 <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                  Built for the markets standard databases get wrong.
+                  Built for the markets other providers miss.
                 </h2>
                 <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                  Whether you need live software detection across niche organizations or clean
-                  parent rollups across multi-location operators, we map your exact target accounts.
+                  Whether you need live software detection across niche organizations or multi-site
+                  operators grouped under one parent company, we map your exact target accounts.
                 </p>
               </div>
               <Link
@@ -382,7 +382,7 @@ export default function HomePage() {
                     <div className="h-full bg-white border border-black/[0.1] rounded-2xl p-7 flex flex-col justify-between shadow-[0_6px_22px_rgba(20,20,19,0.03)]">
                       <div>
                         <div className="flex items-center justify-between gap-3 mb-4">
-                          <span className="text-xs font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-1 rounded-md">
+                          <span className="text-xs font-medium text-[#141413] bg-[#f0eee6] border border-black/[0.08] px-2.5 py-1 rounded-md">
                             {uc.tag}
                           </span>
                           <div className="w-9 h-9 rounded-xl bg-[#faf9f5] border border-black/8 flex items-center justify-center text-[#141413]">
@@ -421,7 +421,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. INSIDE THE ENGINE — Interactive Live Studio Showcase */}
+      {/* 4. WHAT YOU GET — Interactive Live Studio Showcase */}
       <section
         id="inside-the-engine"
         className="py-20 sm:py-28 bg-[#f0eee6]/70 border-t border-black/[0.09] scroll-mt-16"
@@ -429,7 +429,7 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
             <div className="max-w-2xl mb-12">
-              <p className="text-xs font-medium text-[#2e6f40] mb-2">Inside the Engine</p>
+              <p className="text-xs font-medium text-[#5c5852] mb-2">What You Get</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
                 See what actually lands in your CRM.
               </h2>
@@ -454,9 +454,9 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
             <div className="max-w-2xl mb-12">
-              <p className="text-xs font-medium text-[#2e6f40] mb-2">Before &amp; After</p>
+              <p className="text-xs font-medium text-[#5c5852] mb-2">Before &amp; After</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                Why a custom database beats a standard contact export.
+                Why custom account data beats a standard export.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
                 Generic lead databases dump broad guesses into flat spreadsheets. We build a clean
@@ -495,10 +495,10 @@ export default function HomePage() {
 
             <ScrollReveal delay={0.12} className="h-full">
               <TiltSurface className="rounded-2xl">
-                <div className="h-full bg-white border-2 border-[#2e6f40]/35 rounded-2xl p-7 sm:p-8 flex flex-col justify-between shadow-[0_12px_36px_rgba(20,20,19,0.06)]">
+                <div className="h-full bg-white border-2 border-[#141413]/20 rounded-2xl p-7 sm:p-8 flex flex-col justify-between shadow-[0_12px_36px_rgba(20,20,19,0.06)]">
                   <div>
-                    <div className="inline-block text-xs font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-1 rounded-md mb-4">
-                      Sales Autonomy Custom Database
+                    <div className="inline-block text-xs font-medium text-[#141413] bg-[#f0eee6] border border-black/[0.08] px-2.5 py-1 rounded-md mb-4">
+                      sales autonomy Custom Database
                     </div>
                     <p className="text-sm font-medium text-[#141413] mb-5 pb-4 border-b border-black/[0.08]">
                       &ldquo;Independent outpatient clinics in IL, IN &amp; OH with 5+ sites, no
@@ -526,12 +526,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. LIVING MARKET RADAR — Clean Monday Change Log */}
+      {/* 6. WEEKLY UPDATES — Clean Monday Change Log */}
       <section className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09]">
         <div className="max-w-5xl mx-auto px-6">
           <ScrollReveal>
             <div className="max-w-2xl mb-10">
-              <p className="text-xs font-medium text-[#2e6f40] mb-2">Living Market Radar</p>
+              <p className="text-xs font-medium text-[#5c5852] mb-2">Weekly Updates</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
                 Your market changes every week. Your database should too.
               </h2>
@@ -563,7 +563,7 @@ export default function HomePage() {
                   >
                     <div className="md:col-span-3 font-medium text-[#141413]">{row.account}</div>
                     <div className="md:col-span-2">
-                      <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#ecfdf5] border border-[#a7f3d0] text-[#2e6f40] text-xs font-medium">
+                      <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#f0eee6] border border-black/[0.08] text-[#141413] text-xs font-medium">
                         {row.tag}
                       </span>
                     </div>
@@ -587,7 +587,7 @@ export default function HomePage() {
         <div className="max-w-5xl mx-auto px-6">
           <ScrollReveal>
             <div className="max-w-2xl mb-14">
-              <p className="text-xs font-medium text-[#2e6f40] mb-2">How It Works</p>
+              <p className="text-xs font-medium text-[#5c5852] mb-2">How It Works</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413]">
                 See 50 real accounts first. Go live in 14 days.
               </h2>
@@ -653,10 +653,16 @@ export default function HomePage() {
         <div className="max-w-6xl mx-auto px-6 space-y-8">
           {/* Best Fit / Not a Fit Qualification Box */}
           <ScrollReveal>
+            <div className="max-w-2xl mb-8">
+              <p className="text-xs font-medium text-[#5c5852] mb-2">Fit Check</p>
+              <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413]">
+                Who this is built for.
+              </h2>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="bg-white border border-[#2e6f40]/25 rounded-2xl p-7 shadow-[0_4px_16px_rgba(20,20,19,0.03)]">
-                <div className="inline-block text-xs font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-1 rounded-md mb-4">
-                  Best Fit for Sales Autonomy
+              <div className="bg-white border border-black/[0.11] rounded-2xl p-7 shadow-[0_4px_16px_rgba(20,20,19,0.03)]">
+                <div className="inline-block text-xs font-medium text-[#141413] bg-[#f0eee6] border border-black/[0.08] px-2.5 py-1 rounded-md mb-4">
+                  Best Fit
                 </div>
                 <ul className="space-y-3 text-sm text-[#141413]">
                   {[
@@ -756,7 +762,7 @@ export default function HomePage() {
         <div className="max-w-5xl mx-auto px-6">
           <ScrollReveal>
             <div className="max-w-2xl mb-12">
-              <p className="text-xs font-medium text-[#2e6f40] mb-2">Simple, Transparent Pricing</p>
+              <p className="text-xs font-medium text-[#5c5852] mb-2">Pricing</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
                 One clear build price. Optional weekly updates.
               </h2>
@@ -882,9 +888,9 @@ export default function HomePage() {
           </div>
 
           <ScrollReveal delay={0.16}>
-            <div className="bg-[#ecfdf5] border border-[#a7f3d0] rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="bg-[#f5f2ea] border border-black/[0.11] rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3.5 max-w-2xl">
-                <div className="w-9 h-9 rounded-xl bg-white border border-[#a7f3d0] flex items-center justify-center text-[#2e6f40] shrink-0 mt-0.5">
+                <div className="w-9 h-9 rounded-xl bg-white border border-black/[0.09] flex items-center justify-center text-[#2e6f40] shrink-0 mt-0.5">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
@@ -915,7 +921,7 @@ export default function HomePage() {
         <div className="max-w-4xl mx-auto px-6">
           <ScrollReveal>
             <div className="mb-10">
-              <p className="text-xs font-medium text-[#2e6f40] mb-2">Common Questions</p>
+              <p className="text-xs font-medium text-[#5c5852] mb-2">Common Questions</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413]">
                 Straight answers, zero guesswork.
               </h2>

@@ -44,7 +44,7 @@ const NICHE_PRESETS: Record<string, string> = {
   trades:
     "Licensed commercial HVAC, roofing, or electrical contractors and major-metro commercial buildout permits in our target regions.",
   fleets:
-    "Active regional truck fleets (15–250 power units), cold-storage warehouses, or multi-unit franchise operators with parent rollups and clean domains.",
+    "Active regional truck fleets (15–250 power units), cold-storage warehouses, or multi-unit franchise operators grouped by parent company with clean domains.",
 };
 
 function FreeSampleFormInner() {
@@ -136,12 +136,12 @@ function FreeSampleFormInner() {
               Free 50-Account Sample · Delivered Within 48 Hours
             </PremiumPill>
             <h1 className="text-4xl sm:text-5xl font-serif tracking-[-0.024em] text-[#141413] font-medium leading-[1.06]">
-              Get 50 free sample accounts built for your niche.
+              See 50 real accounts from your market&mdash;free.
             </h1>
             <p className="text-base sm:text-lg text-[#5c5852] mt-3 leading-relaxed">
-              Tell us which companies qualify in 60 seconds. We will research 50 real accounts with
-              parent rollups, custom fit columns, verified domains, and live proof links&mdash;then
-              email them within 48 hours.
+              Tell us which companies qualify in 60 seconds. We will research 50 real accounts
+              grouped by parent company, custom-researched fields, verified domains, and source
+              links&mdash;then email them within 48 hours.
             </p>
           </div>
         </ScrollReveal>
@@ -149,8 +149,8 @@ function FreeSampleFormInner() {
         {submitted ? (
           <div className="max-w-3xl mx-auto bg-white border border-black/[0.11] rounded-3xl p-8 md:p-12 space-y-8 shadow-[0_14px_40px_rgba(20,20,19,0.06)]">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-1 rounded-md mb-3">
-                <Check className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#141413] bg-[#f0eee6] border border-black/[0.08] px-2.5 py-1 rounded-md mb-3">
+                <Check className="w-3.5 h-3.5 text-[#2e6f40]" />
                 <span>Request Received{requestId ? ` · #${requestId.slice(0, 8)}` : ""}</span>
               </div>
               <h2 className="text-3xl font-serif font-medium text-[#141413] mb-2">
@@ -432,7 +432,7 @@ function FreeSampleFormInner() {
                     "50 real target companies matched strictly to your fit rules",
                     "Parent-company rollups, exact location counts, and duplicates cleaned",
                     "Up to 5 custom fit columns, live source URLs, and checked dates",
-                    "Verified domains and buyer-title maps ready for your CRM, Clay, or MCP",
+                    "Verified domains and target buyer titles ready for your CRM, Clay, or API",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
@@ -458,11 +458,11 @@ function FreeSampleFormInner() {
                 </div>
               </div>
 
-              <div className="bg-[#ecfdf5] border border-[#a7f3d0] rounded-2xl p-5 flex items-start gap-3">
+              <div className="bg-[#f5f2ea] border border-black/[0.11] rounded-2xl p-5 flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-[#2e6f40] shrink-0 mt-0.5" />
                 <div className="text-xs text-[#3d3a34] leading-relaxed">
                   <strong className="text-[#141413] block mb-0.5">
-                    Pure Corporate Account Intelligence
+                    Verified Company Data Only
                   </strong>
                   We build clean company datasets with verified domains so they plug right into your
                   own email tool. No personal email reselling and no new dashboard to manage.

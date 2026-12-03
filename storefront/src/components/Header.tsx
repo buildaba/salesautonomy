@@ -75,7 +75,7 @@ export function Header() {
             href="/pilot"
             className="hidden sm:inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-[13px] font-medium transition-all hover:-translate-y-[1px] shadow-[0_2px_10px_rgba(20,20,19,0.14)]"
           >
-            <span>Get 50 Free Sample Accounts</span>
+            <span>Get 50 Free Accounts</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
 
@@ -112,7 +112,7 @@ export function Header() {
             onClick={() => setIsOpen(false)}
             className="w-full py-3.5 rounded-xl bg-[#141413] text-[#faf9f5] text-sm font-medium flex items-center justify-center gap-2"
           >
-            <span>Get 50 Free Sample Accounts</span>
+            <span>Get 50 Free Accounts</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

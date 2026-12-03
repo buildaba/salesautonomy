@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "sales autonomy — Custom Account Databases";
+export const alt = "sales autonomy — Custom Account Data";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -44,7 +44,7 @@ export default async function Image() {
               maxWidth: "980px",
             }}
           >
-            Own the custom account database other providers miss.
+            Own the custom account data other providers miss.
           </div>
           <div
             style={{
