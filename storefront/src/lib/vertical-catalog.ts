@@ -13,6 +13,12 @@ export interface VerifiedColumnSpec {
   hint: string;
 }
 
+export interface ScrapingCapability {
+  id: 'public-records' | 'live-web' | 'fit-checks';
+  title: string;
+  description: string;
+}
+
 export interface VerticalBlueprint {
   slug: string;
   category: Exclude<CatalogCategory, 'All'>;
@@ -27,8 +33,46 @@ export interface VerticalBlueprint {
   whatToolsMiss: string;
   mondayTrigger: string;
   defaultColumns: string[];
+  customColumnExamples: string[];
   starterPrompt: string;
 }
+
+export const ALWAYS_INCLUDED_FIELDS: string[] = [
+  'Parent-company grouping (local sites and LLCs merged)',
+  'Verified live domain & active status',
+  'HQ, operating states & site/unit count',
+  'Public team URL & target buyer titles',
+  'Clickable source link & checked date',
+];
+
+export const SCRAPING_CAPABILITIES: ScrapingCapability[] = [
+  {
+    id: 'public-records',
+    title: 'Public Records',
+    description:
+      'Official federal, state, and city filings like clinic counts, fleets, permits, awards, and benefit plans.',
+  },
+  {
+    id: 'live-web',
+    title: 'Live Website & Tech',
+    description:
+      'Hiring portals, HR tools, patient portals, specialties, and brand mixes read from live pages.',
+  },
+  {
+    id: 'fit-checks',
+    title: 'Plain-English Fit Checks',
+    description:
+      'Any yes/no or short-text fact visible on a public website, backed by a direct proof link.',
+  },
+];
+
+export const CUSTOM_MARKET_EXAMPLES: string[] = [
+  'Independent vs. PE-backed ownership',
+  'Exact software or portal detected on live site',
+  'Commercial vs. residential focus',
+  'Active hiring on live careers page',
+  'Specific certifications, licenses, or service lines',
+];
 
 export const CATALOG_CATEGORIES: CatalogCategory[] = [
   'All',
@@ -57,7 +101,7 @@ export const VERIFIED_COLUMNS: VerifiedColumnSpec[] = [
     id: 'ownership_type',
     label: 'Independent vs. PE / Chain Ownership',
     group: 'Company Structure',
-    hint: 'Separates family-owned operators from national chains and PE rollups.',
+    hint: 'Separates family-owned operators from national chains and private-equity groups.',
   },
   {
     id: 'operating_territory',
@@ -81,9 +125,9 @@ export const VERIFIED_COLUMNS: VerifiedColumnSpec[] = [
   // Live Web & Tech
   {
     id: 'live_software',
-    label: 'Live Software / ATS Detected',
+    label: 'Live Software Detected',
     group: 'Live Web & Tech',
-    hint: 'Exact hiring, HR, LMS, or core platform detected on live pages.',
+    hint: 'Exact hiring, HR, learning, or core software found on live pages.',
   },
   {
     id: 'active_status',
@@ -121,7 +165,7 @@ export const VERIFIED_COLUMNS: VerifiedColumnSpec[] = [
     id: 'fleet_unit_count',
     label: 'Active Fleet / Unit Count',
     group: 'Growth & Timing Signals',
-    hint: 'Verified commercial power units, drivers, or franchise units.',
+    hint: 'Verified commercial trucks, drivers, or franchise units.',
   },
   {
     id: 'verified_headcount',
@@ -145,7 +189,7 @@ export const VERIFIED_COLUMNS: VerifiedColumnSpec[] = [
     id: 'expiring_contracts',
     label: 'Expiring Government Contracts',
     group: 'Growth & Timing Signals',
-    hint: 'Upcoming contract re-compete windows in the next 6–18 months.',
+    hint: 'Upcoming contract renewal windows in the next 6–18 months.',
   },
   {
     id: 'license_class',
@@ -181,7 +225,7 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
     vitals: {
       marketScale: '18,000+ independent multi-site groups',
       verifiedScope: 'Parent group · Site count · Ownership',
-      delivery: '14 days · Synced weekly',
+      delivery: '5–7 days · Synced weekly',
     },
     whatToolsMiss:
       'Generic lead exports list one 8-clinic practice 8 separate times under local LLC names and mix independent groups with national hospital chains.',
@@ -193,6 +237,13 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
       'ownership_type',
       'specialty_brand_mix',
       'domain_leadership',
+    ],
+    customColumnExamples: [
+      'Independent vs. PE or chain ownership',
+      'Patient portal or EHR software detected',
+      'Clinical specialties & service lines',
+      'Active clinical hiring or expansion signal',
+      'Accepts Medicaid or self-pay',
     ],
     starterPrompt:
       'Independent medical, dental, or outpatient therapy groups (3–25 locations) grouped under their true parent company, excluding national hospital chains.',
@@ -206,7 +257,7 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
     vitals: {
       marketScale: '13,000+ districts & niche orgs',
       verifiedScope: 'Live software · Active status · Careers link',
-      delivery: '14 days · Synced weekly',
+      delivery: '5–7 days · Synced weekly',
     },
     whatToolsMiss:
       'Standard databases mislabel public districts, include closed organizations, and guess outdated HR or ATS tools from stale tags.',
@@ -218,6 +269,13 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
       'hiring_volume',
       'domain_leadership',
       'buyer_titles',
+    ],
+    customColumnExamples: [
+      'Live ATS or HR platform on careers page',
+      'Open-role count on active career portal',
+      'Clickable careers portal proof link',
+      'District enrollment or staff size tier',
+      'Core LMS or ERP software mentioned',
     ],
     starterPrompt:
       'U.S. K-12 school districts or niche multi-site employers with their live hiring/ATS software detected directly from career pages and verified active status.',
@@ -231,7 +289,7 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
     vitals: {
       marketScale: '45,000+ commercial operators',
       verifiedScope: 'License class · Commercial focus · Permits',
-      delivery: '14 days · Synced weekly',
+      delivery: '5–7 days · Synced weekly',
     },
     whatToolsMiss:
       'Standard contact tools lump solo residential handymen together with 80-truck commercial HVAC, electrical, and roofing contractors.',
@@ -244,6 +302,13 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
       'operating_territory',
       'domain_leadership',
     ],
+    customColumnExamples: [
+      'Commercial vs. residential project focus',
+      'Active state trade license class',
+      'Recent $250K+ commercial buildout permits',
+      'Core trade lines (HVAC, electrical, roofing)',
+      'Offers 24/7 dispatch or service contracts',
+    ],
     starterPrompt:
       'Licensed commercial HVAC, electrical, roofing, or mechanical contractors with multi-branch operations and recent commercial permits across major U.S. metros.',
   },
@@ -255,13 +320,13 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
     whoBuys: 'For telematics, fleet insurance, fuel/fintech, dispatch software, and commercial brokers',
     vitals: {
       marketScale: '30,000+ mid-size active fleets',
-      verifiedScope: 'Power units · Cargo type · Safety triggers',
-      delivery: '14 days · Synced weekly',
+      verifiedScope: 'Truck count · Cargo type · Safety triggers',
+      delivery: '5–7 days · Synced weekly',
     },
     whatToolsMiss:
-      'Generic lists mix single-truck owner-operators with 150-unit regional carriers and fail to show real fleet growth or compliance needs.',
+      'Generic lists mix single-truck owner-operators with 150-truck regional carriers and miss real fleet growth or safety events.',
     mondayTrigger:
-      'Regional carrier adds new power units, opens new operating authority, or logs a compliance inspection trigger.',
+      'Regional carrier adds trucks, expands to new routes, or logs a new safety inspection.',
     defaultColumns: [
       'fleet_unit_count',
       'operating_territory',
@@ -269,8 +334,15 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
       'ownership_shifts',
       'domain_leadership',
     ],
+    customColumnExamples: [
+      'Active commercial trucks & drivers',
+      'Freight niche & hazmat operating status',
+      'Recent safety or insurance renewal triggers',
+      'Driver hiring portal or open CDL roles',
+      'Recent acquisitions or new terminal openings',
+    ],
     starterPrompt:
-      'Active regional commercial truck fleets (15–250 power units) with verified operating status, fleet size, cargo focus, and recent growth or compliance signals.',
+      'Active regional commercial truck fleets (15–250 trucks) with verified operating status, fleet size, cargo focus, and recent growth or safety signals.',
   },
   {
     slug: 'govcon',
@@ -281,7 +353,7 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
     vitals: {
       marketScale: '60,000+ active award holders',
       verifiedScope: 'Award value · Expiring dates · Industry codes',
-      delivery: '14 days · Synced weekly',
+      delivery: '5–7 days · Synced weekly',
     },
     whatToolsMiss:
       'Standard B2B databases cannot tell who actually won a recent contract, which awards expire next year, or which certifications are active.',
@@ -293,6 +365,13 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
       'specialty_brand_mix',
       'domain_leadership',
       'buyer_titles',
+    ],
+    customColumnExamples: [
+      'Recent federal contract awards & value',
+      'Upcoming contract renewals (6–18 mo)',
+      'Top federal agencies & industry codes',
+      'Security clearances or ISO/CMMC certifications',
+      'Small business, 8(a), or SDVOSB status',
     ],
     starterPrompt:
       'Active U.S. federal contractors with verified recent contract awards, upcoming expiring contracts, active industry codes, and clean domains.',
@@ -306,7 +385,7 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
     vitals: {
       marketScale: '85,000+ mid-market employers',
       verifiedScope: 'Audited headcount · Current broker · Renewal',
-      delivery: '14 days · Synced weekly',
+      delivery: '5–7 days · Synced weekly',
     },
     whatToolsMiss:
       'Lead tools guess wildly on company size and never show who currently brokers an employer’s health or retirement plan—or when it renews.',
@@ -318,6 +397,13 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
       'operating_territory',
       'domain_leadership',
       'buyer_titles',
+    ],
+    customColumnExamples: [
+      'Audited Form 5500 employee headcount',
+      'Current benefits broker & insurance carrier',
+      'Plan funding type & renewal month',
+      'Multi-state employee footprint',
+      'HR or payroll software mentioned on site',
     ],
     starterPrompt:
       'Mid-market U.S. employers (75–1,000 verified employees) with current benefits broker, plan funding type, renewal window, and verified company domains.',
@@ -331,7 +417,7 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
     vitals: {
       marketScale: '22,000+ multi-facility operators',
       verifiedScope: 'Facility count · Permits · Safety filings',
-      delivery: '14 days · Synced weekly',
+      delivery: '5–7 days · Synced weekly',
     },
     whatToolsMiss:
       'Broad directories lump corporate holding companies with single local warehouses and miss active facility expansions entirely.',
@@ -343,6 +429,13 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
       'metro_permits',
       'compliance_triggers',
       'domain_leadership',
+    ],
+    customColumnExamples: [
+      'Verified plant, warehouse, or cold-storage sites',
+      'Recent commercial expansion & buildout permits',
+      'Recent OSHA or EPA compliance filings',
+      'ISO, FDA, or cold-chain certifications',
+      'Active plant-floor or operations hiring',
     ],
     starterPrompt:
       'Multi-facility manufacturing, warehousing, and cold-storage operators grouped under their parent company with verified site counts and expansion permits.',
@@ -356,7 +449,7 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
     vitals: {
       marketScale: '25,000+ multi-unit operator groups',
       verifiedScope: 'Unit count · Brand portfolio · New openings',
-      delivery: '14 days · Synced weekly',
+      delivery: '5–7 days · Synced weekly',
     },
     whatToolsMiss:
       'Standard databases confuse corporate franchisors with the actual regional franchisee groups who own 10–100 local locations and sign vendor checks.',
@@ -369,6 +462,13 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
       'specialty_brand_mix',
       'ownership_shifts',
     ],
+    customColumnExamples: [
+      'Franchisee operator vs. corporate franchisor',
+      'Exact multi-unit store or location count',
+      'Brand portfolio mix across locations',
+      'Recent unit openings or acquisitions',
+      'Online ordering or POS software detected',
+    ],
     starterPrompt:
       'Multi-unit franchisee groups and regional hospitality operators (5–150 units) separated from corporate franchisors, with brand mix and new openings.',
   },
@@ -377,4 +477,19 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
 export function getVerticalBySlug(slug: string | null | undefined): VerticalBlueprint | undefined {
   if (!slug) return undefined;
   return VERTICAL_CATALOG.find((v) => v.slug === slug);
+}
+
+export function buildPilotSampleHref(slug: string, customColumns: string[]): string {
+  const params = new URLSearchParams();
+  if (slug) {
+    params.set('niche', slug);
+  }
+  for (const col of customColumns.slice(0, 5)) {
+    const cleaned = col.trim();
+    if (cleaned) {
+      params.append('col', cleaned);
+    }
+  }
+  const query = params.toString();
+  return query ? `/pilot?${query}` : '/pilot';
 }

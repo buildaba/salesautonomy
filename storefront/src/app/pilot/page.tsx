@@ -3,7 +3,7 @@
 import { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Check, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, ShieldCheck, X } from "lucide-react";
 import { PremiumPill } from "@/components/ui/PremiumPill";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { TurnstileWidget, isTurnstileClientEnabled } from "@/components/TurnstileWidget";
@@ -14,7 +14,7 @@ import {
 
 const PLAN_LABELS: Record<string, string> = {
   "proven-vertical": "Proven Vertical Build ($3,500 · 5–7 days)",
-  "custom-build": "Custom Build From Scratch ($4,500 · 14 days)",
+  "custom-build": "Custom Build ($4,500 · 14 days)",
   "sample-only": "50 Free Sample Accounts ($0 · 48 hours)",
 };
 
@@ -53,6 +53,60 @@ const DELIVERY_OPTIONS = [
   "Salesforce",
   "API / Private MCP",
 ];
+
+const MAX_CUSTOM_COLUMNS = 5;
+const MAX_CUSTOM_COLUMN_CHARS = 100;
+
+function parseCustomColumnsFromSearchParams(
+  params: Pick<URLSearchParams, "get" | "getAll">,
+): string[] {
+  const seen = new Set<string>();
+  const results: string[] = [];
+
+  const pushUnique = (raw: string) => {
+    if (results.length >= MAX_CUSTOM_COLUMNS) return;
+    const cleaned = raw.replace(/\s+/g, " ").trim().slice(0, MAX_CUSTOM_COLUMN_CHARS);
+    if (!cleaned) return;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    results.push(cleaned);
+  };
+
+  for (const raw of params.getAll("col")) {
+    pushUnique(raw);
+  }
+  if (results.length > 0) return results;
+
+  const legacyColsParam = params.get("cols");
+  if (!legacyColsParam) return [];
+
+  for (const id of legacyColsParam.split(",")) {
+    const label = VERIFIED_COLUMNS_BY_ID[id.trim()]?.label;
+    if (label) pushUnique(label);
+  }
+  return results;
+}
+
+function formatRequestedColumnsLine(cols: string[]): string {
+  return `Requested custom columns: ${cols.join(" · ")}.`;
+}
+
+function syncColumnsInPrompt(currentText: string, nextCols: string[]): string {
+  const hasRequestedLine = /^Requested (?:custom|verified) columns:.*$/m.test(currentText);
+  if (!hasRequestedLine) return currentText;
+
+  if (nextCols.length === 0) {
+    return currentText
+      .replace(/\n?\n?^Requested (?:custom|verified) columns:.*$/gm, "")
+      .trim();
+  }
+
+  return currentText.replace(
+    /^Requested (?:custom|verified) columns:.*$/gm,
+    formatRequestedColumnsLine(nextCols),
+  );
+}
 
 function FreeSampleFormInner() {
   const searchParams = useSearchParams();
@@ -105,29 +159,48 @@ function FreeSampleFormInner() {
     }
 
     const nicheParam = searchParams.get("niche");
-    const vertical = getVerticalBySlug(nicheParam);
-    const colsParam = searchParams.get("cols");
-    const parsedCols = colsParam
-      ? colsParam
-          .split(",")
-          .map((id) => VERIFIED_COLUMNS_BY_ID[id.trim()]?.label)
-          .filter((lbl): lbl is string => Boolean(lbl))
-          .slice(0, 5)
-      : [];
+    const isCustomNiche = nicheParam === "custom";
+    const vertical = isCustomNiche ? undefined : getVerticalBySlug(nicheParam);
+    const parsedCols = parseCustomColumnsFromSearchParams(searchParams);
 
-    if (vertical) setSelectedVerticalName(vertical.badge);
-    if (parsedCols.length > 0) setSelectedColLabels(parsedCols);
+    if (vertical) {
+      setSelectedVerticalName(vertical.badge);
+    } else if (isCustomNiche && parsedCols.length > 0) {
+      setSelectedVerticalName("Custom Market");
+    } else {
+      setSelectedVerticalName(null);
+    }
+    setSelectedColLabels(parsedCols);
 
     if (vertical || parsedCols.length > 0) {
       const parts: string[] = [];
       if (vertical) parts.push(vertical.starterPrompt);
       if (parsedCols.length > 0) {
-        parts.push(`Requested verified columns: ${parsedCols.join(" · ")}.`);
+        parts.push(formatRequestedColumnsLine(parsedCols));
       }
       const prefill = parts.join("\n\n");
       setTargetBuyers((prev) => (prev.trim() ? prev : prefill));
     }
   }, [searchParams]);
+
+  const handleRemoveSelectedColumn = (colToRemove: string) => {
+    const nextCols = selectedColLabels.filter(
+      (lbl) => lbl.toLowerCase() !== colToRemove.toLowerCase(),
+    );
+    setSelectedColLabels(nextCols);
+    if (nextCols.length === 0 && selectedVerticalName === "Custom Market") {
+      setSelectedVerticalName(null);
+    }
+    setTargetBuyers((prev) => syncColumnsInPrompt(prev, nextCols));
+  };
+
+  const handleSelectStarterChip = (starterPrompt: string) => {
+    if (selectedColLabels.length > 0) {
+      setTargetBuyers(`${starterPrompt}\n\n${formatRequestedColumnsLine(selectedColLabels)}`);
+      return;
+    }
+    setTargetBuyers(starterPrompt);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -297,10 +370,18 @@ function FreeSampleFormInner() {
                           {selectedColLabels.map((lbl) => (
                             <span
                               key={lbl}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-black/[0.08] text-[11px] font-medium text-[#141413]"
+                              className="inline-flex items-center gap-1 pl-2 pr-1.5 py-0.5 rounded-md bg-white border border-black/[0.08] text-[11px] font-medium text-[#141413]"
                             >
-                              <Check className="w-3 h-3 text-[#2e6f40]" />
+                              <Check className="w-3 h-3 text-[#2e6f40] shrink-0" />
                               <span>{lbl}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveSelectedColumn(lbl)}
+                                aria-label={`Remove ${lbl}`}
+                                className="ml-0.5 p-0.5 rounded text-[#6b665e] hover:text-[#141413] hover:bg-[#f0eee6] transition-colors cursor-pointer"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
                             </span>
                           ))}
                         </div>
@@ -361,7 +442,7 @@ function FreeSampleFormInner() {
                     <button
                       key={chip.label}
                       type="button"
-                      onClick={() => setTargetBuyers(chip.prompt)}
+                      onClick={() => handleSelectStarterChip(chip.prompt)}
                       className="px-2.5 py-1 rounded-lg bg-[#f0eee6] hover:bg-[#e5e2d9] border border-black/[0.07] text-[11px] font-medium text-[#141413] transition-colors cursor-pointer"
                     >
                       + {chip.label}
@@ -498,7 +579,7 @@ function FreeSampleFormInner() {
                 <ShieldCheck className="w-5 h-5 text-[#2e6f40] shrink-0 mt-0.5" />
                 <div className="text-xs text-[#3d3a34] leading-relaxed">
                   <strong className="text-[#141413] block mb-0.5">
-                    Pure Corporate Account Data Only
+                    Company Data Only
                   </strong>
                   Clean company records with verified domains and public proof links. Zero personal
                   email reselling and no new dashboard to manage.

@@ -8,7 +8,7 @@ import { VerticalCatalogBuilder } from "@/components/VerticalCatalogBuilder";
 export const metadata: Metadata = {
   title: "Verified Data Catalog & Custom Columns",
   description:
-    "Browse 8 proven B2B markets and pick up to 5 verified custom columns backed by reliable public records and live web checks.",
+    "Browse 8 proven B2B markets, name up to 5 custom facts to verify, and request 50 free sample accounts.",
 };
 
 export default function UseCasesPage() {
@@ -25,17 +25,16 @@ export default function UseCasesPage() {
           <div className="mb-12 pb-10 border-b border-black/[0.09] max-w-3xl">
             <PremiumPill className="mb-6">Verified Data Catalog</PremiumPill>
             <h1 className="text-4xl sm:text-6xl font-serif tracking-[-0.025em] leading-[1.06] text-[#141413] font-medium mb-4">
-              Pick your market and the exact 5 columns you want verified.
+              Pick your market. Name the 5 custom facts you want verified.
             </h1>
             <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed">
-              Every market and custom column below maps directly to reliable public records and live
-              web checks we verify and refresh weekly. Select a market, pick up to 5 columns, and
-              request 50 free sample accounts.
+              Every record already includes parent grouping, verified domains, and source links.
+              Pick a market below, list up to 5 custom columns, and test 50 free accounts.
             </p>
           </div>
         </ScrollReveal>
 
-        {/* Interactive 8-Vertical Catalog + 5-Column Picker */}
+        {/* Interactive 8-Vertical Catalog + Custom Research Spec Builder */}
         <div className="mb-16">
           <VerticalCatalogBuilder />
         </div>
