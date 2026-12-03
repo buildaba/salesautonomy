@@ -27,6 +27,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { loadProjectEnv } from './lib/http_client.mjs';
+import { cleanRootDomain, resolveCompanyDomain, verifyLiveDomain } from './lib/domain_resolver.mjs';
+import { readCompanyPages, verifyAccountWithOpenRouter } from './lib/web_researcher.mjs';
 
 const BLOCKED_PII_KEYS = new Set([
   'email',
@@ -177,19 +180,7 @@ function readInputFile(inputPath) {
 }
 
 function normalizeDomain(raw) {
-  if (!raw || typeof raw !== 'string') return null;
-  let cleaned = raw.trim().toLowerCase();
-  if (!cleaned) return null;
-  if (!cleaned.includes('://')) cleaned = `https://${cleaned}`;
-  try {
-    const u = new URL(cleaned);
-    let host = u.hostname.replace(/^www\./, '').trim();
-    if (!host || !host.includes('.')) return null;
-    if (GENERIC_DIRECTORY_DOMAINS.has(host)) return null;
-    return host;
-  } catch {
-    return null;
-  }
+  return cleanRootDomain(raw);
 }
 
 function canonicalCompanyKey(name) {
@@ -252,102 +243,50 @@ function computePayloadHash(acct) {
   );
 }
 
-async function fetchWithTimeout(url, timeoutMs = 6000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, {
-      redirect: 'follow',
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'SalesAutonomy-EntityVerifier/1.0 (+https://www.salesautonomy.com)',
-      },
-    });
-    return res;
-  } finally {
-    clearTimeout(timer);
+async function runWithConcurrency(items, concurrency, worker) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  async function next() {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      results[idx] = await worker(items[idx], idx);
+    }
   }
+  const workers = Array.from({ length: Math.min(concurrency, Math.max(1, items.length)) }, () => next());
+  await Promise.all(workers);
+  return results;
 }
 
-async function discoverPublicWebInfo(domain) {
-  if (!domain) return { live: false, teamPageUrl: null, pageText: '' };
+function mergeAccountsByResolvedDomain(accounts, vertical) {
+  const byDomain = new Map();
+  const output = [];
 
-  let live = false;
-  let pageText = '';
-  try {
-    const homeRes = await fetchWithTimeout(`https://${domain}`);
-    if (homeRes.ok) {
-      live = true;
-      const html = await homeRes.text();
-      pageText = html
-        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-        .replace(/<[^>]+>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .slice(0, 5000);
+  for (const acct of accounts) {
+    const dom = cleanRootDomain(acct.domain);
+    if (!dom) {
+      output.push(acct);
+      continue;
     }
-  } catch {
-    return { live: false, teamPageUrl: null, pageText: '' };
-  }
-
-  const candidatePaths = ['/leadership', '/team', '/about-us', '/about', '/locations'];
-  let teamPageUrl = null;
-  for (const p of candidatePaths) {
-    try {
-      const url = `https://${domain}${p}`;
-      const res = await fetchWithTimeout(url, 4000);
-      if (res.ok) {
-        teamPageUrl = res.url || url;
-        break;
+    const existing = byDomain.get(dom);
+    if (!existing) {
+      byDomain.set(dom, acct);
+      output.push(acct);
+    } else {
+      // Roll up multiple legal LLCs that resolved to the exact same corporate parent domain
+      existing.location_count += acct.location_count;
+      for (const st of acct.operating_states || []) {
+        if (!existing.operating_states.includes(st)) existing.operating_states.push(st);
       }
-    } catch {
-      // keep checking next standard corporate page
+      existing.operating_states.sort();
+      if (!existing.team_page_url && acct.team_page_url) existing.team_page_url = acct.team_page_url;
+      if (!existing.source_url && acct.source_url) existing.source_url = acct.source_url;
+      if (acct.priority_score > existing.priority_score) existing.priority_score = acct.priority_score;
+      existing.custom_fit_fields = { ...acct.custom_fit_fields, ...existing.custom_fit_fields };
+      existing.external_account_id = `sa_${sha256(`${vertical}|${dom}`).slice(0, 12)}`;
     }
   }
-
-  return { live, teamPageUrl, pageText };
-}
-
-async function enrichCustomFitWithOpenRouter(acct, pageText, fitRules) {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey || !pageText) return null;
-
-  const model = process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash';
-  const prompt = [
-    'You extract strictly factual corporate account attributes from public company webpage text.',
-    'NEVER output personal emails, personal phone numbers, or individual names.',
-    'If a fact is not clearly supported by the text, set confidence_status to "not_verified" and explain what is missing.',
-    `Account: ${acct.parent_company} (${acct.domain || 'no domain'})`,
-    `Fit rules to check: ${fitRules || 'Confirm active commercial operations and services offered'}`,
-    'Return ONLY valid JSON with keys: raw_fact (string), fit_rule_passed (string), confidence_status ("verified"|"partial"|"not_verified"), custom_fit_fields (flat object with up to 5 short string/number/boolean keys).',
-    `Public page text:\n${pageText.slice(0, 3500)}`,
-  ].join('\n\n');
-
-  try {
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://www.salesautonomy.com',
-        'X-Title': 'Sales Autonomy Vertical Factory',
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        response_format: { type: 'json_object' },
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const content = data?.choices?.[0]?.message?.content;
-    if (!content) return null;
-    const parsed = JSON.parse(content);
-    return parsed;
-  } catch {
-    return null;
-  }
+  return output;
 }
 
 function escapeCsvCell(value) {
@@ -572,12 +511,13 @@ function buildMondaySummary(vertical, accounts, deltas, todayIso) {
 }
 
 async function main() {
+  loadProjectEnv();
   loadEnvFromStorefront();
   const args = parseArgs(process.argv.slice(2));
 
   if (!args.input || !args['out-dir']) {
     console.error(
-      'Usage: node pipelines/vertical_factory.mjs --input <seed.csv|json> --out-dir <dir> [--vertical NAME] [--fit-rules TEXT] [--titles "Title 1,Title 2"] [--previous prev/accounts.json] [--check-web] [--openrouter]',
+      'Usage: node pipelines/vertical_factory.mjs --input <seed.csv|json> --out-dir <dir> [--vertical NAME] [--fit-rules TEXT] [--titles "Title 1,Title 2"] [--columns "col1,col2"] [--previous prev/accounts.json] [--resolve-domains] [--check-web] [--research] [--limit N] [--concurrency 3]',
     );
     process.exit(1);
   }
@@ -586,6 +526,17 @@ async function main() {
   const outDir = path.resolve(args['out-dir']);
   const vertical = String(args.vertical || 'CUSTOM_VERTICAL').toUpperCase();
   const fitRules = String(args['fit-rules'] || 'Matches active vertical buyer profile');
+  const requestedColumns = args.columns
+    ? String(args.columns)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  const limit = args.limit ? Math.max(1, Number.parseInt(String(args.limit), 10) || 0) : 0;
+  const concurrency = Math.max(1, Math.min(8, Number.parseInt(String(args.concurrency || '3'), 10) || 3));
+  const shouldResolveDomains = Boolean(args['resolve-domains']);
+  const shouldResearch = Boolean(args.research || args.openrouter);
+  const shouldCheckWeb = Boolean(args['check-web'] || shouldResearch);
   const targetTitles = args.titles
     ? String(args.titles)
         .split(',')
@@ -674,6 +625,17 @@ async function main() {
     const dedupeKey = domain || canonicalCompanyKey(parentCompany);
     const existing = grouped.get(dedupeKey);
 
+    const operatingStates = Array.from(
+      new Set(
+        [
+          state,
+          ...String(row.operating_states || row.linked_states || '')
+            .split(/[;,|]+/)
+            .map((s) => cleanStateCode(s)),
+        ].filter(Boolean),
+      ),
+    ).sort();
+
     if (!existing) {
       grouped.set(dedupeKey, {
         external_account_id:
@@ -683,7 +645,7 @@ async function main() {
         domain,
         hq_city: city,
         hq_state: state,
-        operating_states: state ? [state] : [],
+        operating_states: operatingStates,
         location_count: rowLocations,
         team_page_url: teamPageUrl,
         target_buyer_titles: targetTitles,
@@ -711,45 +673,149 @@ async function main() {
     }
   }
 
-  const accounts = Array.from(grouped.values());
+  let accounts = Array.from(grouped.values());
+  accounts.sort((a, b) => b.priority_score - a.priority_score || b.location_count - a.location_count || a.parent_company.localeCompare(b.parent_company));
+  if (limit > 0) {
+    accounts = accounts.slice(0, limit);
+  }
 
-  // 2. Optional live web verification & OpenRouter structured extraction
-  for (const acct of accounts) {
-    let pageText = '';
-    if (args['check-web'] && acct.domain) {
-      const web = await discoverPublicWebInfo(acct.domain);
-      acct.custom_fit_fields.website_live = web.live;
-      if (web.teamPageUrl) acct.team_page_url = web.teamPageUrl;
-      if (!web.live) acct.confidence_status = 'not_verified';
-      pageText = web.pageText;
-    }
+  // 2. Optional live domain resolution (DataForSEO Maps + OpenRouter Sonar),
+  //    Playwright web reading, and OpenRouter structured column extraction
+  const webCache = new Map();
+  if (shouldResolveDomains || shouldCheckWeb || shouldResearch) {
+    await runWithConcurrency(accounts, concurrency, async (acct) => {
+      let resolved = null;
+      if (shouldResolveDomains) {
+        resolved = await resolveCompanyDomain({
+          companyName: acct.parent_company,
+          city: acct.hq_city || '',
+          state: acct.hq_state || '',
+          existingDomain: acct.domain,
+          specialty: String(acct.custom_fit_fields.specialty || acct.vertical || ''),
+          locationCount: acct.location_count,
+        });
+        if (resolved.domain && resolved.live) {
+          acct.domain = resolved.domain;
+          acct.team_page_url = resolved.teamPageUrl || acct.team_page_url || `https://${resolved.domain}`;
+          if (!acct.source_url) acct.source_url = resolved.finalUrl || `https://${resolved.domain}`;
+          acct.custom_fit_fields.domain_resolution = resolved.resolutionSource;
+          acct.custom_fit_fields.website_live = true;
+          if (resolved.mapsMeta?.resolved_brand_name) {
+            acct.custom_fit_fields.resolved_brand_name = resolved.mapsMeta.resolved_brand_name;
+          }
+          if (resolved.mapsMeta?.maps_category) {
+            acct.custom_fit_fields.maps_category = resolved.mapsMeta.maps_category;
+          }
+          if (resolved.mapsMeta?.maps_rating) {
+            acct.custom_fit_fields.maps_rating = resolved.mapsMeta.maps_rating;
+          }
+          if (resolved.mapsMeta?.maps_reviews) {
+            acct.custom_fit_fields.maps_reviews = resolved.mapsMeta.maps_reviews;
+          }
+          if (resolved.locationsUrl) acct.custom_fit_fields.locations_url = resolved.locationsUrl;
+          if (resolved.careersUrl) acct.custom_fit_fields.careers_url = resolved.careersUrl;
+        } else {
+          acct.custom_fit_fields.domain_resolution = resolved.resolutionSource;
+          acct.custom_fit_fields.website_live = false;
+        }
+        webCache.set(acct.external_account_id, resolved);
+      } else if (shouldCheckWeb && acct.domain) {
+        const verified = await verifyLiveDomain(acct.domain);
+        acct.custom_fit_fields.website_live = verified.live;
+        if (verified.live) {
+          acct.domain = verified.domain;
+          if (!acct.source_url) acct.source_url = verified.finalUrl;
+        }
+        webCache.set(acct.external_account_id, verified);
+      }
+    });
 
-    if (args.openrouter && pageText) {
-      const llm = await enrichCustomFitWithOpenRouter(acct, pageText, fitRules);
-      if (llm) {
-        if (typeof llm.raw_fact === 'string' && llm.raw_fact.trim()) {
-          acct.raw_fact = llm.raw_fact.trim();
+    // Second-pass parent rollup: merge any separate legal entities that resolved to the same corporate domain
+    accounts = mergeAccountsByResolvedDomain(accounts, vertical);
+
+    if (shouldResearch) {
+      await runWithConcurrency(accounts, concurrency, async (acct) => {
+        if (!acct.domain) return;
+        const cached = webCache.get(acct.external_account_id) || {};
+        const finalUrl = cached.finalUrl || `https://${acct.domain}`;
+        const pageData = await readCompanyPages({
+          finalUrl,
+          initialHtml: cached.html || '',
+          needsPlaywright: Boolean(cached.needsPlaywright),
+          locationsUrl: cached.locationsUrl || acct.custom_fit_fields.locations_url || null,
+        });
+
+        if (pageData.usedPlaywright) {
+          acct.custom_fit_fields.rendered_via_playwright = true;
         }
-        if (typeof llm.fit_rule_passed === 'string' && llm.fit_rule_passed.trim()) {
-          acct.fit_rule_passed = llm.fit_rule_passed.trim();
+        if (pageData.discoveredLinks?.team_page_url) {
+          acct.team_page_url = pageData.discoveredLinks.team_page_url;
         }
-        if (['verified', 'partial', 'not_verified'].includes(llm.confidence_status)) {
-          acct.confidence_status = llm.confidence_status;
+        if (pageData.discoveredLinks?.careers_url) {
+          acct.custom_fit_fields.careers_url = pageData.discoveredLinks.careers_url;
         }
-        if (llm.custom_fit_fields && typeof llm.custom_fit_fields === 'object') {
-          for (const [k, v] of Object.entries(llm.custom_fit_fields)) {
-            if (!BLOCKED_PII_KEYS.has(k.toLowerCase())) {
-              acct.custom_fit_fields[k] = v;
+        if (pageData.discoveredLinks?.locations_url) {
+          acct.custom_fit_fields.locations_url = pageData.discoveredLinks.locations_url;
+        }
+
+        if (pageData.text && pageData.text.length >= 120) {
+          try {
+            const llm = await verifyAccountWithOpenRouter({
+              companyName: acct.parent_company,
+              domain: acct.domain,
+              city: acct.hq_city || '',
+              state: acct.hq_state || '',
+              locationCount: acct.location_count,
+              vertical,
+              fitRules,
+              requestedColumns,
+              pageText: pageData.text,
+              sourceUrl: finalUrl,
+            });
+            if (llm) {
+              if (llm.domain_matches_company === false) {
+                // Self-healing guard: clear wrong/parked website and preserve truthful official registry fact
+                acct.custom_fit_fields.rejected_domain = acct.domain;
+                acct.custom_fit_fields.domain_resolution = 'rejected_website_mismatch';
+                acct.custom_fit_fields.website_live = false;
+                acct.domain = null;
+                acct.team_page_url = null;
+              } else {
+                if (llm.raw_fact) {
+                  acct.custom_fit_fields.registry_fact = acct.raw_fact;
+                  acct.raw_fact = llm.raw_fact;
+                }
+                if (llm.fit_rule_passed) {
+                  acct.fit_rule_passed = llm.fit_rule_passed;
+                }
+                // Keep verified when official registry + live website both confirm the account
+                if (llm.confidence_status === 'verified') {
+                  acct.confidence_status = 'verified';
+                } else if (!acct.source_url) {
+                  acct.confidence_status = llm.confidence_status;
+                } else if (llm.confidence_status === 'partial' && acct.confidence_status !== 'verified') {
+                  acct.confidence_status = 'partial';
+                }
+                for (const [k, v] of Object.entries(llm.custom_fit_fields || {})) {
+                  if (!BLOCKED_PII_KEYS.has(k.toLowerCase())) {
+                    acct.custom_fit_fields[k] = v;
+                  }
+                }
+              }
             }
+          } catch (err) {
+            acct.custom_fit_fields.research_note = `skipped:${err.message.slice(0, 60)}`;
           }
         }
-      }
+      });
     }
+  }
 
+  for (const acct of accounts) {
     acct.payload_sha256 = computePayloadHash(acct);
   }
 
-  accounts.sort((a, b) => b.priority_score - a.priority_score || a.parent_company.localeCompare(b.parent_company));
+  accounts.sort((a, b) => b.priority_score - a.priority_score || b.location_count - a.location_count || a.parent_company.localeCompare(b.parent_company));
 
   // 3. Weekly SHA-256 delta diff
   let previousAccounts = [];

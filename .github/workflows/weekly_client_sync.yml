@@ -1,0 +1,78 @@
+name: Sales Autonomy Weekly Client Sync
+
+on:
+  schedule:
+    # Every Monday at 06:00 UTC (1:00 AM CT)
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      config_path:
+        description: 'Path to client pipeline manifest JSON'
+        required: true
+        default: 'clients/example_healthcare_sample.json'
+      limit:
+        description: 'Optional account limit override (blank uses manifest limit)'
+        required: false
+        default: ''
+      deliver:
+        description: 'Push to configured Supabase/CRM/Clay targets after QA passes'
+        type: boolean
+        default: false
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python 3.11 & Playwright Chromium
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Playwright Chromium for JS-rendered company sites
+        run: |
+          pip install --quiet playwright
+          python -m playwright install chromium --with-deps
+
+      - name: Run Client Delivery Pipeline (Ingest -> Verify -> QA Gate -> Sync)
+        env:
+          DATAFORSEO_LOGIN: ${{ secrets.DATAFORSEO_LOGIN }}
+          DATAFORSEO_PASSWORD: ${{ secrets.DATAFORSEO_PASSWORD }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          HUBSPOT_ACCESS_TOKEN: ${{ secrets.HUBSPOT_ACCESS_TOKEN }}
+          SALESFORCE_INSTANCE_URL: ${{ secrets.SALESFORCE_INSTANCE_URL }}
+          SALESFORCE_ACCESS_TOKEN: ${{ secrets.SALESFORCE_ACCESS_TOKEN }}
+        run: |
+          CONFIG="${{ github.event.inputs.config_path || 'clients/example_healthcare_sample.json' }}"
+          ARGS="--config $CONFIG --out-dir ./out/ci_run"
+          if [ -n "${{ github.event.inputs.limit }}" ]; then
+            ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"
+          fi
+          if [ "${{ github.event.inputs.deliver }}" = "true" ]; then
+            ARGS="$ARGS --deliver"
+          else
+            ARGS="$ARGS --dry-run"
+          fi
+          node pipelines/run_client_pipeline.mjs $ARGS
+
+      - name: Upload QA Spot-Check & Weekly Deliverables
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-delivery-artifacts
+          retention-days: 14
+          path: |
+            out/ci_run/accounts.csv
+            out/ci_run/monday_summary.md
+            out/ci_run/qa_report.json
+            out/ci_run/qa_spotcheck.md

@@ -43,6 +43,7 @@ logs/
 
 # audit / reports (if user doesn't want them tracked)
 audit-reports/
+clients/*/runs/
 
 # legacy replit exports (content extracted, no need to track)
 legacy-sales-autonomy/

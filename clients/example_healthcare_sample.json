@@ -1,0 +1,36 @@
+{
+  "tenant_id": "sample_healthcare_groups",
+  "vertical": "HEALTHCARE_GROUPS",
+  "fit_rules": "Multi-location outpatient healthcare clinic groups (2+ registered sites) operating in target states. Verify whether ownership appears independent or PE/chain backed, core clinical specialty, and whether an active careers or multi-location footprint is visible.",
+  "target_buyer_titles": [
+    "Practice Administrator",
+    "Director of Operations",
+    "VP of Clinical Operations",
+    "Managing Partner"
+  ],
+  "requested_columns": [
+    "ownership_type",
+    "clinical_specialty",
+    "multi_site_verified",
+    "patient_portal_or_ehr_hint",
+    "hiring_or_expansion_signal"
+  ],
+  "ingestor": {
+    "name": "healthcare_nppes",
+    "args": {
+      "states": "TX,FL,OH,NC",
+      "taxonomy": "Behavior Analyst,Physical Therapist,Urgent Care,Home Health",
+      "min-sites": 2
+    }
+  },
+  "limit": 25,
+  "concurrency": 3,
+  "resolve_domains": true,
+  "research": true,
+  "qa_check_live_domains": false,
+  "delivery": {
+    "supabase": false,
+    "hubspot_enabled": false,
+    "clay_webhook_env": ""
+  }
+}
