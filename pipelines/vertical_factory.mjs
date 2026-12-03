@@ -222,6 +222,30 @@ function normalizeDomain(raw) {
 
 function loadExcludedDomains(filePath) {
   const excluded = new Set();
+
+  // Always load global opted-out corporate domains from pipelines/domain_suppressions.json
+  const defaultSuppressionPath = path.resolve(
+    path.dirname(new URL(import.meta.url).pathname),
+    'domain_suppressions.json',
+  );
+  if (fs.existsSync(defaultSuppressionPath)) {
+    try {
+      const supRaw = JSON.parse(fs.readFileSync(defaultSuppressionPath, 'utf8'));
+      const supItems = Array.isArray(supRaw)
+        ? supRaw
+        : Array.isArray(supRaw.suppressed_domains)
+          ? supRaw.suppressed_domains
+          : [];
+      for (const item of supItems) {
+        const val = typeof item === 'string' ? item : item?.root_domain || item?.domain || '';
+        const d = normalizeDomain(val);
+        if (d) excluded.add(d);
+      }
+    } catch {
+      // Keep running with explicit file if malformed
+    }
+  }
+
   if (!filePath) return excluded;
   const resolved = path.resolve(filePath);
   if (!fs.existsSync(resolved)) {
@@ -234,11 +258,16 @@ function loadExcludedDomains(filePath) {
       ? parsed
       : Array.isArray(parsed.excluded_domains)
         ? parsed.excluded_domains
-        : Array.isArray(parsed.domains)
-          ? parsed.domains
-          : [];
+        : Array.isArray(parsed.suppressed_domains)
+          ? parsed.suppressed_domains
+          : Array.isArray(parsed.domains)
+            ? parsed.domains
+            : [];
     for (const item of items) {
-      const val = typeof item === 'string' ? item : item?.domain || item?.website || item?.url || '';
+      const val =
+        typeof item === 'string'
+          ? item
+          : item?.root_domain || item?.domain || item?.website || item?.url || '';
       const d = normalizeDomain(val);
       if (d) excluded.add(d);
     }

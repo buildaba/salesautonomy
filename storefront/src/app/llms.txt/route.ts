@@ -16,9 +16,19 @@ export async function GET(req: NextRequest) {
 
 ## Pricing & Offer
 - **Free 50-Account Sample ($0 · 48 Hours):** Check real accuracy and columns before paying anything (${origin}/pilot).
-- **Custom Vertical Database Build ($4,500 one-time · 14 Days):** Complete corporate database built around your exact buyer criteria. Pay 50% upfront after sample approval and 50% on Day-14 delivery—second half waived if we miss Day 14.
+- **Proven Vertical Build ($3,500 one-time · 5–7 Days):** Complete corporate database in one of our proven vertical engines. Pay 50% upfront after sample approval and 50% on delivery—second half waived if we miss Day 7.
+- **Custom Vertical Database Build ($4,500 one-time · 14 Days):** Complete corporate database built from scratch around custom buyer criteria. Pay 50% upfront after sample approval and 50% on Day-14 delivery—second half waived if we miss Day 14.
 - **Weekly Live Sync (Optional $1,500/mo):** Automated Monday updates for newly opened companies, new locations, metro permits, live tech-stack shifts, and ownership changes. Cancel anytime and keep 100% of delivered records.
 - **Pure Data Partner & Agency White-Label:** We never run outbound campaigns, sell personal emails, or compete for agency retainers. Authorized agencies may deliver into end-client CRMs and Clay workspaces via isolated sub-tenants and white-label field prefixes.
+
+## Trust, Security & Automated Compliance Proof
+- **Public Trust & Security Center:** ${origin}/trust
+- **Live Signed Compliance Attestation JSON:** ${origin}/api/trust/attestation
+- **Ed25519 Verification Public Key:** ${origin}/.well-known/salesautonomy-trust.pub
+- **RFC 9116 Security Contact:** ${origin}/.well-known/security.txt
+- **Standard B2B DPA:** ${origin}/legal/dpa
+- **Domain Suppression & Privacy Portal:** ${origin}/privacy#opt-out
+- **System Health Endpoint:** ${origin}/api/health
 
 ## Machine Specifications
 - **OpenAPI 3.1.0 Spec:** ${origin}/api/v1/openapi.json (and ${origin}/openapi.json)
@@ -69,8 +79,9 @@ Every paying client gets a private scoped API key tied to their Supabase \`clien
 - \`list_my_workspace()\` — Check active tenant scope, territories, custom columns, and account count.
 - \`search_accounts(domain, state, query, vertical, min_score, limit, offset)\` — Search parent-matched corporate accounts matched to your buyer criteria with SQL pushdown pagination.
 - \`get_account_dossier(identifier)\` — Fetch full company details, custom columns, source proof, and target buyer titles by Account ID, domain, or company name.
-- \`enrich_company_entity(domain, company_name, npi, usdot, ein)\` — Clay-ready flat entity lookup.
 - \`get_weekly_changes(state, since, limit)\` — Pull the Monday change log (expansions, permits, tech shifts, acquisitions, closures).
+- \`get_sync_status()\` — Inspect the latest build and weekly sync run status, QA results, and artifact links.
+- \`export_filtered_csv(state, vertical, min_score, limit)\` — Export pure corporate accounts as CSV.
 
 ## Multi-Tenant REST API v1
 
@@ -80,7 +91,7 @@ Every paying client gets a private scoped API key tied to their Supabase \`clien
 - \`GET / POST ${origin}/api/v1/accounts/lookup\` — Exact corporate entity lookup by \`domain\`, \`account_id\`, or external identifier.
 - \`POST ${origin}/api/v1/accounts/enrich\` — Flat single-company enrich by \`domain\`, \`npi\`, \`usdot\`, \`ein\`, or \`company_name\`.
 - \`POST ${origin}/api/v1/accounts/batch\` — Batch enrich up to 100 lookups in \`{ "lookups": [...] }\`.
-- \`GET ${origin}/api/v1/sync/changes\` — Cursor-based Monday incremental change feed (\`cursor\`, \`since\`, \`event_type\`, \`limit\`) for HubSpot, Salesforce, Clay, Zapier, Make, and n8n.
+- \`GET ${origin}/api/v1/sync/changes\` — Cursor-based Monday incremental change feed (\`after_cursor\`, \`since\`, \`event_type\`, \`limit\`) for HubSpot, Salesforce, Clay, Zapier, Make, and n8n.
 - \`GET ${origin}/api/v1/runs\` — Inspect canonical build and Monday sync run history, QA status, and record counts.
 - \`GET / POST ${origin}/api/v1/webhooks\` — Register and test signed HMAC webhook destinations for Clay, Zapier, Make, n8n, or custom receivers.
 - \`GET ${origin}/api/v1/usage\` — Check monthly quota usage and UTC reset timestamp.
@@ -92,7 +103,7 @@ curl -s "${origin}/api/v1/accounts?state=TX&limit=25" \\
   -H "x-api-key: YOUR_CLIENT_API_KEY"
 
 # Pull Monday incremental changes by cursor
-curl -s "${origin}/api/v1/sync/changes?cursor=0&limit=50" \\
+curl -s "${origin}/api/v1/sync/changes?after_cursor=0&limit=50" \\
   -H "x-api-key: YOUR_CLIENT_API_KEY"
 
 # Single-account Clay enrichment

@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "status": "passed",
+  "audited_at": "2026-12-03T12:11:54.110Z",
+  "git_sha": "76d1abe4922d21acf11ce3f9e3545f5e2a81e5b5",
+  "live_http_verified": false,
+  "aggregate_pass_rate": 100,
+  "total_tests": 25,
+  "passed_tests": 25,
+  "failed_tests": 0,
+  "suites": [
+    {
+      "id": "suite-01-zero-pii",
+      "name": "Zero-PII & Domain Suppression Gate",
+      "claim": "Blocks personal emails, phones, SSNs, LinkedIn /in/ URLs, officer names, personal webmail domains, array-nested PII, and opted-out corporate domains.",
+      "file": "tests/compliance/01_zero_pii_qa.test.mjs",
+      "passed": true,
+      "tests_total": 6,
+      "tests_passed": 6,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "duration_ms": 231
+    },
+    {
+      "id": "suite-02-crypto-ssrf",
+      "name": "AES-256-GCM Vault, HMAC & SSRF Defense",
+      "claim": "Verifies fail-closed AES-256-GCM credential encryption, 300s anti-replay HMAC-SHA256 webhooks, 20-vector SSRF blocking, and manual redirect rejection.",
+      "file": "tests/compliance/02_crypto_hmac_ssrf.test.mjs",
+      "passed": true,
+      "tests_total": 5,
+      "tests_passed": 5,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "duration_ms": 212
+    },
+    {
+      "id": "suite-03-rls-isolation",
+      "name": "Postgres RLS & Tenant Isolation Audit",
+      "claim": "Confirms Row-Level Security and anon/authenticated revokes on all private sync, vault, and suppression tables, plus strict tenant_id scoping.",
+      "file": "tests/compliance/03_rls_tenant_isolation.test.mjs",
+      "passed": true,
+      "tests_total": 4,
+      "tests_passed": 4,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "duration_ms": 220
+    },
+    {
+      "id": "suite-04-headers-auth",
+      "name": "Security Headers, Auth & Route Lockdown",
+      "claim": "Enforces HSTS, CSP, X-Frame-Options, nosniff, RFC 9116 security.txt, fail-closed privacy DSR intake, header-only API keys, and locked legacy routes.",
+      "file": "tests/compliance/04_api_security_headers.test.mjs",
+      "passed": true,
+      "tests_total": 6,
+      "tests_passed": 6,
+      "tests_failed": 0,
+      "tests_skipped": 1,
+      "duration_ms": 210
+    },
+    {
+      "id": "suite-05-provenance-crm",
+      "name": "Provenance Precedence & Zero-Rep-Touch CRM",
+      "claim": "Proves federal registries outrank web scrapes, weekly SHA-256 diffs stay deterministic, and HubSpot/Salesforce syncs touch zero sales-rep fields.",
+      "file": "tests/compliance/05_provenance_delta_crm.test.mjs",
+      "passed": true,
+      "tests_total": 4,
+      "tests_passed": 4,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "duration_ms": 679
+    }
+  ],
+  "payload_sha256": "8f46f54a0f778bf016a64a158ec839335840fc5ca1ce3bd9d9868dd47a324bc1",
+  "signature_algorithm": "ed25519",
+  "signature_key_source": "ephemeral_build_key",
+  "signature_verified_on_build": true,
+  "signature_base64": "ei/LQVnKUvSGRco+SgGcLSXvxB0ioKrJ3W/Ddai36bmA1zXBMo2eWnio3EzOJNbq2c6XwObUd0lXUubXnIbSBA==",
+  "public_key_url": "https://salesautonomy.com/.well-known/salesautonomy-trust.pub"
+}

@@ -49,7 +49,7 @@ All six tables enforce strict `service_role`-only Row-Level Security (zero anon 
 
 ## Core Delivery & Vault Modules
 
-- **`pipelines/lib/crypto_vault.mjs`:** Encrypts and decrypts `tenant_credentials.encrypted_payload` and `delivery_destinations.signing_secret_encrypted` with AES-256-GCM using `TENANT_VAULT_KEY` (32-byte hex/base64 secret). Degrades cleanly with a clear error when `TENANT_VAULT_KEY` is missing locally.
+- **`pipelines/lib/crypto_vault.mjs`:** Encrypts and decrypts `tenant_credentials.encrypted_payload` and `delivery_destinations.signing_secret_encrypted` with AES-256-GCM using `SA_VAULT_MASTER_KEY` (32-byte hex/base64 secret). Degrades cleanly with a clear error when `SA_VAULT_MASTER_KEY` is missing locally.
 - **`pipelines/dispatch_deliveries.mjs`:** Reads new `sync_events` rows after each destination's `last_delivered_cursor`. It signs webhooks with `X-SalesAutonomy-Signature: t=<unix_ts>,v1=<hmac_sha256_hex>` over `${t}.${rawBody}` and sends event ID and idempotency headers. It also applies agency white-label prefixes, runs HubSpot batch and Salesforce OAuth2 syncs, and logs retries or dead letters in `delivery_attempts`.
 - **`pipelines/deliver_monday_digest.mjs`:** Uploads `accounts.csv`, `weekly_deltas.json`, and `monday_summary.md` to the private `client-deliverables` bucket. It saves 7-day signed URLs on `sync_runs.artifacts` (served via `GET /api/v1/runs`), emits `sync.weekly_digest`, and emails `workspaces.digest_recipients` when mail keys exist.
 
@@ -59,7 +59,7 @@ All six tables enforce strict `service_role`-only Row-Level Security (zero anon 
 
 - **Ingestion & Verification:** `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD`, `OPENROUTER_API_KEY`
 - **Supabase & Outbox:** `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
-- **Encrypted Credential Vault:** `TENANT_VAULT_KEY` (required when reading or writing `tenant_credentials` or webhook `whsec_...` secrets)
+- **Encrypted Credential Vault:** `SA_VAULT_MASTER_KEY` (required when reading or writing `tenant_credentials` or webhook `whsec_...` secrets)
 - **Optional Monday Digest Email:** `RESEND_API_KEY`, `DIGEST_FROM_EMAIL` (skips email send gracefully when unset locally)
 - **Optional Local CRM Fallback:** `HUBSPOT_ACCESS_TOKEN`, `SALESFORCE_INSTANCE_URL`, `SALESFORCE_ACCESS_TOKEN` (used only for local single-tenant CLI testing; production uses `tenant_credentials`)
 

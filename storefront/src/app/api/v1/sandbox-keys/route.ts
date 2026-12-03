@@ -127,7 +127,7 @@ async function sendResendSandboxAlert(payload: {
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey) return;
 
-  const toEmail = process.env.FOUNDER_ALERT_EMAIL || 'ryandeniswalker@gmail.com';
+  const toEmail = process.env.FOUNDER_ALERT_EMAIL || 'ops@salesautonomy.com';
   const fromEmail =
     process.env.RESEND_FROM_EMAIL || 'Sales Autonomy <alerts@salesautonomy.com>';
 

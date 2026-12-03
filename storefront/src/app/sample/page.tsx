@@ -16,6 +16,7 @@ import { PremiumPill } from "@/components/ui/PremiumPill";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import {
   LIVE_HEALTHCARE_SAMPLE,
+  LIVE_SAMPLE_CHECKED_AT,
   type LiveSampleAccount,
 } from "@/lib/live-healthcare-sample";
 
@@ -41,6 +42,7 @@ function downloadCsv(rows: LiveSampleAccount[]) {
     "hiring_or_expansion_signal",
     "observed_fact",
     "source_url",
+    "last_checked_at",
   ];
   const esc = (v: unknown) => {
     const s = v === null || v === undefined ? "" : String(v);
@@ -59,6 +61,7 @@ function downloadCsv(rows: LiveSampleAccount[]) {
       r.hiringSignal || "",
       r.rawFact,
       r.sourceUrl || "",
+      r.lastCheckedAt || LIVE_SAMPLE_CHECKED_AT,
     ]
       .map(esc)
       .join(","),
@@ -86,7 +89,8 @@ export default function LiveSamplePage() {
     const withDomain = LIVE_HEALTHCARE_SAMPLE.filter((a) => Boolean(a.domain)).length;
     const peOrChain = LIVE_HEALTHCARE_SAMPLE.filter((a) => a.ownership === "pe_or_chain").length;
     const tenPlus = LIVE_HEALTHCARE_SAMPLE.filter((a) => a.locationCount >= 10).length;
-    return { total: LIVE_HEALTHCARE_SAMPLE.length, withDomain, peOrChain, tenPlus };
+    const totalSites = LIVE_HEALTHCARE_SAMPLE.reduce((sum, a) => sum + a.locationCount, 0);
+    return { total: LIVE_HEALTHCARE_SAMPLE.length, withDomain, peOrChain, tenPlus, totalSites };
   }, []);
 
   const filtered = useMemo(() => {
@@ -163,7 +167,7 @@ export default function LiveSamplePage() {
               {
                 val: `${counts.total}`,
                 label: "Unique Parent Accounts",
-                sub: "Rolled up from 3,143 active site filings",
+                sub: `Rolled up from ${counts.totalSites.toLocaleString()} verified clinic site filings`,
               },
               {
                 val: `${counts.withDomain}/${counts.total}`,
@@ -172,13 +176,13 @@ export default function LiveSamplePage() {
               },
               {
                 val: "5 Columns",
-                label: "Custom-Researched Fields",
-                sub: "Ownership, specialty, footprint, hiring & proof",
+                label: "Verified Data Columns",
+                sub: "Site count, ownership, specialty, hiring & proof",
               },
               {
                 val: "0",
                 label: "Personal Emails or PII",
-                sub: "100% pure corporate account intelligence",
+                sub: `Passed QA Gate · Checked ${LIVE_SAMPLE_CHECKED_AT}`,
               },
             ].map((m) => (
               <div
@@ -382,6 +386,15 @@ export default function LiveSamplePage() {
                                     <ExternalLink className="w-3 h-3" />
                                   </a>
                                 )}
+                                <span className="text-[11px] font-mono text-[#6b665e]">
+                                  Checked: {row.lastCheckedAt || LIVE_SAMPLE_CHECKED_AT}
+                                </span>
+                                <Link
+                                  href="/trust"
+                                  className="text-[11px] text-[#2e6f40] hover:underline font-medium"
+                                >
+                                  View QA Attestation &rarr;
+                                </Link>
                               </div>
                             </div>
 

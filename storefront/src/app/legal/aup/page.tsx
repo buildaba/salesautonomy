@@ -54,7 +54,10 @@ export default function AUPPage() {
               </li>
               <li>
                 Using corporate records to run unlawful harassment, deceptive impersonation, fraud,
-                or illegal spam campaigns when paired with your own outreach tools.
+                or illegal spam campaigns when paired with your own outreach tools. When you pair
+                Sales Autonomy accounts with Bring-Your-Own-Key (BYOK) email or phone tools, you
+                must follow CAN-SPAM (15 U.S.C. § 7701), TCPA, federal/state Do-Not-Call rules, and
+                GDPR/PECR opt-out rules.
               </li>
               <li>
                 Running unauthorized scraping loops against our website or trying to bypass tenant

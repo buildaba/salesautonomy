@@ -16,7 +16,10 @@ export interface LiveSampleAccount {
   rawFact: string;
   sourceUrl: string | null;
   confidence: string;
+  lastCheckedAt?: string;
 }
+
+export const LIVE_SAMPLE_CHECKED_AT = "2026-12-03";
 
 export const LIVE_HEALTHCARE_SAMPLE: LiveSampleAccount[] = [
   {
@@ -93,7 +96,7 @@ export const LIVE_HEALTHCARE_SAMPLE: LiveSampleAccount[] = [
     "ownership": "pe_or_chain",
     "specialty": "Autism Spectrum Disorder (ASD) Evaluation & ABA Therapy",
     "hiringSignal": "Active careers section with open roles and BCBA fellowship programs across hundreds of centers nationwide",
-    "rawFact": "Action Behavior Centers operates center-based ABA therapy clinics across multiple states, including Arizona, Colorado, Illinois, Indiana, Minnesota, North Carolina, Pennsylvania, South Carolina, and Texas.",
+    "rawFact": "Action Behavior Centers LLC holds 118 CMS NPPES organization clinic filings across CO, IL, and TX in this sample slice, operating center-based ABA therapy clinics nationwide.",
     "sourceUrl": "https://npiregistry.cms.hhs.gov/provider-view/1225951536",
     "confidence": "verified"
   },
@@ -107,7 +110,7 @@ export const LIVE_HEALTHCARE_SAMPLE: LiveSampleAccount[] = [
     ],
     "locationCount": 64,
     "domain": "adventhealth.com",
-    "ownership": "not_verified",
+    "ownership": "public_entity",
     "specialty": "Urgent Care",
     "hiringSignal": null,
     "rawFact": "Adventist Health System/sunbelt Inc. operates 64 active registered clinical locations across FL (Urgent Care; newest site registered 2026-01-22).",
@@ -124,7 +127,7 @@ export const LIVE_HEALTHCARE_SAMPLE: LiveSampleAccount[] = [
     ],
     "locationCount": 10,
     "domain": "dukehealth.org",
-    "ownership": "pe_or_chain",
+    "ownership": "public_entity",
     "specialty": "multispecialty",
     "hiringSignal": "active career opportunities page listed",
     "rawFact": "Duke Health provides multidisciplinary medical treatments, careers, and a location directory across its health system network.",
@@ -176,7 +179,7 @@ export const LIVE_HEALTHCARE_SAMPLE: LiveSampleAccount[] = [
     ],
     "locationCount": 7,
     "domain": "atriumhealth.org",
-    "ownership": "pe_or_chain",
+    "ownership": "public_entity",
     "specialty": "multispecialty",
     "hiringSignal": "Careers link present",
     "rawFact": "Atrium Health operates more than 1,400 care locations and 40 hospitals across North Carolina, South Carolina, Georgia, and Alabama.",

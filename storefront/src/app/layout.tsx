@@ -69,7 +69,7 @@ export default function RootLayout({
                   </Link>
                 </div>
 
-                <div className="flex flex-wrap gap-14 text-sm">
+                <div className="flex flex-wrap gap-12 text-sm">
                   <div>
                     <div className="text-xs font-semibold text-[#141413] mb-3.5">Explore</div>
                     <ul className="space-y-2.5 text-[#5c5852]">
@@ -79,23 +79,23 @@ export default function RootLayout({
                         </Link>
                       </li>
                       <li>
-                        <Link href="/#inside-the-engine" className="hover:text-[#141413] transition-colors">
-                          How Data Flows
+                        <Link href="/how-it-works" className="hover:text-[#141413] transition-colors">
+                          How It Works
                         </Link>
                       </li>
                       <li>
-                        <Link href="/#how-it-works" className="hover:text-[#141413] transition-colors">
-                          14-Day Process
+                        <Link href="/sample" className="hover:text-[#141413] transition-colors">
+                          Live Corporate Sample
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/accuracy" className="hover:text-[#141413] transition-colors">
+                          Data Accuracy
                         </Link>
                       </li>
                       <li>
                         <Link href="/partners" className="hover:text-[#141413] transition-colors">
                           Partners &amp; Bounties
-                        </Link>
-                      </li>
-                      <li>
-                        <Link href="/#for-agencies" className="hover:text-[#141413] transition-colors">
-                          For Agencies
                         </Link>
                       </li>
                       <li>
@@ -125,13 +125,57 @@ export default function RootLayout({
                         </Link>
                       </li>
                       <li>
+                        <Link href="/api/health" className="hover:text-[#141413] transition-colors">
+                          System Status
+                        </Link>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div>
+                    <div className="text-xs font-semibold text-[#141413] mb-3.5">
+                      Trust &amp; Legal
+                    </div>
+                    <ul className="space-y-2.5 text-[#5c5852]">
+                      <li>
+                        <Link href="/trust" className="hover:text-[#141413] transition-colors">
+                          Trust &amp; Security Center
+                        </Link>
+                      </li>
+                      <li>
+                        <Link
+                          href="/privacy#opt-out"
+                          className="hover:text-[#141413] transition-colors"
+                        >
+                          Your Privacy Choices / Opt-Out
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/legal/dpa" className="hover:text-[#141413] transition-colors">
+                          Data Processing Addendum
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/legal/aup" className="hover:text-[#141413] transition-colors">
+                          Acceptable Use Policy
+                        </Link>
+                      </li>
+                      <li>
+                        <Link
+                          href="/legal/refund"
+                          className="hover:text-[#141413] transition-colors"
+                        >
+                          Refund &amp; Delivery Guarantee
+                        </Link>
+                      </li>
+                      <li>
                         <Link href="/terms" className="hover:text-[#141413] transition-colors">
                           Terms
                         </Link>
                       </li>
                       <li>
                         <Link href="/privacy" className="hover:text-[#141413] transition-colors">
-                          Privacy
+                          Privacy Policy
                         </Link>
                       </li>
                     </ul>

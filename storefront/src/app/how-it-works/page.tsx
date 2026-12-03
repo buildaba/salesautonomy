@@ -23,7 +23,7 @@ const THREE_PHASES = [
     body: "Tell us which companies qualify in 60 seconds. We deliver 50 real, parent-matched companies with custom columns and live source links before you spend a dollar.",
   },
   {
-    num: "Step 02 · Days 1–14 · $4,500 One-Time",
+    num: "Step 02 · 5–7 Days ($3,500) or 14 Days ($4,500)",
     title: "We build your complete database",
     body: "We combine federal filings, state registries, city permits, and live websites. Duplicates roll up under true parent companies with up to 5 custom-researched columns.",
   },
@@ -107,10 +107,10 @@ export default function HowItWorksPage() {
       <section className="max-w-6xl mx-auto px-6 pb-16 border-b border-black/10">
         <div className="max-w-3xl">
           <p className="text-xs font-medium text-[#2e6f40] mb-3">
-            How It Works · 14-Day Custom Build · No New Dashboard
+            How It Works · Proven Verticals in 5–7 Days · Custom Builds in 14 Days
           </p>
           <h1 className="text-4xl sm:text-5xl md:text-[3.5rem] font-serif tracking-tight leading-[1.08] text-[#141413] font-medium mb-5">
-            How we build your custom account database in 14 days.
+            How we build your verified account database.
           </h1>
           <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed mb-8">
             Public records and live websites hold facts standard databases miss. We clean, match,
@@ -261,13 +261,15 @@ export default function HowItWorksPage() {
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0" />
                   <span>
-                    $4,500 one-time build: pay half upfront after sample approval, half on Day 14.
+                    $3,500 Proven Vertical build (5–7 days) or $4,500 Custom Build (14 days)—50%
+                    upfront after sample approval, 50% on delivery.
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0" />
                   <span>
-                    Miss Day 14 on our side and we waive the second half and finish free.
+                    Miss the agreed deadline on our side and we waive the second half and finish
+                    free.
                   </span>
                 </li>
                 <li className="flex items-center gap-2">

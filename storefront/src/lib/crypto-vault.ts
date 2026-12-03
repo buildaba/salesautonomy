@@ -3,13 +3,14 @@ import dns from 'dns';
 import net from 'net';
 
 const VAULT_PREFIX = 'enc:v1:';
-const DEV_FALLBACK_KEY = 'dev_fallback_key';
 
 function deriveVaultKey(): Buffer {
-  const raw =
-    process.env.SA_VAULT_MASTER_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    DEV_FALLBACK_KEY;
+  const raw = process.env.SA_VAULT_MASTER_KEY?.trim();
+  if (!raw || raw.length < 16) {
+    throw new Error(
+      'SA_VAULT_MASTER_KEY is missing or shorter than 16 characters. Set a dedicated vault master key before encrypting or decrypting credentials.',
+    );
+  }
   return crypto.createHash('sha256').update(raw, 'utf8').digest();
 }
 

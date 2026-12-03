@@ -239,7 +239,7 @@ async function ingestEngine1HealthcareNppes(
         : 'CMS_NPPES_AUTHORIZED_OFFICIAL_RECERTIFICATION',
       signal_hash: computeSignalHash(entity.id, `NPI2-${npi}`, currentState),
       signal_title: `${orgName} (${locAddress.city}, ${locAddress.state}) — Type-2 NPI ${isSubpart ? 'Multi-Site Subpart ' : ''}Compliance Window`,
-      signal_summary: `Live CMS NPPES Type-2 Organization record (NPI ${npi}, Taxonomy: ${primaryTax?.desc || 'Outpatient Clinic'}). Verified Authorized Official: ${firstName} ${lastName} (${title}). Active 30-day credentialing & OIG LEIE compliance verification window.`,
+      signal_summary: `Live CMS NPPES Type-2 Organization record (NPI ${npi}, Taxonomy: ${primaryTax?.desc || 'Outpatient Clinic'}). Organization-level federal registry filing verified with zero personal PII stored.`,
       previous_state: null,
       current_state: currentState,
       financial_exposure_usd: isSubpart ? 145000 : 75000,

@@ -276,13 +276,18 @@ function defaultTitlesForVertical(vertical: string): string[] {
   return ['Director of Operations', 'Chief Estimator', 'Owner / Managing Principal'];
 }
 
-function scrubPersonalPiiText(text: string): string {
+export function scrubPersonalPiiText(text: string): string {
   return text
+    .replace(/\s*Verified Authorized Official:[^.]*\./gi, '')
+    .replace(/\s*Authorized Official:[^.]*\./gi, '')
     .replace(/\s*Verified Officer:[^.]*\./gi, '')
+    .replace(/\s*Company Officer:[^.]*\./gi, '')
     .replace(/\s*Contact:[^.]*\./gi, '')
     .replace(/\s*\([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\)/gi, '')
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[corporate-domain-only]')
-    .replace(/\b\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/g, '')
+    .replace(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[^\s,;)]+/gi, '')
+    .replace(/\b\d{3}-\d{2}-\d{4}\b/g, '')
+    .replace(/\b(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/g, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }

@@ -34,6 +34,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 import { curlRequest, loadProjectEnv } from './lib/http_client.mjs';
 
 const FORBIDDEN_PII_KEYS = new Set([
@@ -43,20 +44,46 @@ const FORBIDDEN_PII_KEYS = new Set([
   'contact_email',
   'phone',
   'direct_phone',
+  'home_phone',
   'mobile',
   'mobile_phone',
   'cell',
   'cell_phone',
   'ssn',
   'dob',
+  'date_of_birth',
   'first_name',
   'last_name',
   'full_name',
   'contact_name',
   'person_name',
   'decision_maker_name',
+  'officer_name',
+  'owner_name',
+  'authorized_official',
+  'linkedin_url',
+  'contacts',
+  'buying_committee',
 ]);
 const EMAIL_VALUE_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
+const SSN_VALUE_RE = /\b\d{3}-\d{2}-\d{4}\b/;
+const PHONE_VALUE_RE =
+  /(?:^|[^\d])(?:\+?1[-.\s])?(?:\(\d{3}\)[-.\s]?\d{3}[-.\s]\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4})(?:[^\d]|$)/;
+const LINKEDIN_PERSON_RE = /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-z0-9_%-]+/i;
+const OFFICER_LEAK_RE = /\b(?:Verified\s+Authorized\s+Official|Authorized\s+Official|Verified\s+Officer)\s*:/i;
+const PERSONAL_WEBMAIL_DOMAINS = new Set([
+  'gmail.com',
+  'yahoo.com',
+  'hotmail.com',
+  'outlook.com',
+  'icloud.com',
+  'aol.com',
+  'protonmail.com',
+  'proton.me',
+  'live.com',
+  'msn.com',
+  'me.com',
+]);
 
 function parseArgs(argv) {
   const args = {};
@@ -79,8 +106,42 @@ function sha256(str) {
   return crypto.createHash('sha256').update(str, 'utf8').digest('hex');
 }
 
-function assertEntityOnlyObject(obj, pathPrefix = '') {
-  if (!obj || typeof obj !== 'object') return;
+function assertSafeStringValue(val, full) {
+  if (EMAIL_VALUE_RE.test(val)) {
+    throw new Error(`Blocked raw email value in "${full}" from upload. Entity accounts only.`);
+  }
+  if (SSN_VALUE_RE.test(val)) {
+    throw new Error(`Blocked SSN value in "${full}" from upload. Entity accounts only.`);
+  }
+  if (PHONE_VALUE_RE.test(val)) {
+    throw new Error(`Blocked phone number in "${full}" from upload. Entity accounts only.`);
+  }
+  if (LINKEDIN_PERSON_RE.test(val)) {
+    throw new Error(`Blocked personal LinkedIn /in/ URL in "${full}" from upload. Entity accounts only.`);
+  }
+  if (OFFICER_LEAK_RE.test(val)) {
+    throw new Error(`Blocked individual officer name in "${full}" from upload. Entity accounts only.`);
+  }
+  if (/(?:^|\.)(?:domain|website|team_page_url)$/i.test(full)) {
+    const cleaned = val
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/^www\./, '')
+      .split('/')[0];
+    if (PERSONAL_WEBMAIL_DOMAINS.has(cleaned)) {
+      throw new Error(`Blocked personal webmail domain "${cleaned}" in "${full}".`);
+    }
+  }
+}
+
+export function assertEntityOnlyObject(obj, pathPrefix = '') {
+  if (obj === null || obj === undefined) return;
+  if (typeof obj === 'string') {
+    assertSafeStringValue(obj, pathPrefix || 'value');
+    return;
+  }
+  if (typeof obj !== 'object') return;
   if (Array.isArray(obj)) {
     obj.forEach((item, idx) => assertEntityOnlyObject(item, `${pathPrefix}[${idx}]`));
     return;
@@ -88,18 +149,23 @@ function assertEntityOnlyObject(obj, pathPrefix = '') {
   for (const [k, v] of Object.entries(obj)) {
     const full = pathPrefix ? `${pathPrefix}.${k}` : k;
     if (FORBIDDEN_PII_KEYS.has(k.toLowerCase())) {
-      throw new Error(`Blocked personal PII field "${full}" from upload. Entity accounts only.`);
+      const isEmptyRetiredArray =
+        (k.toLowerCase() === 'contacts' || k.toLowerCase() === 'buying_committee') &&
+        Array.isArray(v) &&
+        v.length === 0;
+      if (!isEmptyRetiredArray) {
+        throw new Error(`Blocked personal PII field "${full}" from upload. Entity accounts only.`);
+      }
     }
-    if (typeof v === 'string' && EMAIL_VALUE_RE.test(v)) {
-      throw new Error(`Blocked raw email value in "${full}" from upload. Entity accounts only.`);
-    }
-    if (v && typeof v === 'object') {
+    if (typeof v === 'string') {
+      assertSafeStringValue(v, full);
+    } else if (v && typeof v === 'object') {
       assertEntityOnlyObject(v, full);
     }
   }
 }
 
-function assertEntityOnly(rows) {
+export function assertEntityOnly(rows) {
   for (const row of rows) {
     assertEntityOnlyObject(row);
   }
@@ -510,7 +576,7 @@ async function main() {
     : fs.existsSync(path.join(runDir, 'qa_report.json'))
       ? path.join(runDir, 'qa_report.json')
       : null;
-  let qaPassed = true;
+  let qaPassed = false;
   if (qaPath && fs.existsSync(qaPath)) {
     try {
       const qaReport = JSON.parse(fs.readFileSync(qaPath, 'utf8'));
@@ -518,6 +584,13 @@ async function main() {
     } catch {
       qaPassed = false;
     }
+  }
+  if (!qaPassed && !args['allow-missing-qa']) {
+    throw new Error(
+      qaPath
+        ? `Refusing to load accounts: QA gate failed in ${qaPath}. Fix all QA failures before syncing.`
+        : 'Refusing to load accounts: missing qa_report.json. Run pipelines/qa_audit.mjs first.',
+    );
   }
 
   const allowedModes = new Set(['initial_build', 'weekly_sync', 'manual_replay', 'dry_run']);
@@ -814,7 +887,9 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error('Supabase load failed:', err.message);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((err) => {
+    console.error('Supabase load failed:', err.message);
+    process.exit(1);
+  });
+}

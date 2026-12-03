@@ -381,9 +381,30 @@ async function deliverWebhookRequest({
         method: 'POST',
         headers,
         body: bodyStr,
+        redirect: 'manual',
         signal: AbortSignal.timeout(20_000),
       });
       httpStatus = res.status;
+      if (httpStatus >= 300 && httpStatus < 400) {
+        errorMessage = `Destination returned redirect HTTP ${httpStatus}. Redirects are blocked to prevent SSRF.`;
+        retryable = false;
+        attemptRowId = await createOrUpdateAttempt(supaEnv, attemptRowId, {
+          tenant_id: tenantId,
+          destination_id: destination.id,
+          run_id: runId || null,
+          event_cursor_id: eventCursorId ?? null,
+          idempotency_key: idempotencyKey,
+          status: 'dead_letter',
+          attempt_count: attempt,
+          max_attempts: maxAttempts,
+          http_status: httpStatus,
+          response_excerpt: null,
+          error_message: errorMessage,
+          next_retry_at: null,
+          delivered_at: null,
+        });
+        return { ok: false, status: httpStatus, attempts: attempt, error: errorMessage, attempt_id: attemptRowId };
+      }
       retryAfterHeader = res.headers.get('retry-after');
       const text = await res.text();
       responseExcerpt = text.slice(0, 300);

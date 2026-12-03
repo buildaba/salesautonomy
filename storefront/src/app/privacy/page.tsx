@@ -5,9 +5,11 @@ import Link from "next/link";
 import { ShieldCheck, Check, Mail, AlertCircle } from "lucide-react";
 
 const REQUEST_TYPES = [
-  "Remove or correct my company domain",
-  "Delete my prior sample or website inquiry",
-  "Request a Data Processing Addendum (DPA)",
+  "Remove or suppress my company domain",
+  "Correct my company record",
+  "Delete my prior sample, sandbox, or website inquiry",
+  "California CCPA / Delete Act (DROP) inquiry",
+  "Request a signed Data Processing Addendum (DPA)",
 ] as const;
 
 export default function PrivacyPage() {
@@ -20,34 +22,28 @@ export default function PrivacyPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [requestId, setRequestId] = useState<string | null>(null);
+  const [autoSuppressed, setAutoSuppressed] = useState(false);
+  const [confirmedDomain, setConfirmedDomain] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const requiresDomain =
+    requestType === REQUEST_TYPES[0] || requestType === REQUEST_TYPES[1];
 
   const handlePrivacySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setErrorMessage(null);
 
-    const summary = [
-      `[PRIVACY / SUPPRESSION REQUEST]`,
-      `Request Type: ${requestType}`,
-      `Domain: ${companyWebsite.trim()}`,
-      details.trim()
-        ? `Details: ${details.trim()}`
-        : "Details: Please process this privacy or suppression request and confirm by email.",
-    ].join("\n");
-
     try {
-      const res = await fetch("/api/sample-request", {
+      const res = await fetch("/api/privacy/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contactName: contactName.trim() || "Privacy Request",
+          contactName: contactName.trim(),
           contactEmail: contactEmail.trim(),
           companyWebsite: companyWebsite.trim(),
-          isAgency: false,
-          projectOption: "Privacy & Domain Suppression Request",
-          targetBuyers: summary,
-          deliveryMethod: "Privacy Email Confirmation",
+          requestType,
+          details: details.trim(),
         }),
       });
 
@@ -55,17 +51,21 @@ export default function PrivacyPage() {
         ok?: boolean;
         error?: string;
         requestId?: string;
+        autoSuppressed?: boolean;
+        rootDomain?: string | null;
       };
 
       if (!res.ok || !data.ok) {
         setErrorMessage(
           data.error ||
-            "We could not log that request. Check your details or email privacy@salesautonomy.com directly."
+            "We could not record that request. Email privacy@salesautonomy.com directly."
         );
         return;
       }
 
       setRequestId(data.requestId || null);
+      setAutoSuppressed(Boolean(data.autoSuppressed));
+      setConfirmedDomain(data.rootDomain || companyWebsite.trim() || null);
       setSubmitted(true);
     } catch {
       setErrorMessage(
@@ -81,7 +81,7 @@ export default function PrivacyPage() {
       <div className="max-w-4xl mx-auto">
         <div className="pb-10 mb-10 border-b border-black/10">
           <p className="text-xs font-medium text-[#2e6f40] mb-3">
-            Pure Corporate Data · Zero Personal PII Stored · Direct Privacy Support
+            Pure Corporate Data · Zero Personal PII Stored · Automated Domain Suppression
           </p>
           <h1 className="text-4xl sm:text-5xl font-serif font-medium tracking-tight text-[#141413] mb-3">
             Privacy Policy &amp; Data Request Portal
@@ -96,21 +96,16 @@ export default function PrivacyPage() {
         >
           <div className="flex items-center gap-2 text-xs font-medium text-[#2e6f40] mb-2">
             <ShieldCheck className="w-4 h-4" />
-            Corporate Domain Suppression &amp; Inquiry Deletion
+            Corporate Domain Suppression &amp; Data Subject Rights (DSR)
           </div>
           <h2 className="text-xl sm:text-2xl font-serif font-medium text-[#141413] mb-2">
-            Request a company correction, domain suppression, or inquiry deletion
+            Suppress a company domain, delete an inquiry, or request a DPA
           </h2>
           <p className="text-sm text-[#5c5852] leading-relaxed mb-5">
-            Sales Autonomy indexes public corporate entities—never personal contact emails, mobile
-            numbers, or consumer profiles. If you want us to delete a prior inquiry you submitted on{" "}
-            <Link
-              href="/pilot"
-              className="text-[#2e6f40] font-medium underline underline-offset-4"
-            >
-              /pilot
-            </Link>{" "}
-            or suppress a corporate domain from future builds, submit this form or email{" "}
+            Sales Autonomy indexes public corporate entities—never personal emails, mobile numbers,
+            or consumer profiles. Suppression requests write straight to our{" "}
+            <code className="font-mono text-xs text-[#141413]">domain_suppressions</code> registry
+            and block that domain from future builds. You can also email{" "}
             <a
               href="mailto:privacy@salesautonomy.com"
               className="text-[#2e6f40] font-medium underline underline-offset-4"
@@ -124,9 +119,27 @@ export default function PrivacyPage() {
             <div className="p-4 rounded-xl bg-[#ecfdf5] border border-[#a7f3d0] text-xs sm:text-sm text-[#065f46] flex items-start gap-2.5">
               <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
               <div>
-                <strong>Request Logged{requestId ? ` (#${requestId.slice(0, 8)})` : ""}:</strong> We
-                received your request for <span className="font-mono">{companyWebsite}</span>. Our
-                team reviews every privacy request manually and confirms completion to{" "}
+                <strong>
+                  Request Recorded{requestId ? ` (#${requestId.slice(0, 8)})` : ""}:
+                </strong>{" "}
+                {autoSuppressed && confirmedDomain ? (
+                  <>
+                    We added <span className="font-mono">{confirmedDomain}</span> to our active
+                    domain suppression list immediately.
+                  </>
+                ) : (
+                  <>
+                    We logged your request
+                    {confirmedDomain ? (
+                      <>
+                        {" "}
+                        for <span className="font-mono">{confirmedDomain}</span>
+                      </>
+                    ) : null}
+                    .
+                  </>
+                )}{" "}
+                Our privacy team will send written confirmation to{" "}
                 <span className="font-mono">{contactEmail}</span> within 2 business days.
               </div>
             </div>
@@ -155,7 +168,7 @@ export default function PrivacyPage() {
                     htmlFor="privacy-email"
                     className="block text-xs font-medium text-[#5c5852] mb-1"
                   >
-                    Work Email *
+                    Email for Confirmation *
                   </label>
                   <input
                     id="privacy-email"
@@ -172,12 +185,12 @@ export default function PrivacyPage() {
                     htmlFor="privacy-domain"
                     className="block text-xs font-medium text-[#5c5852] mb-1"
                   >
-                    Company Domain *
+                    Company Domain {requiresDomain ? "*" : "(Optional)"}
                   </label>
                   <input
                     id="privacy-domain"
                     type="text"
-                    required
+                    required={requiresDomain}
                     value={companyWebsite}
                     onChange={(e) => setCompanyWebsite(e.target.value)}
                     placeholder="company.com"
@@ -252,7 +265,7 @@ export default function PrivacyPage() {
                   className="min-h-[42px] rounded-xl bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] text-xs sm:text-sm font-medium px-5 py-2.5 transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shrink-0"
                 >
                   <Mail className="w-3.5 h-3.5" />
-                  <span>{submitting ? "Sending request..." : "Submit Privacy Request"}</span>
+                  <span>{submitting ? "Recording request..." : "Submit Privacy Request"}</span>
                 </button>
               </div>
             </form>
@@ -267,21 +280,42 @@ export default function PrivacyPage() {
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
               <strong>Public Corporate Entity Data:</strong> We collect public federal, state, and
-              city business filings (including CMS Type-2 organization records, FMCSA commercial
-              fleets, OSHA inspections, EPA facility logs, SAM.gov entities, state licenses, and
-              commercial permits). We pair these filings with live public company websites, verified
-              business domains, public team page URLs, and general buyer role titles.
+              city business filings (CMS Type-2 organizations, FMCSA commercial fleets, OSHA
+              inspections, EPA facility logs, SAM.gov entities, state licenses, and commercial
+              permits). We pair filings with live public company websites, verified corporate
+              domains, public team URLs, and generic buyer role titles.
             </p>
-            <p className="text-sm text-[#5c5852] leading-relaxed">
-              <strong>Visitor Inquiries:</strong> When you request 50 free sample accounts on{" "}
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              <strong>Website, Sandbox &amp; Partner Submissions:</strong> When you request 50 free
+              sample accounts on{" "}
               <Link
                 href="/pilot"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
               >
                 /pilot
-              </Link>{" "}
-              or email us, we collect the name, work email, company website, and market brief you
-              choose to send.
+              </Link>
+              , generate a free sandbox API key on{" "}
+              <Link
+                href="/dashboard"
+                className="text-[#2e6f40] font-medium underline underline-offset-4"
+              >
+                /dashboard
+              </Link>
+              , or apply as a partner on{" "}
+              <Link
+                href="/partners"
+                className="text-[#2e6f40] font-medium underline underline-offset-4"
+              >
+                /partners
+              </Link>
+              , we collect the name, work email, company domain, and notes you submit.
+            </p>
+            <p className="text-sm text-[#5c5852] leading-relaxed">
+              <strong>Browser Storage:</strong> We use minimal browser{" "}
+              <code className="font-mono text-xs">localStorage</code> to remember modal dismissal
+              cooldowns and <code className="font-mono text-xs">sessionStorage</code> to pre-fill
+              your sample form without placing your email in the URL. We do not run third-party
+              ad-tracking pixels.
             </p>
           </div>
 
@@ -291,7 +325,7 @@ export default function PrivacyPage() {
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
               Sales Autonomy is a pure corporate database builder—not a consumer or personal contact
-              data broker. We never build, store, or resell:
+              data broker. Automated QA gates reject any record containing:
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#5c5852] leading-relaxed">
               <li>Personal contact email lists or private webmail addresses (Gmail, Yahoo, iCloud).</li>
@@ -304,34 +338,57 @@ export default function PrivacyPage() {
 
           <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
             <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              3. How We Use Visitor &amp; Client Information
+              3. California CCPA/CPRA, Delete Act (DROP) &amp; Multi-State Privacy Rights
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              We use sample request submissions solely to prepare your 50 free sample accounts and
-              follow up on your project. We never sell or rent visitor contact details.
+              <strong>California Delete Act (SB 362 / DROP) &amp; Public Records Basis:</strong>{" "}
+              Under Cal. Civ. Code § 1798.99.80 and § 1798.140(v)(2), Sales Autonomy does not sell
+              or share consumer personal information. Our datasets contain legally public corporate
+              entity filings and public business websites only. Even so, any company or authorized
+              representative may suppress its corporate domain permanently using the form above.
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              For active clients, we store isolated tenant configuration, encrypted CRM/webhook
-              credentials (AES-256-GCM), billing records, and API/MCP access logs needed to run
-              weekly syncs securely.
+              <strong>Your Rights as a Website Visitor or Client Contact:</strong> Residents of
+              California, Virginia, Colorado, Connecticut, Texas, and other U.S. states may request
+              access to, correction of, or deletion of any inquiry, sandbox key, or partner
+              application you submitted. We never discriminate against anyone who exercises privacy
+              rights and we never sell or share visitor contact details.
             </p>
           </div>
 
           <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
             <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              4. Security, Tenant Isolation &amp; Privacy Contact
+              4. Subprocessors, Retention &amp; Security
             </h2>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              We publish every infrastructure subprocessor, our AES-256-GCM encryption model,
+              Postgres Row-Level Security posture, and live automated compliance test results on our{" "}
+              <Link
+                href="/trust"
+                className="text-[#2e6f40] font-medium underline underline-offset-4"
+              >
+                Trust &amp; Security Center
+              </Link>{" "}
+              and{" "}
+              <Link
+                href="/legal/dpa"
+                className="text-[#2e6f40] font-medium underline underline-offset-4"
+              >
+                Standard B2B DPA
+              </Link>
+              .
+            </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              Client databases run in encrypted Postgres tables protected by strict Row-Level
-              Security (RLS) and per-tenant API keys passed via headers only. You may request access
-              to, correction of, or deletion of your inquiry data at any time by emailing{" "}
+              <strong>Retention:</strong> We delete inquiry records within 2 business days of a
+              deletion request. Active client CRM credentials are purged immediately on
+              cancellation, and workspace audit logs are purged within 30 days on request. Contact{" "}
               <a
                 href="mailto:privacy@salesautonomy.com"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
               >
                 privacy@salesautonomy.com
-              </a>
-              .
+              </a>{" "}
+              with any privacy question.
             </p>
           </div>
         </div>

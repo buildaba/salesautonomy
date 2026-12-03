@@ -1,0 +1,6 @@
+{
+  "schema_version": "1.0",
+  "description": "Authoritative corporate domain suppression registry checked by vertical_factory.mjs and qa_audit.mjs. Synced with public.domain_suppressions in Supabase.",
+  "updated_at": "2026-12-03T00:00:00.000Z",
+  "suppressed_domains": []
+}

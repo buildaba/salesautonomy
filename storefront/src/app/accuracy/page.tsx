@@ -272,9 +272,17 @@ export default function AccuracyPage() {
             </h3>
             <p className="text-sm text-[#5c5852] leading-relaxed">
               Check our parent matching, custom columns, verified domains, and source links
-              yourself. Full custom builds are $4,500 one-time in 14 days (50% upfront after
-              approval, 50% on Day 14—second half waived if we miss Day 14), with optional $1,500/mo
-              weekly sync.
+              yourself. Proven Vertical builds are $3,500 one-time in 5–7 days; Custom Builds are
+              $4,500 one-time in 14 days (50% upfront after approval, 50% on delivery—second half
+              waived if we miss the deadline), with optional $1,500/mo weekly sync. View our live
+              automated compliance checks in our{" "}
+              <Link
+                href="/trust"
+                className="text-[#2e6f40] underline underline-offset-4 font-medium"
+              >
+                Trust Center
+              </Link>
+              .
             </p>
             <div className="pt-2 flex flex-col gap-3">
               <Link

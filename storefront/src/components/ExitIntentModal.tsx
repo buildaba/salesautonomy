@@ -16,7 +16,18 @@ import { LIVE_HEALTHCARE_SAMPLE } from "@/lib/live-healthcare-sample";
 const STORAGE_KEY = "sa_exit_modal_seen_v1";
 const COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 const MIN_DWELL_MS = 20_000; // 20 seconds before arming
-const BLOCKED_PATHS = ["/pilot", "/terms", "/privacy"];
+const BLOCKED_PATHS = [
+  "/pilot",
+  "/terms",
+  "/privacy",
+  "/trust",
+  "/legal",
+  "/dashboard",
+  "/connect",
+  "/login",
+  "/signup",
+];
+const PREFILL_EMAIL_SESSION_KEY = "sa_pilot_prefill_email_v1";
 
 function formatOwnershipLabel(raw: string): string {
   if (raw === "pe_or_chain") return "PE / Chain";
@@ -163,10 +174,13 @@ export function ExitIntentModal() {
     const cleaned = email.trim();
     dismiss();
     if (cleaned) {
-      router.push(`/pilot?email=${encodeURIComponent(cleaned)}`);
-    } else {
-      router.push("/pilot");
+      try {
+        window.sessionStorage.setItem(PREFILL_EMAIL_SESSION_KEY, cleaned);
+      } catch {
+        // ignore storage errors
+      }
     }
+    router.push("/pilot");
   };
 
   return (

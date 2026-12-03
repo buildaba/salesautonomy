@@ -247,8 +247,18 @@ async function postWithBackoff({
         method: 'POST',
         headers,
         body: bodyStr,
+        redirect: 'manual',
         signal: AbortSignal.timeout(20_000),
       });
+
+      if (res.status >= 300 && res.status < 400) {
+        return {
+          ok: false,
+          status: res.status,
+          attempts: attempt,
+          error: `Destination returned redirect HTTP ${res.status}. Redirects are blocked to prevent SSRF.`,
+        };
+      }
 
       if (res.ok) {
         return { ok: true, status: res.status, attempts: attempt };

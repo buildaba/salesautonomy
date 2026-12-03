@@ -23,6 +23,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 jobs:
   run-pipeline:
     runs-on: ubuntu-latest
@@ -61,44 +64,58 @@ jobs:
           SALESFORCE_CLIENT_SECRET: ${{ secrets.SALESFORCE_CLIENT_SECRET }}
           SALESFORCE_REFRESH_TOKEN: ${{ secrets.SALESFORCE_REFRESH_TOKEN }}
           SALESFORCE_ACCESS_TOKEN: ${{ secrets.SALESFORCE_ACCESS_TOKEN }}
+          INPUT_EVENT_NAME: ${{ github.event_name }}
+          INPUT_ALL_ACTIVE: ${{ github.event.inputs.all_active }}
+          INPUT_CONFIG_PATH: ${{ github.event.inputs.config_path }}
+          INPUT_LIMIT: ${{ github.event.inputs.limit }}
+          INPUT_DELIVER: ${{ github.event.inputs.deliver }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
+          set -euo pipefail
+
+          if [ "$INPUT_EVENT_NAME" = "schedule" ]; then
             node pipelines/run_client_pipeline.mjs --all-active --deliver --out-dir ./out/ci_run
             exit 0
           fi
 
-          ARGS="--out-dir ./out/ci_run"
-          if [ "${{ github.event.inputs.all_active }}" = "true" ]; then
-            ARGS="--all-active $ARGS"
+          ARGS=(--out-dir ./out/ci_run)
+          if [ "$INPUT_ALL_ACTIVE" = "true" ]; then
+            ARGS+=(--all-active)
           else
-            CONFIG="${{ github.event.inputs.config_path || 'clients/example_healthcare_sample.json' }}"
-            ARGS="--config $CONFIG $ARGS"
+            CONFIG="${INPUT_CONFIG_PATH:-clients/example_healthcare_sample.json}"
+            case "$CONFIG" in
+              clients/*.json) ;;
+              *)
+                echo "Rejected invalid config_path: must match clients/*.json" >&2
+                exit 1
+                ;;
+            esac
+            ARGS+=(--config "$CONFIG")
           fi
 
-          if [ -n "${{ github.event.inputs.limit }}" ]; then
-            ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"
+          if [ -n "$INPUT_LIMIT" ]; then
+            if ! [[ "$INPUT_LIMIT" =~ ^[0-9]+$ ]]; then
+              echo "Rejected invalid limit: must be a positive integer" >&2
+              exit 1
+            fi
+            ARGS+=(--limit "$INPUT_LIMIT")
           fi
 
-          if [ "${{ github.event.inputs.deliver }}" = "true" ]; then
-            ARGS="$ARGS --deliver"
+          if [ "$INPUT_DELIVER" = "true" ]; then
+            ARGS+=(--deliver)
           else
-            ARGS="$ARGS --dry-run"
+            ARGS+=(--dry-run)
           fi
 
-          node pipelines/run_client_pipeline.mjs $ARGS
+          node pipelines/run_client_pipeline.mjs "${ARGS[@]}"
 
-      - name: Upload QA Spot-Check & Weekly Deliverables
+      - name: Upload QA Audit Summaries Only (Zero Client Export CSVs in CI Artifacts)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: weekly-delivery-artifacts
+          name: weekly-qa-audit-summaries
           retention-days: 14
           if-no-files-found: ignore
           path: |
-            out/ci_run/**/accounts.csv
-            out/ci_run/**/weekly_deltas.csv
-            out/ci_run/**/monday_summary.md
             out/ci_run/**/qa_report.json
-            out/ci_run/**/qa_spotcheck.md
             out/ci_run/**/crm_dry_run_diff.json
             out/ci_run/**/*_dry_run_diff.json
