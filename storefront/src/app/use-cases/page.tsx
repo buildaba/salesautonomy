@@ -51,7 +51,7 @@ export default function UseCasesPage() {
                 Facts and qualification reasons never get mixed together.
               </h2>
               <p className="text-sm text-[#5c5852] leading-relaxed">
-                Whether a human rep reads HubSpot or an AI assistant queries your API key, every
+                Whether a human rep reads your CRM or an AI assistant queries your API key, every
                 single company record carries four clean, verifiable layers.
               </p>
             </div>

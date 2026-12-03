@@ -72,10 +72,10 @@ function KickoffFormInner() {
     "Director of Operations, VP of Operations, Managing Partner",
   );
   const [columns, setColumns] = useState<string[]>([
-    "ownership_type",
-    "verified_location_count",
-    "core_specialty_or_niche",
-    "active_hiring_signal",
+    "Ownership Type",
+    "Verified Location Count",
+    "Core Specialty or Niche",
+    "Active Hiring Signal",
   ]);
   const [newColumn, setNewColumn] = useState("");
   const [exclusions, setExclusions] = useState<string[]>([
@@ -138,8 +138,14 @@ function KickoffFormInner() {
   };
 
   const addColumn = () => {
-    const cleaned = newColumn.trim().replace(/\s+/g, "_").toLowerCase();
-    if (!cleaned || columns.length >= 5 || columns.includes(cleaned)) return;
+    const cleaned = newColumn.replace(/\s+/g, " ").trim();
+    if (
+      !cleaned ||
+      columns.length >= 5 ||
+      columns.some((c) => c.toLowerCase() === cleaned.toLowerCase())
+    ) {
+      return;
+    }
     setColumns((prev) => [...prev, cleaned]);
     setNewColumn("");
   };
@@ -245,7 +251,7 @@ function KickoffFormInner() {
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#141413] bg-[#f0eee6] border border-black/[0.08] px-2.5 py-1 rounded-md mb-3">
                 <Lock className="w-3.5 h-3.5 text-[#2e6f40]" />
-                <span>Build Spec Locked &middot; #{result.kickoffId.slice(0, 8)}</span>
+                <span>Build Rules Locked &middot; #{result.kickoffId.slice(0, 8)}</span>
               </div>
               <h2 className="text-3xl font-serif font-medium text-[#141413] mb-2">
                 We have everything needed to build {companyName}&rsquo;s database.
@@ -253,11 +259,11 @@ function KickoffFormInner() {
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
                 Your 5 custom columns, exclusions, and{" "}
                 <strong className="text-[#141413]">
-                  {result.excludedDomainsCount} suppressed customer domain
+                  {result.excludedDomainsCount} excluded customer domain
                   {result.excludedDomainsCount === 1 ? "" : "s"}
                 </strong>{" "}
-                are locked in. Next, connect your destination stack (takes 2 minutes) or wait for
-                your kickoff email.
+                are locked in. Next, connect your CRM or Clay (takes 2 minutes) or wait for your
+                kickoff email.
               </p>
             </div>
 
@@ -277,7 +283,7 @@ function KickoffFormInner() {
                 className="min-h-[48px] px-5 py-3 rounded-xl bg-white border border-black/15 hover:bg-[#f0eee6] text-[#141413] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <Download className="w-4 h-4 text-[#2e6f40]" />
-                <span>Download Locked Build Spec (JSON)</span>
+                <span>Download Build Summary</span>
               </button>
               <Link
                 href="/"
@@ -455,7 +461,7 @@ function KickoffFormInner() {
                         addColumn();
                       }
                     }}
-                    placeholder="Add custom column (e.g. ehr_platform, fleet_hazmat, active_careers)"
+                    placeholder="Add custom column (e.g. EHR Software, Hazmat Status, Open Careers)"
                     className="flex-1 rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2 text-sm focus:outline-none focus:border-[#141413]"
                   />
                   <button
@@ -549,14 +555,14 @@ function KickoffFormInner() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
               <div className="flex items-center gap-2 text-xs text-[#5c5852]">
                 <ShieldCheck className="w-4 h-4 text-[#2e6f40] shrink-0" />
-                <span>Pure corporate account data only. Suppressed domains stay private.</span>
+                <span>Company data only. Your excluded customer domains stay private.</span>
               </div>
               <button
                 type="submit"
                 disabled={submitting || (isTurnstileClientEnabled && !turnstileToken)}
                 className="min-h-[52px] px-7 py-3.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-[0_10px_28px_rgba(20,20,19,0.16)]"
               >
-                <span>{submitting ? "Locking build spec..." : "Lock Build Spec & Start"}</span>
+                <span>{submitting ? "Saving your build rules..." : "Lock Build Rules & Start"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

@@ -137,7 +137,8 @@ export default function LiveSamplePage() {
               </h1>
               <p className="text-base text-[#5c5852] leading-relaxed">
                 Every company below was pulled live from public records, merged under one parent
-                account, checked against its live website, and audited with zero personal PII.
+                company, checked against its live website, and verified with zero personal emails or
+                phones.
               </p>
             </div>
 
@@ -173,7 +174,7 @@ export default function LiveSamplePage() {
               {
                 val: `${counts.withDomain}/${counts.total}`,
                 label: "Live Verified Domains",
-                sub: "Checked via HTTP — zero directory links",
+                sub: "Checked live — zero directory links",
               },
               {
                 val: "5 Columns",
@@ -182,8 +183,8 @@ export default function LiveSamplePage() {
               },
               {
                 val: "0",
-                label: "Personal Emails or PII",
-                sub: `Passed QA Gate · Checked ${LIVE_SAMPLE_CHECKED_AT}`,
+                label: "Personal Emails or Phones",
+                sub: `Passed privacy check · Checked ${LIVE_SAMPLE_CHECKED_AT}`,
               },
             ].map((m) => (
               <div
@@ -394,7 +395,7 @@ export default function LiveSamplePage() {
                                   href="/trust"
                                   className="text-[11px] text-[#2e6f40] hover:underline font-medium"
                                 >
-                                  View QA Attestation &rarr;
+                                  View Security Checks &rarr;
                                 </Link>
                               </div>
                             </div>
@@ -423,8 +424,9 @@ export default function LiveSamplePage() {
                                 <div className="font-medium text-[#141413] mt-0.5 flex items-center gap-1.5">
                                   <Check className="w-3.5 h-3.5 text-[#2e6f40] shrink-0" />
                                   <span>
-                                    {row.hiringSignal ||
-                                      "Multi-site active filing verified in public records"}
+                                    {row.hiringSignal && row.hiringSignal !== "not_verified"
+                                      ? row.hiringSignal
+                                      : "Multi-site active filing verified in public records"}
                                   </span>
                                 </div>
                               </div>

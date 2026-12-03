@@ -37,49 +37,49 @@ const PARTNER_TRACKS: TrackDefinition[] = [
     reward: "$250–$500 Cash or 1,000 Free Lookups",
     title: "Builder Bounty",
     summary:
-      "Build a Clay table, n8n workflow (n8n-nodes-salesautonomy), or short demo pairing Sales Autonomy upstream with LeadMagic, Instantly, or Smartlead.",
+      "Build a Clay table, n8n workflow, or short demo feeding our company data into LeadMagic, Instantly, or Smartlead.",
     bullets: [
-      "Earn $250–$500 cash or 1,000 free vertical lookups after review.",
-      "Start right now with a free 50-lookup sandbox key on /dashboard.",
+      "Earn $250–$500 cash or 1,000 free lookups after review.",
+      "Start right now with a free 50-lookup/month test key on our API Access page.",
       "Submit a public Clay template, n8n JSON file, or Loom demo link.",
     ],
     ctaLabel: "Submit a Builder Bounty",
     urlFieldLabel: "Clay Template, n8n Workflow, or Demo URL (optional)",
     urlPlaceholder: "https://loom.com/... or https://github.com/...",
     notesPlaceholder:
-      "Share what vertical you targeted, which tools you paired downstream (LeadMagic, Instantly, Smartlead), and whether you prefer cash or 1,000 free lookups.",
+      "Share your target industry, the tools you connected (LeadMagic, Instantly, Smartlead), and whether you prefer cash or 1,000 free lookups.",
     icon: Award,
   },
   {
     id: "agency_partner",
     badge: "Track 02 · Clay & Outbound Agencies",
-    reward: "20% Recurring ($300/mo) + $500 Build Bonus",
+    reward: "20% Recurring ($300/mo per Client)",
     title: "Clay & Outbound Agency Partners",
     summary:
-      "Earn 20% recurring commission on every $1,500/mo Weekly Live Sync retainer ($300/mo per active client), plus $500 per referred $4,500 Custom Vertical Build.",
+      "Earn 20% recurring commission ($300/mo per active client) on every $1,500/mo Weekly Sync subscription you refer.",
     bullets: [
       "Keep a public slot in our Agency Directory for buyers needing campaign help.",
-      "Pure data partner: we never run outbound campaigns or compete for client retainers.",
-      "Get isolated client sub-tenants, white-label CRM prefixes, and non-solicitation.",
+      "Pure data partner: we never run outbound campaigns or compete for your clients.",
+      "Get separate client workspaces, custom CRM field labels, and written non-solicitation.",
     ],
     ctaLabel: "Join Agency Partner Track",
     urlFieldLabel: "Agency Website or LinkedIn URL (optional)",
     urlPlaceholder: "https://youragency.com",
     notesPlaceholder:
-      "Tell us the industries your clients sell into, your main outbound stack (Clay, Smartlead, Instantly, HubSpot), and how many active retainers you run.",
+      "Tell us the industries your clients sell into, your main outbound tools (Clay, Smartlead, Instantly, HubSpot), and how many active clients you serve.",
     icon: Handshake,
   },
   {
     id: "tech_partner",
     badge: "Track 03 · Workflow, Sequencer & AI Tools",
-    reward: "OpenAPI 3.1 + Native MCP",
+    reward: "REST API + Native MCP",
     title: "Technology Partners",
     summary:
-      "Ship native integrations for workflow tools, email sequencers, and AI agents using our OpenAPI 3.1 spec and Streamable HTTP MCP server.",
+      "Build native integrations for workflow tools, email platforms, and AI agents using our REST API and MCP server.",
     bullets: [
-      "Pure corporate records only—zero personal PII stored or returned.",
-      "Flat JSON responses charge 1 credit on match and 0 credits on miss.",
-      "Get direct engineering support for /openapi.json, /api/mcp, and custom connectors.",
+      "Verified company records only—zero personal emails stored or returned.",
+      "Simple JSON responses charge 1 credit on match and 0 credits on miss.",
+      "Get direct engineering support for our REST API, MCP server, and custom connectors.",
     ],
     ctaLabel: "Propose a Tech Integration",
     urlFieldLabel: "Product or Docs URL (optional)",
@@ -247,13 +247,11 @@ export function PartnerProgramClient() {
               <span>Start Building Before You Apply</span>
             </div>
             <h3 className="text-xl font-serif font-medium text-[#141413] mb-1">
-              Mint a free 50-lookup sandbox key in 10 seconds.
+              Get a free 50-lookup/month test key in 10 seconds.
             </h3>
             <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed">
-              Test <code className="font-mono text-[#141413]">POST /api/v1/accounts/enrich</code>,{" "}
-              <code className="font-mono text-[#141413]">n8n-nodes-salesautonomy</code>, and{" "}
-              <code className="font-mono text-[#141413]">/api/mcp</code> right away with zero
-              credit card.
+              Test company enrichment in Clay, n8n, Claude, or our REST API right away—no credit
+              card needed.
             </p>
           </div>
         </div>
@@ -285,7 +283,7 @@ export function PartnerProgramClient() {
             <div className="bg-[#faf9f5] border border-black/10 rounded-2xl p-6 space-y-5">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#ecfdf5] border border-[#a7f3d0] text-xs font-medium text-[#2e6f40]">
                 <Check className="w-3.5 h-3.5" />
-                <span>Submission Logged · #{successData.application_id.slice(0, 12)}</span>
+                <span>Application Received · Ref #{successData.application_id.slice(0, 8)}</span>
               </div>
               <div>
                 <h3 className="text-2xl font-serif font-medium text-[#141413] mb-1.5">
@@ -300,7 +298,7 @@ export function PartnerProgramClient() {
                   href="/dashboard"
                   className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
                 >
-                  <span>Grab Free Sandbox Key</span>
+                  <span>Get Free Sandbox Key</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <button
@@ -346,8 +344,8 @@ export function PartnerProgramClient() {
                           {track.id === "builder_bounty"
                             ? "$250–$500 / 1K lookups"
                             : track.id === "agency_partner"
-                              ? "20% recurring + $500"
-                              : "OpenAPI 3.1 + MCP"}
+                              ? "20% recurring ($300/mo)"
+                              : "REST API + MCP"}
                         </div>
                       </button>
                     );
@@ -512,19 +510,7 @@ export function PartnerProgramClient() {
                   $300/mo recurring per active client (20%)
                 </div>
                 <p className="text-xs text-[#5c5852] mt-1 leading-relaxed">
-                  Refer 5 clients on $1,500/mo Weekly Live Sync and earn $1,500/mo recurring.
-                </p>
-              </div>
-
-              <div className="bg-white border border-black/8 rounded-xl p-4">
-                <div className="text-xs font-medium text-[#2e6f40] mb-0.5">
-                  Custom Build Referral Bonus
-                </div>
-                <div className="font-semibold text-[#141413]">
-                  $500 flat per $4,500 Custom Vertical Build
-                </div>
-                <p className="text-xs text-[#5c5852] mt-1 leading-relaxed">
-                  We pay once your referred client approves their Day-14 vertical database delivery.
+                  Refer 5 clients on $1,500/mo Weekly Sync and earn $1,500/mo recurring.
                 </p>
               </div>
             </div>
@@ -532,30 +518,30 @@ export function PartnerProgramClient() {
 
           <div className="bg-white border border-black/[0.1] rounded-2xl p-6 space-y-2.5">
             <div className="text-xs font-semibold text-[#141413]">
-              Why Clay &amp; Outbound Operators Pair Us Upstream
+              Why Clay &amp; Outbound Teams Start With Us
             </div>
             <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed">
-              Standard email finders need clean company domains first. We supply parent-matched
-              corporate accounts with verified domains and proof URLs—never personal emails.
+              Email finders work best when you start with clean company domains. We supply verified
+              parent-company accounts with live domains and proof links—never personal emails.
             </p>
             <div className="pt-2 flex flex-wrap gap-3 text-xs font-medium">
               <Link
                 href="/openapi.json"
                 className="text-[#2e6f40] hover:text-[#141413] underline underline-offset-2"
               >
-                Read /openapi.json
+                View API Spec (OpenAPI)
               </Link>
               <Link
                 href="/llms.txt"
                 className="text-[#2e6f40] hover:text-[#141413] underline underline-offset-2"
               >
-                Read /llms.txt
+                Read AI Docs (llms.txt)
               </Link>
               <Link
                 href="/dashboard"
                 className="text-[#2e6f40] hover:text-[#141413] underline underline-offset-2"
               >
-                Open Sandbox Key Generator
+                Get Free Sandbox Key
               </Link>
             </div>
           </div>

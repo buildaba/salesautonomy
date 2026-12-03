@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
         '### Authentication & Instant Sandbox Keys',
         'Pass your API key in the `x-api-key` header or `Authorization: Bearer <token>` header.',
         'Passing `?api_key=` in the URL query string is blocked with HTTP 400 for security.',
-        'Mint a free self-serve sandbox key (50 verified lookups/month) via `POST /api/v1/sandbox-keys` or at `/dashboard`.',
+        'Create a free self-serve sandbox key (50 verified lookups/month) via `POST /api/v1/sandbox-keys` or at `/dashboard`.',
         'Install the official n8n community node `n8n-nodes-salesautonomy` for turnkey n8n enrichment and Monday triggers.',
         'Explore the Builder Bounty ($250–$500 cash or 1,000 free lookups) and 20% recurring agency commission program at `/partners`.',
         '',
@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
           security: [],
           summary: 'Issue an instant self-serve sandbox API key (50 verified lookups/month)',
           description:
-            'Mints a scoped `sa_sandbox_...` key for Clay HTTP columns, `n8n-nodes-salesautonomy`, cURL, and MCP testing.',
+            'Creates a free `sa_sandbox_...` key for Clay HTTP columns, `n8n-nodes-salesautonomy`, cURL, and MCP testing.',
           requestBody: {
             required: true,
             content: {

@@ -166,7 +166,7 @@ export default function ClientConnectPage() {
     setTimeout(() => setCopiedSecret(false), 2000);
   }
 
-  const brandName = workspace?.white_label_brand || "sales autonomy";
+  const brandName = workspace?.white_label_brand || "Sales Autonomy";
   const visibleTabs = workspace
     ? PROVIDER_TABS.filter((t) => workspace.allowed_providers.includes(t.id))
     : PROVIDER_TABS;
@@ -183,8 +183,8 @@ export default function ClientConnectPage() {
             Connect your destination in 2 minutes.
           </h1>
           <p className="text-sm sm:text-base text-[#5c5852] mt-2 leading-relaxed">
-            Paste your scoped credentials below. We test the connection live, encrypt your secret
-            with AES-256-GCM, and lock this link automatically.
+            Paste your API key below. We test the connection live, encrypt your key, and lock this
+            link automatically once saved.
           </p>
         </div>
 
@@ -222,7 +222,7 @@ export default function ClientConnectPage() {
             {savedResult.signingSecret && (
               <div className="mt-5 p-4 rounded-xl bg-[#faf9f5] border border-black/10">
                 <div className="text-xs font-medium text-[#5c5852] mb-2">
-                  Webhook Signing Secret (HMAC-SHA256 — save now)
+                  Webhook Signing Secret (save this now—it won&apos;t show again)
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <code className="text-xs font-mono text-[#141413] break-all">
@@ -241,7 +241,7 @@ export default function ClientConnectPage() {
             )}
 
             <p className="text-xs text-[#6b665e] mt-6">
-              You can close this tab. Your weekly Monday updates will sync automatically.
+              You can close this tab. Your database is ready to sync automatically.
             </p>
           </div>
         )}
@@ -327,8 +327,8 @@ export default function ClientConnectPage() {
                   </div>
                   <p className="text-xs text-[#5c5852] leading-relaxed">
                     Enable the <strong>Client Credentials Flow</strong> on your Salesforce External
-                    Client App and assign our Permission Set to your Run-As integration user. No
-                    password needed.
+                    Client App and grant your integration user Read/Edit access to Accounts and
+                    custom fields. No password needed.
                   </p>
                   <div className="space-y-3.5">
                     <div>
@@ -423,9 +423,9 @@ export default function ClientConnectPage() {
                             onChange={(e) => setPayloadMode(e.target.value as PayloadMode)}
                             className="w-full px-3.5 py-2.5 rounded-xl bg-[#faf9f5] border border-black/15 text-sm focus:outline-none focus:border-[#2e6f40]"
                           >
-                            <option value="flat_record">Flat Record (Zapier / Make / Clay)</option>
-                            <option value="envelope_single">Event Envelope (n8n Switch)</option>
-                            <option value="envelope_batch">Batch Array (Custom Code)</option>
+                            <option value="flat_record">One Record at a Time (Zapier / Make / Clay)</option>
+                            <option value="envelope_single">Single Event with Metadata (n8n)</option>
+                            <option value="envelope_batch">Batch List (Custom Code)</option>
                           </select>
                         </div>
                       </div>
@@ -493,7 +493,7 @@ export default function ClientConnectPage() {
                   onClick={() => void runAction("save")}
                   className="flex-1 px-5 py-3 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-sm font-medium transition-colors disabled:opacity-50"
                 >
-                  {saving ? "Verifying & encrypting..." : "Encrypt & Save Connection"}
+                  {saving ? "Saving..." : "Save Connection"}
                 </button>
               </div>
             </div>
@@ -502,10 +502,10 @@ export default function ClientConnectPage() {
             <div className="bg-[#f5f2ea] border border-black/[0.09] rounded-2xl p-5 flex items-start gap-3">
               <ShieldCheck className="w-5 h-5 text-[#2e6f40] shrink-0 mt-0.5" />
               <div className="text-xs text-[#5c5852] leading-relaxed">
-                <strong className="text-[#141413] font-medium">Zero-Overwrite Guarantee:</strong> We
-                write only to dedicated custom properties and blank standard fields. Your rep notes,
-                account owners, and deal stages stay untouched. Credentials are encrypted with
-                AES-256-GCM and never touch email or Slack.
+                <strong className="text-[#141413] font-medium">We Never Overwrite Your Data:</strong>{" "}
+                We only fill custom fields and blank standard fields. Your rep notes, account
+                owners, and deal stages stay untouched. We encrypt your keys right away so they
+                never sit in email or Slack.
               </div>
             </div>
           </div>

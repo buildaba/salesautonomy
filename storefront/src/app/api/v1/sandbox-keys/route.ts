@@ -264,7 +264,7 @@ export async function POST(req: NextRequest) {
         {
           status: 'error',
           error:
-            'An active client workspace already exists for this email. Sign in at /login or contact support@salesautonomy.com.',
+            'An active workspace already exists for this email. Use your API key on /dashboard or email support@salesautonomy.com.',
         },
         { status: 409, headers: corsHeaders },
       );
@@ -289,7 +289,7 @@ export async function POST(req: NextRequest) {
           {
             status: 'error',
             error:
-              'An account already exists for this email. Sign in at /login or contact support@salesautonomy.com.',
+              'An account already exists for this email. Use your API key on /dashboard or email support@salesautonomy.com.',
           },
           { status: 409, headers: corsHeaders },
         );

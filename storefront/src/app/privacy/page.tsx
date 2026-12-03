@@ -86,7 +86,7 @@ export default function PrivacyPage() {
       <div className="max-w-4xl mx-auto">
         <div className="pb-10 mb-10 border-b border-black/10">
           <p className="text-xs font-medium text-[#2e6f40] mb-3">
-            Pure Corporate Data · Zero Personal PII Stored · Automated Domain Suppression
+            Company Data Only · Zero Personal Emails Stored · Domain Opt-Out Portal
           </p>
           <h1 className="text-4xl sm:text-5xl font-serif font-medium tracking-tight text-[#141413] mb-3">
             Privacy Policy &amp; Data Request Portal
@@ -101,18 +101,15 @@ export default function PrivacyPage() {
         >
           <div className="flex items-center gap-2 text-xs font-medium text-[#2e6f40] mb-2">
             <ShieldCheck className="w-4 h-4" />
-            Corporate Domain Suppression &amp; Data Subject Rights (DSR)
+            Domain Opt-Out &amp; Privacy Requests
           </div>
           <h2 className="text-xl sm:text-2xl font-serif font-medium text-[#141413] mb-2">
-            Suppress a company domain, delete an inquiry, or request a DPA
+            Remove a company domain, delete an inquiry, or request a DPA
           </h2>
           <p className="text-sm text-[#5c5852] leading-relaxed mb-5">
-            Sales Autonomy indexes public corporate entities—never personal emails, mobile numbers,
-            or consumer profiles. Every request is logged in{" "}
-            <code className="font-mono text-xs text-[#141413]">privacy_requests</code>, verified for
-            domain ownership to prevent third-party abuse, and added to{" "}
-            <code className="font-mono text-xs text-[#141413]">domain_suppressions</code> within 2
-            business days. You can also email{" "}
+            Sales Autonomy indexes public operating companies—never personal emails, mobile numbers,
+            or consumer profiles. We verify domain ownership on every request to prevent abuse and
+            complete approved removals within 2 business days. You can also email{" "}
             <a
               href="mailto:privacy@salesautonomy.com"
               className="text-[#2e6f40] font-medium underline underline-offset-4"
@@ -292,43 +289,39 @@ export default function PrivacyPage() {
               1. What Data We Collect
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              <strong>Public Corporate Entity Data:</strong> We collect public federal, state, and
-              city business filings (CMS Type-2 organizations, FMCSA commercial fleets, OSHA
-              inspections, EPA facility logs, SAM.gov entities, state licenses, and commercial
-              permits). We pair filings with live public company websites, verified corporate
-              domains, public team URLs, and generic buyer role titles.
+              <strong>Public Company Data:</strong> We collect public government business filings,
+              licenses, and permits (such as clinic groups, commercial fleets, contractors, and
+              federal vendors). We pair those filings with live company websites, verified domains,
+              public team pages, and general buyer titles.
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              <strong>Website, Sandbox &amp; Partner Submissions:</strong> When you request 50 free
-              sample accounts on{" "}
+              <strong>Form Submissions:</strong> When you{" "}
               <Link
                 href="/pilot"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
               >
-                /pilot
+                request 50 free sample accounts
               </Link>
-              , generate a free sandbox API key on{" "}
+              ,{" "}
               <Link
                 href="/dashboard"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
               >
-                /dashboard
+                get a free sandbox API key
               </Link>
-              , or apply as a partner on{" "}
+              , or{" "}
               <Link
                 href="/partners"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
               >
-                /partners
+                apply as a partner
               </Link>
-              , we collect the name, work email, company domain, and notes you submit.
+              , we save the name, work email, company domain, and notes you submit.
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              <strong>Browser Storage:</strong> We use minimal browser{" "}
-              <code className="font-mono text-xs">localStorage</code> to remember modal dismissal
-              cooldowns and <code className="font-mono text-xs">sessionStorage</code> to pre-fill
-              your sample form without placing your email in the URL. We do not run third-party
-              ad-tracking pixels.
+              <strong>Browser Storage:</strong> We use lightweight browser storage to remember
+              dismissed popups and pre-fill your sample form without putting your email in the URL.
+              We never run third-party ad-tracking pixels.
             </p>
           </div>
 
@@ -337,14 +330,14 @@ export default function PrivacyPage() {
               2. What We Never Store or Resell
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              Sales Autonomy is a pure corporate database builder—not a consumer or personal contact
-              data broker. Automated QA gates reject any record containing:
+              Sales Autonomy builds verified company databases—we are not a consumer or personal
+              contact broker. Our automated checks block any record containing:
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#5c5852] leading-relaxed">
-              <li>Personal contact email lists or private webmail addresses (Gmail, Yahoo, iCloud).</li>
-              <li>Personal mobile phone numbers, home phone numbers, or residential addresses.</li>
+              <li>Personal email lists or private webmail addresses (Gmail, Yahoo, iCloud).</li>
+              <li>Personal mobile numbers, home phone numbers, or residential addresses.</li>
               <li>HIPAA Protected Health Information (PHI) or patient medical records.</li>
-              <li>Individual clinician NPI Type-1 records or single-truck sole proprietors.</li>
+              <li>Individual doctors (NPI Type-1) or one-person sole proprietors.</li>
               <li>Consumer credit profiles, background checks, or FCRA-regulated reports.</li>
             </ul>
           </div>
@@ -356,16 +349,15 @@ export default function PrivacyPage() {
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
               <strong>California Delete Act (SB 362 / DROP) &amp; Public Records Basis:</strong>{" "}
               Under Cal. Civ. Code § 1798.99.80 and § 1798.140(v)(2), Sales Autonomy does not sell
-              or share consumer personal information. Our datasets contain legally public corporate
-              entity filings and public business websites only. Even so, any company or authorized
-              representative may suppress its corporate domain permanently using the form above.
+              or share consumer personal information. Our datasets contain legally public business
+              filings and public company websites only. Even so, any business can permanently opt
+              out its domain using the form above.
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              <strong>Your Rights as a Website Visitor or Client Contact:</strong> Residents of
-              California, Virginia, Colorado, Connecticut, Texas, and other U.S. states may request
-              access to, correction of, or deletion of any inquiry, sandbox key, or partner
-              application you submitted. We never discriminate against anyone who exercises privacy
-              rights and we never sell or share visitor contact details.
+              <strong>Your Rights as a Visitor or Client Contact:</strong> Residents of California
+              and other U.S. states can request access, correction, or deletion for any form or
+              inquiry they submitted. We never discriminate against anyone who makes a privacy
+              request, and we never sell visitor contact details.
             </p>
           </div>
 
@@ -374,8 +366,7 @@ export default function PrivacyPage() {
               4. Subprocessors, Retention &amp; Security
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              We publish every infrastructure subprocessor, our AES-256-GCM encryption model,
-              Postgres Row-Level Security posture, and live automated compliance test results on our{" "}
+              See our full vendor list, security practices, and live automated checks in our{" "}
               <Link
                 href="/trust"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
@@ -393,8 +384,8 @@ export default function PrivacyPage() {
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
               <strong>Retention:</strong> We delete inquiry records within 2 business days of a
-              deletion request. Active client CRM credentials are purged immediately on
-              cancellation, and workspace audit logs are purged within 30 days on request. Contact{" "}
+              deletion request. When you cancel, we delete your CRM keys right away and erase
+              workspace logs within 30 days on request. Contact{" "}
               <a
                 href="mailto:privacy@salesautonomy.com"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"

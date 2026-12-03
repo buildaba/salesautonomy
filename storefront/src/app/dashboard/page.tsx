@@ -217,7 +217,7 @@ curl -s "${origin}/api/v1/usage" \\
       ]);
 
       if (accountsResult.status === "rejected") {
-        setErrorMessage("We could not reach /api/v1/accounts. Check your connection and try again.");
+        setErrorMessage("We couldn't load your accounts. Check your connection and try again.");
         setWorkspace(null);
         setUsage(null);
         setAccounts([]);
@@ -236,7 +236,7 @@ curl -s "${origin}/api/v1/usage" \\
       if (!accRes.ok || !accPayload || accPayload.status === "error") {
         setErrorMessage(
           accPayload?.error ||
-            "That API key did not match an active workspace. Check your x-api-key and try again."
+            "That API key didn't match an active workspace. Double-check your key and try again."
         );
         setWorkspace(null);
         setUsage(null);
@@ -332,7 +332,7 @@ curl -s "${origin}/api/v1/usage" \\
         headers: buildAuthHeaders(),
       });
       if (!res.ok) {
-        setErrorMessage("We could not export that CSV. Verify your x-api-key and try again.");
+        setErrorMessage("We couldn't export that CSV. Check your API key and try again.");
         return;
       }
       const csvBlob = await res.blob();
@@ -372,7 +372,7 @@ curl -s "${origin}/api/v1/usage" \\
       setEnrichOutput(JSON.stringify(json, null, 2));
     } catch {
       setEnrichOutput(
-        JSON.stringify({ error: "We could not reach /api/v1/accounts/enrich." }, null, 2)
+        JSON.stringify({ error: "We couldn't run that lookup. Check your connection and try again." }, null, 2)
       );
     } finally {
       setEnriching(false);
@@ -385,17 +385,17 @@ curl -s "${origin}/api/v1/usage" \\
         {/* Header */}
         <div className="pb-10 mb-10 border-b border-black/10">
           <p className="text-xs font-medium text-[#2e6f40] mb-3">
-            No New Dashboard · Client Access &amp; Integration Quick-Start
+            API &amp; CRM Setup · Sandbox Key &amp; Integration Guide
           </p>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-2xl">
               <h1 className="text-4xl sm:text-5xl font-serif font-medium tracking-tight text-[#141413] mb-3 leading-[1.08]">
-                Connect your database straight to your stack.
+                Connect your database straight to your tools.
               </h1>
               <p className="text-base text-[#5c5852] leading-relaxed">
-                Skip the extra login. Your corporate accounts sync straight into HubSpot,
-                Salesforce, Clay, n8n, REST API, and Private MCP. Grab a free sandbox key or test
-                your live client key below.
+                Skip the extra login. Your accounts sync straight into HubSpot, Salesforce, Clay,
+                n8n, or AI tools like Claude and ChatGPT. Grab a free test key or verify your live
+                key below.
               </p>
             </div>
             <Link
@@ -413,7 +413,7 @@ curl -s "${origin}/api/v1/usage" \\
           <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
             <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40]">
               <Sparkles className="w-4 h-4" />
-              <span>Instant Self-Serve API Key · No Credit Card Required</span>
+              <span>Instant Free Test Key · No Credit Card Required</span>
             </div>
             <span className="px-2.5 py-1 rounded-md bg-[#ecfdf5] border border-[#a7f3d0] text-[11px] font-medium text-[#2e6f40]">
               50 Verified Lookups / Month Free
@@ -421,11 +421,11 @@ curl -s "${origin}/api/v1/usage" \\
           </div>
 
           <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413] mb-2">
-            Get Instant Free Sandbox Key (50 Verified Lookups/Mo)
+            Get Instant Free Sandbox Key (50 Lookups/Mo)
           </h2>
           <p className="text-sm text-[#5c5852] leading-relaxed mb-5 max-w-2xl">
-            Enter your work email to mint a scoped sandbox key in seconds. Test corporate enrichment
-            inside Clay, n8n, cURL, or MCP right away.
+            Enter your work email to get a free test key in seconds. Try company lookups inside
+            Clay, n8n, Claude, or your API right away.
           </p>
 
           <form
@@ -510,7 +510,7 @@ curl -s "${origin}/api/v1/usage" \\
                 <p className="text-xs text-[#faf9f5]/75 leading-relaxed">
                   {issuedSandbox.notice
                     ? issuedSandbox.notice
-                    : "Save this key now. We store only a SHA-256 hash and never display the plaintext key again."}
+                    : "Save this key now. For security, we won't show it again."}
                 </p>
               </div>
             </div>
@@ -565,18 +565,14 @@ curl -s "${origin}/api/v1/usage" \\
         <div className="bg-white border border-black/12 rounded-2xl p-6 sm:p-8 mb-8 shadow-[0_6px_22px_rgba(20,20,19,0.03)]">
           <div className="flex items-center gap-2 text-xs font-medium text-[#2e6f40] mb-2">
             <KeyRound className="w-4 h-4" />
-            Live Connection Check (Header-Only x-api-key)
+            Test Your Key
           </div>
           <h2 className="text-2xl font-serif font-medium text-[#141413] mb-2">
-            Test your client or sandbox key against live endpoints
+            Check your API key and sample accounts
           </h2>
           <p className="text-sm text-[#5c5852] leading-relaxed mb-5">
-            Paste your <code className="font-mono text-xs text-[#141413]">sa_live_...</code> or{" "}
-            <code className="font-mono text-xs text-[#141413]">sa_sandbox_...</code> key to check{" "}
-            <code className="font-mono text-xs text-[#141413]">/api/v1/accounts</code>,{" "}
-            <code className="font-mono text-xs text-[#141413]">/api/v1/runs</code>, and{" "}
-            <code className="font-mono text-xs text-[#141413]">/api/v1/usage</code>. Keys travel in
-            request headers only—never in URLs.
+            Paste your live or sandbox key below to view your workspace, sample accounts, recent
+            syncs, and remaining lookups. Keys travel in request headers only—never in URLs.
           </p>
 
           <form onSubmit={handleTestConnection} className="flex flex-col sm:flex-row gap-3">
@@ -618,7 +614,7 @@ curl -s "${origin}/api/v1/usage" \\
                   </div>
                 </div>
                 <div className="p-3.5 rounded-xl bg-[#faf9f5] border border-black/8">
-                  <div className="text-[11px] text-[#6b665e] mb-0.5">Tenant ID</div>
+                  <div className="text-[11px] text-[#6b665e] mb-0.5">Workspace ID</div>
                   <div className="text-xs font-mono font-medium text-[#141413] truncate">
                     {workspace.tenant_id}
                   </div>
@@ -645,7 +641,7 @@ curl -s "${origin}/api/v1/usage" \\
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[#141413]">
-                      Returned Pure Corporate Accounts (/api/v1/accounts)
+                      Sample Accounts
                     </span>
                     <button
                       type="button"
@@ -654,7 +650,7 @@ curl -s "${origin}/api/v1/usage" \\
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f0eee6] hover:bg-[#e5e2d9] text-xs font-medium text-[#141413] transition-colors cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>{downloadingCsv ? "Exporting..." : "Download CSV (Header Auth)"}</span>
+                      <span>{downloadingCsv ? "Exporting..." : "Download CSV"}</span>
                     </button>
                   </div>
                   <div className="overflow-x-auto rounded-xl border border-black/10">
@@ -694,7 +690,7 @@ curl -s "${origin}/api/v1/usage" \\
 
               <div className="p-4 rounded-xl bg-[#faf9f5] border border-black/8">
                 <div className="text-xs font-semibold text-[#141413] mb-2">
-                  Latest Sync Runs (/api/v1/runs)
+                  Recent Syncs
                 </div>
                 {runs.length > 0 ? (
                   <div className="space-y-2">
@@ -718,7 +714,7 @@ curl -s "${origin}/api/v1/usage" \\
                   </div>
                 ) : (
                   <p className="text-xs text-[#6b665e]">
-                    {runsNote || "No sync runs found for this workspace yet."}
+                    {runsNote || "No sync runs yet. Your updates will show up here after your first Monday delivery."}
                   </p>
                 )}
               </div>
@@ -729,14 +725,14 @@ curl -s "${origin}/api/v1/usage" \\
         {/* Live Clay Single-Account Enrich Tester */}
         <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7 mb-10">
           <div className="text-xs font-medium text-[#2e6f40] mb-1.5">
-            Live Clay &amp; REST Enrich Test (POST /api/v1/accounts/enrich)
+            Single-Company Lookup
           </div>
           <h2 className="text-xl font-serif font-medium text-[#141413] mb-2">
-            Test flat corporate lookup by domain or company name
+            Look up any company by domain or name
           </h2>
           <p className="text-xs sm:text-sm text-[#5c5852] mb-4">
-            Uses the same header-only <code className="font-mono">x-api-key</code> above (or public
-            sandbox if blank). Returns pure corporate fields only.
+            Uses your key above, or runs on free sample data if left blank. Returns verified company
+            fields only.
           </p>
           <form onSubmit={handleEnrichTest} className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <input
@@ -767,7 +763,7 @@ curl -s "${origin}/api/v1/usage" \\
             <div className="mt-4 bg-[#141413] text-[#faf9f5] rounded-xl p-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-mono text-[#86efac]">
-                  JSON Response from POST /api/v1/accounts/enrich
+                  Lookup Result (JSON)
                 </span>
                 <button
                   type="button"
@@ -813,14 +809,12 @@ curl -s "${origin}/api/v1/usage" \\
                 </button>
               </div>
               <h3 className="text-xl font-serif font-medium text-[#141413] mb-2">
-                Query accounts or pull Monday deltas
+                Pull accounts and Monday updates
               </h3>
               <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed mb-4">
-                Pull JSON or CSV from <code className="font-mono">/api/v1/accounts</code>, enrich
-                via <code className="font-mono">/api/v1/accounts/enrich</code> or{" "}
-                <code className="font-mono">/batch</code>, or read{" "}
+                Fetch JSON or CSV, enrich any company domain in batch, or read our{" "}
                 <Link href="/openapi.json" className="text-[#2e6f40] underline underline-offset-2">
-                  /openapi.json
+                  API specification (OpenAPI)
                 </Link>
                 .
               </p>
@@ -836,7 +830,7 @@ curl -s "${origin}/api/v1/usage" \\
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40]">
                   <Terminal className="w-4 h-4" />
-                  <span>Private Multi-Tenant MCP</span>
+                  <span>Private AI Connection (MCP)</span>
                 </div>
                 <button
                   type="button"
@@ -852,11 +846,11 @@ curl -s "${origin}/api/v1/usage" \\
                 </button>
               </div>
               <h3 className="text-xl font-serif font-medium text-[#141413] mb-2">
-                Query inside Claude, ChatGPT &amp; Cursor
+                Search inside Claude, ChatGPT &amp; Cursor
               </h3>
               <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed mb-4">
-                Add this snippet to your MCP settings. Every call scopes strictly to your workspace
-                and returns pure corporate records with source links.
+                Add this snippet to your MCP settings. Your AI assistant only sees your workspace
+                accounts and source links.
               </p>
               <pre className="p-3.5 rounded-xl bg-[#faf9f5] border border-black/8 text-[11px] font-mono text-[#141413] overflow-x-auto leading-relaxed">
                 <code>{mcpSnippet}</code>
@@ -886,12 +880,11 @@ curl -s "${origin}/api/v1/usage" \\
                 </button>
               </div>
               <h3 className="text-xl font-serif font-medium text-[#141413] mb-2">
-                Register signed Monday push webhooks
+                Send Monday updates to your tools
               </h3>
               <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed mb-4">
-                Push flat corporate records directly into Clay, Zapier, Make, or{" "}
-                <code className="font-mono">n8n-nodes-salesautonomy</code> with automatic HMAC
-                signatures and dead-letter replay.
+                Push new and updated accounts straight into Clay, Zapier, Make, or n8n. Every
+                webhook is signed and failed deliveries retry automatically.
               </p>
               <pre className="p-3.5 rounded-xl bg-[#faf9f5] border border-black/8 text-[11px] font-mono text-[#141413] overflow-x-auto leading-relaxed">
                 <code>{webhookSnippet}</code>
@@ -899,29 +892,28 @@ curl -s "${origin}/api/v1/usage" \\
             </div>
           </div>
 
-          {/* Card 4: HubSpot & Salesforce Managed Batch Sync */}
+          {/* Card 4: HubSpot & Salesforce Managed Sync */}
           <div className="bg-[#f0eee6] border border-black/12 rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] mb-3">
                 <Building2 className="w-4 h-4" />
-                <span>HubSpot &amp; Salesforce Batch Sync</span>
+                <span>HubSpot &amp; Salesforce Sync</span>
               </div>
               <h3 className="text-xl font-serif font-medium text-[#141413] mb-2">
-                Safe CRM upserts &amp; key management
+                Safe CRM updates &amp; key management
               </h3>
               <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed mb-4">
-                Our engineering team wires your HubSpot Private App or Salesforce Connected App into
-                your isolated AES-256-GCM vault during setup. Updates match strictly on company
-                domain and never overwrite rep notes.
+                We connect your HubSpot or Salesforce with encrypted storage during setup. Updates
+                match on company domain and never overwrite rep notes.
               </p>
               <ul className="space-y-2 text-xs sm:text-sm text-[#141413] mb-6">
                 <li className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                  <span>Need a new client API key, key rotation, or agency sub-tenant?</span>
+                  <span>Need a new API key, key rotation, or a separate agency client workspace?</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                  <span>Want to add white-label CRM field prefixes for an agency client?</span>
+                  <span>Want custom CRM field labels for an agency client?</span>
                 </li>
               </ul>
             </div>
@@ -936,7 +928,7 @@ curl -s "${origin}/api/v1/usage" \\
                 href="/llms.txt"
                 className="min-h-[42px] px-4 py-2 rounded-xl bg-white border border-black/14 hover:bg-[#faf9f5] text-[#141413] text-xs font-medium inline-flex items-center justify-center transition-colors"
               >
-                Read /llms.txt Guide
+                Read AI &amp; API Docs
               </Link>
             </div>
           </div>

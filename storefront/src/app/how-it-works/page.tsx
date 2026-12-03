@@ -11,16 +11,16 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "How It Works — 14-Day Custom Vertical Database Build | Sales Autonomy",
+  title: "How It Works — Custom Account Databases in 5–7 or 14 Days | Sales Autonomy",
   description:
-    "Approve 50 free sample accounts in 48 hours. We build your complete pure corporate database in 14 days and sync Monday updates straight into your stack.",
+    "Approve 50 free sample accounts in 48 hours. We build your verified company database in 5–7 or 14 days and sync Monday updates straight into your CRM or Clay.",
 };
 
 const THREE_PHASES = [
   {
     num: "Step 01 · 48 Hours · $0",
     title: "Approve 50 sample accounts first",
-    body: "Tell us which companies qualify in 60 seconds. We deliver 50 real, parent-matched companies with custom columns and live source links before you spend a dollar.",
+    body: "Tell us who qualifies in 60 seconds. We send 50 real, parent-grouped companies with custom columns and source links before you spend a dollar.",
   },
   {
     num: "Step 02 · 5–7 Days ($3,500) or 14 Days ($4,500)",
@@ -37,27 +37,27 @@ const THREE_PHASES = [
 const DELIVERY_SURFACES = [
   {
     icon: Webhook,
-    badge: "Surface 01 · Push",
-    title: "Webhooks, Clay, Zapier, Make & n8n",
-    body: "Signed HMAC webhooks push flat JSON records straight into Clay tables and workflow builders every Monday morning.",
+    badge: "Option 01 · Automation",
+    title: "Clay, Zapier, Make & n8n",
+    body: "Secure webhooks push clean company records straight into your Clay tables and workflow tools every Monday morning.",
   },
   {
     icon: Building2,
-    badge: "Surface 02 · CRM Sync",
-    title: "HubSpot & Salesforce Batch Sync",
-    body: "Safe domain-matched company upserts update custom properties cleanly without ever overwriting rep notes or open deals.",
+    badge: "Option 02 · CRM Sync",
+    title: "HubSpot & Salesforce Sync",
+    body: "Safe domain-matched updates fill custom company fields without ever overwriting rep notes, owners, or open deals.",
   },
   {
     icon: Database,
-    badge: "Surface 03 · Pull & Sheets",
-    title: "REST API, OpenAPI & Google Sheets",
-    body: "Pull incremental updates via cursor sync (/api/v1/sync/changes), query /api/v1/accounts, export CSV, or import /api/v1/openapi.json.",
+    badge: "Option 03 · API & Sheets",
+    title: "REST API, CSV & Google Sheets",
+    body: "Pull weekly updates via our REST API, export filtered CSV files anytime, or sync straight into Google Sheets.",
   },
   {
     icon: Terminal,
-    badge: "Surface 04 · AI Assistants",
-    title: "Private Multi-Tenant MCP",
-    body: "Connect your scoped header key to /api/mcp so reps and operators query live corporate accounts inside Claude, ChatGPT, and Cursor.",
+    badge: "Option 04 · AI Assistants",
+    title: "Private AI Connection (MCP)",
+    body: "Connect your private API key so your team can search live company accounts right inside Claude, ChatGPT, and Cursor.",
   },
 ];
 
@@ -113,9 +113,8 @@ export default function HowItWorksPage() {
             How we build your verified account database.
           </h1>
           <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed mb-8">
-            Public records and live websites hold facts standard databases miss. We clean, match,
-            and verify pure corporate accounts—then sync them straight into the tools you already
-            use.
+            Public records and live websites hold facts standard databases miss. We clean, group,
+            and verify company accounts—then sync them straight into the tools you already use.
           </p>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <Link
@@ -159,15 +158,14 @@ export default function HowItWorksPage() {
       <section className="py-20 px-6 max-w-6xl mx-auto border-b border-black/10">
         <div className="max-w-2xl mb-12">
           <p className="text-xs font-medium text-[#2e6f40] mb-2">
-            Zero New Dashboards · Four Native Delivery Surfaces
+            No New Dashboard · Four Ways Your Data Lands
           </p>
           <h2 className="text-3xl sm:text-4xl font-serif tracking-tight text-[#141413] font-medium mb-3">
-            Data lands straight inside your existing stack.
+            Data lands straight inside the tools you already use.
           </h2>
           <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-            Every build includes pure corporate accounts—verified domains, public team URLs, and
-            target buyer titles ready for Clay or your existing email finder. We never sell personal
-            email lists.
+            Every build delivers verified company data—clean domains, public team URLs, and target
+            buyer titles ready for Clay or your email finder. We never sell personal email lists.
           </p>
         </div>
 
@@ -252,7 +250,7 @@ export default function HowItWorksPage() {
             <div className="md:col-span-8">
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] mb-2">
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Approve 50 Accounts Free · 14-Day Live Guarantee</span>
+                <span>Approve 50 Accounts Free · On-Time Delivery Guarantee</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413] mb-3">
                 See real companies from your market before paying a dollar.
@@ -261,8 +259,8 @@ export default function HowItWorksPage() {
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0" />
                   <span>
-                    $3,500 Proven Vertical build (5–7 days) or $4,500 Custom Build (14 days)—50%
-                    upfront after sample approval, 50% on delivery.
+                    $3,500 Proven Vertical Build (5–7 days) or $4,500 Custom Build (14 days). Pay
+                    50% after sample approval and 50% on delivery.
                   </span>
                 </li>
                 <li className="flex items-center gap-2">

@@ -7,7 +7,7 @@ import { PartnerProgramClient } from "@/components/PartnerProgramClient";
 export const metadata: Metadata = {
   title: "Partners & Builder Bounty — Earn $250–$500 or 20% Recurring",
   description:
-    "Build Clay tables or n8n workflows for $250–$500 cash, earn 20% recurring commission ($300/mo) as a Clay or outbound agency partner, or build native OpenAPI and MCP integrations.",
+    "Earn $250–$500 building Clay or n8n workflows, earn 20% recurring ($300/mo) as an agency partner, or build native REST API and MCP integrations.",
 };
 
 export default function PartnersPage() {
@@ -25,11 +25,11 @@ export default function PartnersPage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-3xl">
               <h1 className="text-4xl sm:text-5xl font-serif tracking-[-0.024em] leading-[1.06] text-[#141413] font-medium mb-4">
-                Build on our corporate data. Earn cash or 20% recurring.
+                Build on our company data. Earn cash or 20% recurring.
               </h1>
               <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed">
-                We supply parent-matched corporate accounts with verified domains and zero personal
-                PII. You build the workflows, run client campaigns, or ship native integrations.
+                We supply clean parent-company records with verified domains and zero personal
+                emails. You build the workflows, run client campaigns, or ship native integrations.
               </p>
             </div>
             <Link

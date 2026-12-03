@@ -79,8 +79,8 @@ export default async function RootLayout({
                     <SalesAutonomyWordmark className="text-[22px]" />
                   </Link>
                   <p className="text-sm text-[#5c5852] leading-relaxed mb-5">
-                    Custom account databases built from scratch for your market, continuously
-                    enriched, and synced weekly straight to HubSpot, Salesforce, Clay, CSV, or API.
+                    Custom company databases built for your market, verified from public records,
+                    and synced weekly straight into HubSpot, Salesforce, Clay, CSV, or API.
                   </p>
                   <Link
                     href="/pilot"
@@ -106,7 +106,7 @@ export default async function RootLayout({
                       </li>
                       <li>
                         <Link href="/sample" className="hover:text-[#141413] transition-colors">
-                          Live Corporate Sample
+                          Live Account Sample
                         </Link>
                       </li>
                       <li>
@@ -206,8 +206,8 @@ export default async function RootLayout({
 
               <div className="pt-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs text-[#6b665e]">
                 <p>
-                  &copy; {new Date().getFullYear()} sales autonomy &middot; Custom B2B Account Data
-                  &middot; Non-FCRA.
+                  &copy; {new Date().getFullYear()} sales autonomy &middot; Custom B2B Company Data
+                  &middot; B2B Research Only (Non-FCRA).
                 </p>
                 <p>Built to plug straight into HubSpot, Salesforce, Clay, CSV, API, and MCP.</p>
               </div>

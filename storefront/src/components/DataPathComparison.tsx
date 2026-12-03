@@ -121,7 +121,7 @@ export function DataPathComparison() {
           </div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.08] text-xs font-medium text-[#141413]">
             <RefreshCw className="w-3.5 h-3.5 text-[#2e6f40]" />
-            <span>Continuously enriched &amp; synced weekly</span>
+            <span>Verified &amp; synced every Monday</span>
           </div>
         </div>
 
@@ -131,7 +131,7 @@ export function DataPathComparison() {
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5c5852] mb-3">
                 <Globe className="w-3.5 h-3.5 text-[#141413]" />
-                <span>1. Disparate Sources</span>
+                <span>1. Public Sources &amp; Live Web</span>
               </div>
               <div className="space-y-2">
                 {SOURCES.map((source) => (

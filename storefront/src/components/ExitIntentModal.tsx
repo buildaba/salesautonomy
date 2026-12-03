@@ -262,8 +262,7 @@ export function ExitIntentModal() {
               <div className="border-t border-black/[0.08]">
                 <div className="px-4 py-2.5 bg-[#f5f2ea] border-b border-black/[0.07] flex flex-wrap items-center justify-between gap-2 text-xs text-[#5c5852]">
                   <span>
-                    18 deduplicated parent groups &middot; 14 live corporate domains &middot; 0
-                    personal PII
+                    18 parent companies &middot; 14 live websites &middot; 0 personal emails
                   </span>
                   <button
                     type="button"

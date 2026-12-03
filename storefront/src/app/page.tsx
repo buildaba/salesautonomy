@@ -115,23 +115,23 @@ const STEPS = [
 const FAQS: FAQItem[] = [
   {
     q: 'Do we have to learn or log into another dashboard?',
-    a: 'No. There is no new dashboard to manage. We push clean account records straight into HubSpot, Salesforce, Clay, CSV sheets, REST API, or your private MCP key inside Claude and ChatGPT.',
+    a: 'No. We push clean company records straight into HubSpot, Salesforce, Clay, CSV sheets, REST API, or Claude and ChatGPT.',
   },
   {
     q: 'Do you sell personal contact emails, or how do we find contacts?',
-    a: 'We deliver strictly verified company data—clean parent companies, verified domains, public leadership pages, and target buyer titles. That plugs straight into Clay or your email finder. If you need help wiring your own email-finder key inside your CRM, we connect it during setup.',
+    a: 'We deliver strictly verified company data—clean parent companies, verified domains, public leadership pages, and target buyer titles. That plugs straight into Clay or your email finder. If you need help connecting your own email-finder key inside your CRM, we wire it during setup.',
   },
   {
     q: 'Can we inspect real accounts before paying anything?',
-    a: 'Yes. Tell us which companies you sell to and we will deliver 50 real, verified sample accounts within 48 hours for free. You approve the exact format and accuracy before we build the full database.',
+    a: 'Yes. Tell us who you sell to and we will send 50 verified sample accounts within 48 hours for free. You approve the format and accuracy before we build the full database.',
   },
   {
-    q: 'What is the difference between Proven Vertical ($3,500) and Custom Build ($4,500)?',
-    a: 'Proven Vertical starts from one of our 8 ready data pipelines (Healthcare, Fleets, K-12, Permits, GovCon, Benefits, and more), still built fresh to your exact filters and 5 custom columns in 5–7 days. Custom Build wires brand-new public sources from scratch for any niche outside our catalog in 14 days.',
+    q: 'What is the difference between Proven Vertical Build ($3,500) and Custom Build ($4,500)?',
+    a: 'Proven Vertical Build starts from one of our 8 ready markets (Healthcare, Fleets, K-12, Permits, GovCon, Benefits, and more), built fresh to your exact filters and 5 custom columns in 5–7 days. Custom Build wires brand-new public sources from scratch for any niche outside our catalog in 14 days.',
   },
   {
-    q: 'Do we keep the entire database if we pause weekly updates?',
-    a: 'Yes. Every company record, custom fit column, and source link delivered stays 100% yours forever.',
+    q: 'Do we keep the entire database if we pause Weekly Sync?',
+    a: 'Yes. Every company record, custom column, and source link delivered stays yours to keep and use.',
   },
 ];
 
@@ -206,7 +206,7 @@ export default function HomePage() {
                 },
                 {
                   icon: Clock,
-                  title: 'On-Time Live Guarantee',
+                  title: 'On-Time Delivery Guarantee',
                   desc: 'Proven verticals live in 5–7 days, custom builds in 14—or we finish free.',
                 },
               ].map((item) => {
@@ -451,8 +451,8 @@ export default function HomePage() {
                         desc: 'Written non-solicitation and white-label delivery available for outbound agencies and consultants.',
                       },
                       {
-                        title: 'Private API & MCP included',
-                        desc: 'Every build includes a scoped API key so your team or Claude/ChatGPT can query your database in plain English.',
+                        title: 'Private API & AI Access',
+                        desc: 'Every build includes a private API key so your team, Claude, or ChatGPT can search your database in plain English.',
                       },
                       {
                         title: 'Bring-your-own-key setup',
@@ -509,12 +509,12 @@ export default function HomePage() {
                 </div>
                 <div>
                   <div className="text-sm font-semibold text-[#141413] mb-1">
-                    Approve 50 Accounts First + On-Time Live Guarantee
+                    Approve 50 Accounts First + On-Time Delivery Guarantee
                   </div>
                   <p className="text-xs sm:text-sm text-[#3d3a34] leading-relaxed">
-                    You inspect 50 real accounts before paying a dollar. Once you approve, pay half
+                    Inspect 50 real accounts before paying a dollar. Once you approve, pay half
                     upfront and half on delivery (Day 7 for proven verticals, Day 14 for custom
-                    builds)&mdash;if we miss the deadline, we waive the second half and finish free.
+                    builds). If we miss the deadline, we waive the second half and finish free.
                   </p>
                 </div>
               </div>

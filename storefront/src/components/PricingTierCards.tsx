@@ -45,11 +45,12 @@ export function PricingTierCards() {
               </div>
               <div>
                 <div className="text-sm font-medium text-[#141413]">
-                  Optional Weekly Monday Sync{" "}
+                  Optional Weekly Sync{" "}
                   <span className="text-[#2e6f40] font-semibold">+$1,500/mo</span>
                 </div>
                 <p className="text-xs text-[#5c5852] mt-0.5 leading-relaxed">
-                  Keep either build fresh every week. Cancel anytime and keep 100% of your data.
+                  Keep either build fresh every Monday (includes up to 5,000 monthly API/MCP
+                  lookups). Cancel anytime and keep 100% of delivered records.
                 </p>
               </div>
             </div>
@@ -176,14 +177,14 @@ export function PricingTierCards() {
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2.5">
                   <span className="text-xs font-medium text-[#86efac]">
-                    Any Niche &middot; Bespoke Sources
+                    Any Niche &middot; Custom Sources
                   </span>
                   <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/12 text-white">
                     14 Days
                   </span>
                 </div>
                 <h3 className="text-2xl font-serif font-medium text-white mb-2">
-                  Custom Build From Scratch
+                  Custom Build
                 </h3>
                 <p className="text-sm text-white/75 leading-relaxed mb-6">
                   Selling into a specialized niche outside our catalog? We wire new public records
@@ -228,7 +229,7 @@ export function PricingTierCards() {
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <div className="text-center text-xs text-white/55">
-                  Backed by our on-time live-or-free guarantee
+                  Backed by our on-time delivery guarantee
                 </div>
               </div>
             </div>

@@ -50,12 +50,12 @@ export default function PricingPage() {
               </div>
               <div>
                 <div className="text-sm font-semibold text-[#141413] mb-1">
-                  Approve 50 Accounts Free + On-Time Live Guarantee
+                  Approve 50 Accounts Free + On-Time Delivery Guarantee
                 </div>
                 <p className="text-xs sm:text-sm text-[#3d3a34] leading-relaxed">
                   Inspect 50 verified accounts before spending a dollar. Once you approve, pay half
                   at kickoff and half on delivery (Day 7 for proven verticals, Day 14 for custom
-                  builds)&mdash;if we miss the deadline, we waive the second half and finish free.
+                  builds). If we miss the deadline, we waive the second half and finish free.
                 </p>
               </div>
             </div>
@@ -72,7 +72,7 @@ export default function PricingPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {[
             {
-              code: "01 · Pure Corporate Data",
+              code: "01 · Company Data Only",
               title: "Built for Your Email & CRM Stack",
               body: "Clean parent records, verified domains, and target buyer titles plug straight into Clay or your email tool—zero personal email reselling.",
             },

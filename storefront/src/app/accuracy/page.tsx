@@ -3,47 +3,47 @@ import Link from "next/link";
 import { ArrowRight, Check, ShieldCheck, AlertTriangle } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Data Accuracy, GAO/OIG Audits & Pure Corporate Standards — Sales Autonomy",
+  title: "Data Accuracy & Verification Standards — Sales Autonomy",
   description:
-    "Raw public datasets carry a 40%–48% error rate on self-reported fields. See how our 4-Gate verification pipeline builds clean, source-linked corporate databases.",
+    "Raw public files have up to 48% errors on self-reported fields. See the 4 checks we run to build clean, source-linked company databases.",
 };
 
 const GAO_OIG_AUDIT_TABLE = [
   {
-    agency: "CMS NPPES & Care Compare",
+    agency: "CMS Clinic & Care Directories",
     auditFinding:
-      "HHS-OIG audits found 48% of self-reported provider addresses were inaccurate and 67% of nursing facilities had reporting gaps.",
+      "Federal audits found 48% of self-reported clinic addresses were wrong and 67% of nursing facilities had reporting gaps.",
     whatRots:
-      "Self-reported practice mailing addresses, disconnected call-center phones, and outsourced billing firms listed on raw forms.",
+      "Self-reported mailing addresses, disconnected call-center phones, and outsourced billing firms listed on raw forms.",
     whatWeTrust:
-      "Organization NPI-2 entity records, FDA 510(k) clearances, and state clinic licenses cross-checked against each group's live website today.",
+      "Official organization clinic filings, FDA clearances, and state clinic licenses cross-checked against each group's live website today.",
   },
   {
-    agency: "DOL Form 5500 & H-1B LCA",
+    agency: "DOL Form 5500 Benefit Filings",
     auditFinding:
-      "DOL-OIG and GAO audits documented a 7 to 9.5 month Form 5500 lag plus PEO holding-trust confusion and outside CPA signers.",
+      "Federal audits found a 7 to 9.5 month filing lag plus holding-trust confusion and outside CPA signers.",
     whatRots:
-      "Holding-trust mailing addresses, third-party CPA signers, and stale single-year headcount estimates.",
+      "Holding-trust mailing addresses, outside CPA signers, and stale single-year headcount estimates.",
     whatWeTrust:
-      "9-digit IRS EIN corporate spines and audited benefit schedules paired with current operational filings and live company websites.",
+      "Verified 9-digit IRS tax IDs (EINs) and audited benefit schedules paired with current operating filings and live websites.",
   },
   {
-    agency: "U.S. DOT FMCSA (MCS-150 vs. L&I)",
+    agency: "U.S. DOT Commercial Fleet Records",
     auditFinding:
-      "DOT-OIG audits found self-reported MCS-150 truck counts go stale for up to 24 months and mix in single-truck permit runners.",
+      "DOT audits found self-reported truck counts go stale for up to 24 months and mix in single-truck operators.",
     whatRots:
-      "Biennial self-reported vehicle guesses, third-party permit-runner webmail accounts, and inactive 1-truck operators.",
+      "Self-reported truck guesses, permit-runner Gmail addresses, and inactive 1-truck operators.",
     whatWeTrust:
-      "Underwriter-filed Form BMC-35 and BMC-91X insurance filings plus active weigh-station inspection records on 15–500+ truck commercial fleets.",
+      "Active insurer-filed commercial coverage records and weigh-station inspections on 15–500+ truck fleets.",
   },
   {
-    agency: "SAM.gov & USAspending",
+    agency: "SAM.gov & Federal Contract Awards",
     auditFinding:
-      "GAO procurement audits flagged virtual-office addresses, registered agents, and dormant shell registrants in raw SAM downloads.",
+      "GAO audits flagged virtual offices, registered agents, and inactive shell accounts in raw SAM downloads.",
     whatRots:
       "Registered-agent mailing addresses, unverified size claims, and inactive registrations with zero contract awards.",
     whatWeTrust:
-      "12-character UEI corporate records, verified entity domains, and expiration dates strictly paired with active USAspending awards.",
+      "Active federal contractor IDs (UEIs), verified company domains, and renewal dates paired with live contract awards.",
   },
   {
     agency: "OSHA, EPA, SBA & City Permits",
@@ -52,7 +52,7 @@ const GAO_OIG_AUDIT_TABLE = [
     whatRots:
       "Raw permit shell LLC names and third-party expediter or engineering firm addresses.",
     whatWeTrust:
-      "Federal OSHA inspection dates, bank-underwritten SBA 504 approvals, and state-licensed contractors matched by parcel address back to the operating company.",
+      "Federal OSHA inspection dates, bank-underwritten SBA 504 approvals, and state-licensed contractors matched back to the operating company.",
   },
 ];
 
@@ -63,33 +63,32 @@ export default function AccuracyPage() {
       <section className="max-w-6xl mx-auto px-6 pb-16 border-b border-black/10">
         <div className="max-w-3xl">
           <p className="text-xs font-medium text-[#2e6f40] mb-3">
-            GAO &amp; OIG Audit-Informed Engineering · 4 Verification Gates · Pure Corporate Data
+            How We Verify Data · 4 Quality Checks · Company Records Only
           </p>
           <h1 className="text-4xl sm:text-5xl md:text-[3.5rem] font-serif tracking-tight leading-[1.08] text-[#141413] font-medium mb-5">
             Raw public data is up to 48% broken. Here is how we clean it.
           </h1>
           <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed">
-            Anyone can download a government CSV. Federal Inspector General (OIG) and GAO audits
-            prove raw self-reported files are full of 9-month lags, real-estate shell LLCs, and
-            stale addresses. We isolate <strong>enforced corporate filings</strong>, cross-check live
-            company domains, and attach direct source links to every account.
+            Anyone can download a government CSV. Federal Inspector General and GAO audits show raw
+            self-reported files are full of 9-month lags, real-estate shell LLCs, and stale
+            addresses. We isolate <strong>verified official filings</strong>, check live websites,
+            and attach direct source links to every account.
           </p>
         </div>
       </section>
 
-      {/* Section 1: Federal Audit Matrix */}
+      {/* Section 1: Federal Audit Breakdown */}
       <section className="max-w-6xl mx-auto px-6 py-20 border-b border-black/10">
         <div className="mb-12 max-w-3xl">
           <p className="text-xs font-medium text-[#2e6f40] mb-2">
-            01 · The Federal Watchdog Audit Matrix (GAO &amp; OIG Findings)
+            01 · Why Raw Government Files Fail (GAO &amp; OIG Audits)
           </p>
           <h2 className="text-3xl sm:text-4xl font-serif tracking-tight text-[#141413] font-medium mb-3">
-            We separate casual self-reports from enforced corporate truth.
+            We separate self-reported guesses from verified filings.
           </h2>
           <p className="text-base text-[#5c5852] leading-relaxed">
-            Inside every agency sit two very different kinds of fields: numbers a company casually
-            typed two years ago, and records verified by an underwriter, bank, inspector, or payment
-            system.
+            Government files mix two kinds of data. Some fields are old numbers a company casually
+            typed years ago. Others are verified by an insurer, bank, inspector, or payment system.
           </p>
         </div>
 
@@ -110,7 +109,7 @@ export default function AccuracyPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl bg-[#faf9f5] border border-black/8">
                   <div className="text-xs font-medium text-[#6b665e] mb-1">
-                    What Rots in Raw Public Files (Quarantined)
+                    What we filter out
                   </div>
                   <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed">
                     {row.whatRots}
@@ -118,7 +117,7 @@ export default function AccuracyPage() {
                 </div>
                 <div className="p-4 rounded-xl bg-[#ecfdf5]/60 border border-[#a7f3d0]">
                   <div className="text-xs font-medium text-[#2e6f40] mb-1">
-                    What Our Pipeline Trusts &amp; Cross-Checks (Ground Truth)
+                    What we verify and keep
                   </div>
                   <p className="text-xs sm:text-sm text-[#141413] leading-relaxed">
                     {row.whatWeTrust}
@@ -130,15 +129,15 @@ export default function AccuracyPage() {
         </div>
       </section>
 
-      {/* Section 2: 4 Pure Corporate Quality Gates */}
+      {/* Section 2: 4 Quality Checks */}
       <section className="py-20 bg-[#f0eee6]/55 border-b border-black/10">
         <div className="max-w-6xl mx-auto px-6">
           <div className="mb-12 max-w-2xl">
             <p className="text-xs font-medium text-[#2e6f40] mb-2">
-              02 · Four Deterministic Gates Before Any Account Ships
+              02 · Four Checks Every Account Must Pass
             </p>
             <h2 className="text-3xl sm:text-4xl font-serif tracking-tight text-[#141413] font-medium mb-3">
-              How every custom database passes QA before delivery.
+              How every database passes quality review before delivery.
             </h2>
           </div>
 
@@ -146,22 +145,22 @@ export default function AccuracyPage() {
             <div className="bg-white border border-black/10 rounded-2xl p-7 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-0.5 rounded-md mb-3">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Gate 1 · Source Authority Precedence
+                Check 1 · Official Filings Win
               </div>
               <h3 className="text-xl font-serif font-medium text-[#141413] mb-2">
-                Official filings always outrank web scrapes
+                Official filings always outrank open web lookups
               </h3>
               <p className="text-sm text-[#5c5852] leading-relaxed">
-                We rank every data source from Tier 1 (federal filings) through Tier 5 (open web).
-                Once an official filing or state license confirms a corporate fact, a lower-trust
-                scrape can never overwrite it.
+                We rank every source from Tier 1 (federal filings) through Tier 5 (open web). Once
+                an official filing or state license confirms a fact, a lower-trust web source can
+                never overwrite it.
               </p>
             </div>
 
             <div className="bg-white border border-black/10 rounded-2xl p-7 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-0.5 rounded-md mb-3">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Gate 2 · Parent-Company Rollup
+                Check 2 · Parent-Company Grouping
               </div>
               <h3 className="text-xl font-serif font-medium text-[#141413] mb-2">
                 One clean parent account instead of duplicate LLCs
@@ -176,31 +175,30 @@ export default function AccuracyPage() {
             <div className="bg-white border border-black/10 rounded-2xl p-7 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-0.5 rounded-md mb-3">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Gate 3 · Raw Facts Separated From Buyer Criteria
+                Check 3 · Source Facts Separate From Fit Notes
               </div>
               <h3 className="text-xl font-serif font-medium text-[#141413] mb-2">
-                Direct proof URLs and zero guessed fields
+                Direct proof links and zero guessed fields
               </h3>
               <p className="text-sm text-[#5c5852] leading-relaxed">
-                Every custom column keeps the raw observed fact separate from your qualification
-                note, paired with a clickable proof URL and checked date. Unconfirmed facts are
-                marked <code className="font-mono text-xs text-[#141413]">not_verified</code>—never
-                invented.
+                Every custom column separates the source fact from your qualification note, paired
+                with a clickable proof link and check date. If we cannot verify a detail, we mark it
+                unverified—we never guess.
               </p>
             </div>
 
             <div className="bg-white border border-black/10 rounded-2xl p-7 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-0.5 rounded-md mb-3">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Gate 4 · Live Domain Heartbeat &amp; Zero Personal PII
+                Check 4 · Active Website Check &amp; No Personal Data
               </div>
               <h3 className="text-xl font-serif font-medium text-[#141413] mb-2">
-                Proves the company is active today—without selling PII
+                Confirms the company is active today—with zero personal emails
               </h3>
               <p className="text-sm text-[#5c5852] leading-relaxed">
-                Every corporate domain passes live DNS and website checks to confirm active
-                operations and detect live software. We deliver enrichment-ready domains, public
-                team URLs, and buyer titles—never personal emails or mobile numbers.
+                We test every website to confirm the company is active and see what software they
+                run. You get clean company domains, public team pages, and buyer titles—never
+                personal emails or mobile numbers.
               </p>
             </div>
           </div>
@@ -212,38 +210,38 @@ export default function AccuracyPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-7">
             <p className="text-xs font-medium text-[#2e6f40] mb-2">
-              03 · Compliance &amp; Privacy Built Into Postgres
+              03 · Compliance &amp; Privacy Built In
             </p>
             <h2 className="text-3xl sm:text-4xl font-serif tracking-tight text-[#141413] font-medium mb-4">
-              Public-record provenance. Pure corporate data. Strictly Non-FCRA.
+              Verified public sources. Company data only. Strictly Non-FCRA.
             </h2>
             <p className="text-base text-[#5c5852] leading-relaxed mb-6">
-              Our legal and security guardrails live directly in our database schema across every
-              webhook, CRM sync, REST API query, and private MCP call:
+              Our privacy and compliance rules apply automatically to every file, CRM sync, API
+              call, and AI lookup:
             </p>
             <ul className="space-y-3.5 text-sm text-[#141413]">
               <li className="flex items-start gap-3">
                 <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                 <span>
-                  <strong>17 U.S.C. § 105 &amp; OPEN Government Data Act:</strong> Official public
-                  feeds are ingested via sanctioned downloads and APIs with immutable timestamps and
-                  zero paywall circumvention.
+                  <strong>Public Records Only (17 U.S.C. § 105):</strong> We pull directly from
+                  official government downloads and APIs with clear timestamps. We never bypass
+                  paywalls.
                 </span>
               </li>
               <li className="flex items-start gap-3">
                 <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                 <span>
-                  <strong>Zero Personal PII Stored or Resold:</strong> We deliver verified
-                  corporate entities only—never personal email lists, private mobile numbers,
-                  patient PHI, or individual sole proprietors.
+                  <strong>Zero Personal Data Stored or Resold:</strong> We deliver verified
+                  operating companies only—never personal emails, mobile numbers, patient health
+                  records, or solo individuals.
                 </span>
               </li>
               <li className="flex items-start gap-3">
                 <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                 <span>
-                  <strong>Strict Non-FCRA &amp; Isolated Multi-Tenant RLS:</strong> Built strictly
-                  for B2B commercial research. Agency Partners can deliver into end-client CRMs
-                  through isolated sub-tenants with optional white-label prefixes. See our{" "}
+                  <strong>B2B Use Only &amp; Separate Client Workspaces:</strong> Built strictly for
+                  B2B sales and research. Agencies can sync into client CRMs in separate workspaces
+                  with custom field labels. See our{" "}
                   <Link
                     href="/terms"
                     className="text-[#2e6f40] underline underline-offset-4 font-medium"
@@ -271,11 +269,11 @@ export default function AccuracyPage() {
               Test 50 real accounts from your market—free in 48 hours.
             </h3>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              Check our parent matching, custom columns, verified domains, and source links
-              yourself. Proven Vertical builds are $3,500 one-time in 5–7 days; Custom Builds are
-              $4,500 one-time in 14 days (50% upfront after approval, 50% on delivery—second half
-              waived if we miss the deadline), with optional $1,500/mo weekly sync. View our live
-              automated compliance checks in our{" "}
+              Check our parent grouping, custom columns, verified domains, and source links
+              yourself. Proven Vertical Builds cost $3,500 (5–7 days) and Custom Builds cost $4,500
+              (14 days). Pay half after sample approval and half on delivery—if we miss the
+              deadline, the second half is free. Weekly Sync is optional at $1,500/mo. View our live
+              security checks in our{" "}
               <Link
                 href="/trust"
                 className="text-[#2e6f40] underline underline-offset-4 font-medium"
@@ -296,7 +294,7 @@ export default function AccuracyPage() {
                 href="/sample"
                 className="min-h-[46px] px-6 py-3 rounded-xl bg-white border border-black/14 hover:bg-[#faf9f5] text-[#141413] text-sm font-medium flex items-center justify-center transition-colors"
               >
-                Inspect Live Corporate Sample
+                Inspect Live Account Sample
               </Link>
             </div>
           </div>

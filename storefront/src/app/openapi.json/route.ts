@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
       version: '2026.12.2',
       summary: 'Pure corporate vertical account databases with zero personal PII.',
       description:
-        'Query parent-matched corporate accounts, enrich companies by domain or federal registry ID (NPI, USDOT, EIN), run batch lookups for Clay, mint an instant 50-lookup sandbox key via POST /api/v1/sandbox-keys, check monthly credit usage, install the n8n-nodes-salesautonomy community node, or connect via Streamable HTTP MCP. Explore the Builder Bounty ($250–$500 cash or 1,000 free lookups) and 20% recurring agency commission program at /partners. Zero personal emails or phones are stored or returned.',
+        'Query parent-grouped company accounts, enrich companies by domain or public registry ID (NPI, USDOT, EIN), run batch lookups for Clay, create an instant 50-lookup sandbox key via POST /api/v1/sandbox-keys, check monthly credit usage, install the n8n-nodes-salesautonomy community node, or connect via MCP. Explore the Builder Bounty ($250–$500 cash or 1,000 free lookups) and 20% recurring agency commission program at /partners. Zero personal emails or phones are stored or returned.',
       contact: {
         name: 'Sales Autonomy',
         url: origin,
@@ -94,7 +94,7 @@ export async function GET(req: NextRequest) {
         get: {
           operationId: 'listAccounts',
           tags: ['Accounts'],
-          summary: 'List and filter corporate accounts with SQL pushdown pagination',
+          summary: 'List and filter company accounts with fast pagination',
           description:
             'Filter accounts by normalized domain, state, vertical, keyword, score, or date. Supports JSON and CSV export (up to 1,000 rows for authenticated tenants, 10 rows in sandbox).',
           parameters: [
