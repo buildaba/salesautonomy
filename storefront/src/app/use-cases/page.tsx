@@ -113,7 +113,7 @@ export default function UseCasesPage() {
             <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed">
               Every build is scoped strictly around your exact target companies. Below are four real
               ways sales teams, RevOps leaders, and outbound agencies turn messy markets into clean,
-              enrichment-ready account databases.
+              verified custom account databases.
             </p>
           </div>
         </ScrollReveal>
@@ -225,8 +225,8 @@ export default function UseCasesPage() {
                   desc: "Direct URL and last-checked date so any rep or agent can verify the proof in one click.",
                 },
                 {
-                  title: "4. Enrichment-Ready",
-                  desc: "Verified domains, leadership page URLs, and buyer-title maps ready for your own email tool.",
+                  title: "4. Ready for Your Tools",
+                  desc: "Verified domains, leadership pages, and target buyer titles ready for Clay or your CRM.",
                 },
               ].map((box) => (
                 <div

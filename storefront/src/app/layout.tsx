@@ -2,23 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NavWrapper } from "@/components/NavWrapper";
 import { Header } from "@/components/Header";
-import { AutonomyWingLogo } from "@/components/AutonomyWingLogo";
+import { SalesAutonomyWordmark } from "@/components/AutonomyWingLogo";
 import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://salesautonomy.com"),
   title: {
-    default: "Sales Autonomy — Custom Vertical Account Databases",
-    template: "%s | Sales Autonomy",
+    default: "sales autonomy — Custom Account Databases",
+    template: "%s | sales autonomy",
   },
   description:
-    "We build custom vertical account databases for markets standard contact tools miss—complete with up to 5 custom-researched fit columns, source links, and weekly Monday updates delivered straight to your CRM, Clay, API, or private MCP.",
+    "Own the custom account database other providers miss. Built from scratch for your market, continuously enriched, and synced weekly to your source of truth.",
   openGraph: {
-    title: "Sales Autonomy — Custom Vertical Account Databases",
+    title: "sales autonomy — Custom Account Databases",
     description:
-      "Every real buyer in your niche—researched, parent-matched, backed by source links, and updated weekly in HubSpot, Salesforce, Clay, or private MCP.",
+      "Own the custom account database other providers miss. Built from scratch for your market, continuously enriched, and synced weekly to your source of truth.",
     url: "https://salesautonomy.com",
-    siteName: "Sales Autonomy",
+    siteName: "sales autonomy",
     locale: "en_US",
     type: "website",
   },
@@ -51,17 +51,13 @@ export default function RootLayout({
                 <div className="max-w-sm">
                   <Link
                     href="/"
-                    className="inline-flex items-center gap-2.5 mb-4 hover:opacity-85 transition-opacity"
+                    className="inline-flex items-center mb-4 hover:opacity-75 transition-opacity"
                   >
-                    <AutonomyWingLogo className="w-7 h-7 shrink-0 text-[#141413]" />
-                    <span className="text-[17px] font-medium tracking-[-0.015em] text-[#141413]">
-                      salesautonomy.com
-                    </span>
+                    <SalesAutonomyWordmark className="text-[22px]" />
                   </Link>
                   <p className="text-sm text-[#5c5852] leading-relaxed mb-5">
-                    Custom vertical account databases built strictly to your fit rules and updated
-                    every Monday. No new dashboard to log into—data lands straight in HubSpot,
-                    Salesforce, Clay, CSV, API, or private MCP.
+                    Custom account databases built from scratch for your market, continuously
+                    enriched, and synced weekly straight to HubSpot, Salesforce, Clay, CSV, or API.
                   </p>
                   <Link
                     href="/pilot"

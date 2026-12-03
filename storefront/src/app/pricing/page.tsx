@@ -22,14 +22,14 @@ const PLANS = [
     optionalMonthly: "$0/mo",
     optionalMeta: "Keep 100% of every record forever",
     summary:
-      "Best for sales teams, RevOps leaders, and agencies that want a clean, enrichment-ready vertical account database delivered ready to work.",
+      "Best for sales teams, RevOps leaders, and agencies that want a clean, custom account database built from scratch and ready to work.",
     featured: false,
     features: [
       "Complete account database researched strictly for your exact niche",
       "Local branches rolled up cleanly to true parent companies",
       "Up to 5 custom-researched fit columns built around how you qualify accounts",
       "Raw facts separated from fit notes, with live source URLs and checked dates",
-      "Verified domains, public leadership URLs, and buyer-title mapping",
+      "Verified domains, public leadership pages, and target buyer titles",
       "HubSpot, Salesforce, Clay, CSV, plus private REST API & MCP key included",
     ],
     ctaLabel: "Get 50 Free Sample Accounts",
@@ -50,7 +50,7 @@ const PLANS = [
       "Everything in the Custom Vertical Database build included",
       "Every Monday: newly opened companies, branches, permits, and live tech shifts",
       "Acquisitions, closures, and out-of-fit accounts flagged automatically",
-      "Delta rows synced straight to HubSpot, Salesforce, Clay webhook, or private MCP",
+      "Only new and changed accounts synced straight to HubSpot, Salesforce, Clay, or API",
       "Plain-English weekly change log showing exactly what moved in your market",
       "Cancel monthly sync anytime and keep 100% of every delivered record",
     ],
@@ -300,8 +300,8 @@ export default function PricingPage() {
           {[
             {
               code: "01 · Pure Corporate Data",
-              title: "Enrichment-Ready by Design",
-              body: "We deliver verified domains, leadership URLs, and buyer-title maps ready for your own email tool—or connect your key inside your CRM during setup.",
+              title: "Built for Your Email & CRM Stack",
+              body: "We deliver verified domains, leadership pages, and target buyer titles ready for your email tool—or connect your own key inside your CRM during setup.",
             },
             {
               code: "02 · Pure Data Partner",

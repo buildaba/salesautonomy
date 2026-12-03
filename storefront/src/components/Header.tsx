@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, ArrowRight } from 'lucide-react';
-import { AutonomyWingLogo } from '@/components/AutonomyWingLogo';
+import { AutonomyWingLogo, SalesAutonomyWordmark } from '@/components/AutonomyWingLogo';
 
 // Re-export under previous alias so any secondary route imports remain intact
 export const IsometricCubesLogo = AutonomyWingLogo;
@@ -39,12 +39,9 @@ export function Header() {
         {/* Clean Brand */}
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 text-[#141413] hover:opacity-80 transition-opacity shrink-0"
+          className="inline-flex items-center text-[#141413] hover:opacity-75 transition-opacity shrink-0"
         >
-          <AutonomyWingLogo className="w-7 h-7 shrink-0 text-[#141413]" />
-          <span className="text-[17px] font-medium tracking-[-0.015em] text-[#141413]">
-            salesautonomy.com
-          </span>
+          <SalesAutonomyWordmark />
         </Link>
 
         {/* Clean Center Nav */}

@@ -32,7 +32,7 @@ const USE_CASES = [
     columns: [
       'Live platform detection with confidence score',
       'Active vs. closed status verified automatically',
-      'Clean domains, careers URLs, and buyer-title mapping',
+      'Clean domains, careers links, and target buyer titles',
     ],
   },
   {
@@ -67,11 +67,11 @@ const USE_CASES = [
     tag: 'Fleets, Warehouses & Franchises',
     title: 'Track operating units and ownership shifts',
     summary:
-      'Enumerate regional truck fleets, cold-storage warehouses, or multi-unit franchise operators that standard contact lists ignore or mislabel.',
+      'Find regional truck fleets, cold-storage warehouses, or multi-unit franchise operators that standard contact lists ignore or mislabel.',
     columns: [
       'Active fleet size, facility count, or unit count',
       'Acquisitions, new openings, and operating status changes',
-      'Clean domains, parent hierarchy, and buyer-title mapping',
+      'Clean domains, parent structure, and target buyer titles',
     ],
   },
 ];
@@ -146,7 +146,7 @@ const FAQS: FAQItem[] = [
   },
   {
     q: 'Do you sell personal contact emails, or how do we find contacts?',
-    a: 'We stay strictly on pure corporate account intelligence—clean parent companies, verified domains, public leadership URLs, and target buyer-title mapping. That keeps your data clean and plugs right into your existing Clay or email-finder waterfall. If you do not have one wired yet, we connect your own enrichment key inside your CRM during setup.',
+    a: 'We focus strictly on verified company data—clean parent companies, verified domains, public leadership pages, and target buyer titles. That plugs straight into Clay or your existing email finder. If you do not have one wired yet, we connect your own email-finder key inside your CRM during setup.',
   },
   {
     q: 'Can we inspect real accounts before paying anything?',
@@ -176,22 +176,20 @@ export default function HomePage() {
           <div className="max-w-3xl">
             <ScrollReveal delay={0}>
               <PremiumPill className="mb-7">
-                Custom Vertical Account Databases · Built in 14 Days
+                Custom Account Databases · Built in 14 Days
               </PremiumPill>
             </ScrollReveal>
 
             <ScrollReveal delay={0.07}>
               <h1 className="text-4xl sm:text-6xl lg:text-[4.15rem] font-serif font-medium tracking-[-0.024em] leading-[1.05] text-[#141413] mb-6">
-                Get every real company in your niche&mdash;not another stale lead list.
+                Own the custom account database other providers miss.
               </h1>
             </ScrollReveal>
 
             <ScrollReveal delay={0.14}>
               <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed max-w-2xl mb-9">
-                Standard contact tools miss specialized markets, duplicate local branches, and go
-                stale fast. We build a clean, enrichment-ready account database strictly around your
-                market&mdash;with no new dashboard to log into. Verified rows, source links, and
-                Monday updates flow straight into your CRM, Clay, or AI assistant.
+                Built from scratch for your market, continuously enriched, and synced weekly to your
+                source of truth.
               </p>
             </ScrollReveal>
 
@@ -231,7 +229,7 @@ export default function HomePage() {
                 {
                   icon: RefreshCw,
                   title: 'No New Dashboard',
-                  desc: 'Enrichment-ready domains flow straight into HubSpot, Salesforce, Clay, API, or MCP.',
+                  desc: 'Lands straight in HubSpot, Salesforce, Clay, CSV, or API—no new tool to learn.',
                 },
                 {
                   icon: Clock,
@@ -330,8 +328,8 @@ export default function HomePage() {
                 <div className="text-xs font-medium text-[#6b665e] mb-4">3. Lands directly in</div>
                 <div className="space-y-2.5">
                   {[
-                    { name: 'HubSpot & Salesforce', note: 'Clean upserts—never overwrites rep notes' },
-                    { name: 'Clay Tables & Webhooks', note: 'Enrichment-ready domains pushed every Monday' },
+                    { name: 'HubSpot & Salesforce', note: 'Safe CRM updates—never overwrites rep notes' },
+                    { name: 'Clay Tables & Webhooks', note: 'Verified domains and facts pushed every Monday' },
                     { name: 'REST API & Private MCP', note: 'Query your database inside Claude or ChatGPT' },
                     { name: 'Monday Sheet & CSV', note: 'Clean change log ready every Monday morning' },
                   ].map((dest) => (
@@ -664,7 +662,7 @@ export default function HomePage() {
                   {[
                     'B2B teams selling into specialized niches (clinics, K-12, trades, fleets, franchises)',
                     'RevOps and sales leaders tired of duplicate branch rows and guessed industry tags',
-                    'Clay operators and outbound agencies needing clean vertical account universes',
+                    'Clay operators and outbound agencies needing clean, custom account databases',
                     'Teams with a $10K+ average deal size where precision matters more than mass blasts',
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5 leading-relaxed">
@@ -710,16 +708,16 @@ export default function HomePage() {
                   </h2>
                   <p className="text-sm text-[#5c5852] leading-relaxed">
                     We do not write cold emails, run outbound campaigns, or resell personal contact
-                    databases. You keep full ownership of your enrichment waterfall, messaging, and
-                    client relationships.
+                    databases. You keep full ownership of your email finder, messaging, and client
+                    relationships.
                   </p>
                 </div>
 
                 <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {[
                     {
-                      title: 'Enrichment-ready for Clay & CRMs',
-                      desc: 'Clean parent records, verified domains, and buyer-title maps ready for your own email tool.',
+                      title: 'Ready for Clay & CRMs',
+                      desc: 'Clean parent records, verified domains, and target buyer titles ready for your email tool.',
                     },
                     {
                       title: 'Zero client overlap',
@@ -779,8 +777,8 @@ export default function HomePage() {
                       Custom Vertical Database
                     </h3>
                     <p className="text-sm text-[#5c5852] leading-relaxed mb-6">
-                      Complete, enrichment-ready account database built strictly to your fit rules
-                      and delivered in 14 days.
+                      Complete custom account database built strictly to your fit rules and
+                      delivered in 14 days.
                     </p>
 
                     <div className="pb-6 mb-6 border-b border-black/[0.08]">
@@ -800,7 +798,7 @@ export default function HomePage() {
                         'Clean account database researched strictly for your exact niche',
                         'Local branches rolled up cleanly under true parent companies',
                         'Up to 5 custom-researched fit columns with plain-English notes and proof links',
-                        'Verified domains, leadership URLs, and buyer-title mapping ready for your email tool',
+                        'Verified domains, leadership pages, and target buyer titles ready for your email tool',
                         'HubSpot, Salesforce, Clay, CSV, plus private REST API & MCP key included',
                       ].map((item) => (
                         <li key={item} className="flex items-start gap-2.5">
@@ -860,7 +858,7 @@ export default function HomePage() {
                         'Everything in the Custom Vertical Database build included',
                         'Every Monday: new companies, new locations, metro permits, and tech shifts added',
                         'Acquisitions, closures, and out-of-fit accounts flagged automatically',
-                        'Delta rows pushed straight to HubSpot, Salesforce, Clay webhook, or private MCP',
+                        'Only new and changed accounts synced straight to HubSpot, Salesforce, Clay, or API',
                         'Plain-English weekly change log showing exactly what moved in your market',
                       ].map((item) => (
                         <li key={item} className="flex items-start gap-2.5">

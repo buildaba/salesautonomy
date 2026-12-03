@@ -296,8 +296,8 @@ export function InteractiveDatabaseShowcase() {
                   <div className="space-y-4 max-w-lg mx-auto">
                     <div className="grid grid-cols-3 gap-2.5">
                       {[
-                        { dest: 'HubSpot CRM', status: '14 Accounts Upserted' },
-                        { dest: 'Clay Webhook', status: 'Delta Rows Pushed' },
+                        { dest: 'HubSpot CRM', status: '14 Accounts Updated' },
+                        { dest: 'Clay Webhook', status: 'Weekly Changes Sent' },
                         { dest: 'Monday Digest', status: 'CSV + Summary Sent' },
                       ].map((item, i) => (
                         <motion.div
