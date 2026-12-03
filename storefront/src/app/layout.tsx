@@ -9,7 +9,7 @@ import { SalesAutonomyWordmark } from "@/components/AutonomyWingLogo";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://salesautonomy.com"),
+  metadataBase: new URL("https://www.salesautonomy.com"),
   title: {
     default: "sales autonomy — Custom Account Data",
     template: "%s | sales autonomy",
@@ -20,10 +20,16 @@ export const metadata: Metadata = {
     title: "sales autonomy — Custom Account Data",
     description:
       "Own the custom account data other providers miss. Built from scratch for your market, continuously enriched, and synced weekly to your source of truth.",
-    url: "https://salesautonomy.com",
+    url: "https://www.salesautonomy.com",
     siteName: "sales autonomy",
     locale: "en_US",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "sales autonomy — Custom Account Data",
+    description:
+      "Own the custom account data other providers miss. Built from scratch for your market, continuously enriched, and synced weekly to your source of truth.",
   },
 };
 

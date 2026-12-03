@@ -1,57 +1,192 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
-export const alt = "sales autonomy — Custom Account Data";
+export const alt = "sales autonomy — Own the custom account data other providers miss.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+const FONTS_DIR = path.join(process.cwd(), "src", "assets", "og-fonts");
+
+async function loadOgFonts() {
+  const [newsreaderDisplay, interRegular, interMedium, interSemiBold] = await Promise.all([
+    readFile(path.join(FONTS_DIR, "Newsreader-Display-Medium.ttf")),
+    readFile(path.join(FONTS_DIR, "Inter-Regular.ttf")),
+    readFile(path.join(FONTS_DIR, "Inter-Medium.ttf")),
+    readFile(path.join(FONTS_DIR, "Inter-SemiBold.ttf")),
+  ]);
+
+  return [
+    { name: "Newsreader", data: newsreaderDisplay, style: "normal" as const, weight: 500 as const },
+    { name: "Inter", data: interRegular, style: "normal" as const, weight: 400 as const },
+    { name: "Inter", data: interMedium, style: "normal" as const, weight: 500 as const },
+    { name: "Inter", data: interSemiBold, style: "normal" as const, weight: 600 as const },
+  ];
+}
+
+const PROMISES = [
+  "50 Free Sample Accounts",
+  "5 Custom Fit Columns",
+  "No New Dashboard",
+  "CRM · Clay · API · MCP",
+];
+
 export default async function Image() {
+  const fonts = await loadOgFonts();
+
   return new ImageResponse(
     (
       <div
         style={{
-          background: "#faf9f5",
           width: "100%",
           height: "100%",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "72px 84px",
+          backgroundColor: "#faf9f5",
+          backgroundImage:
+            "radial-gradient(circle at 50% -10%, rgba(46, 111, 64, 0.10) 0%, rgba(250, 249, 245, 0) 62%)",
+          padding: "56px 72px 52px 72px",
+          fontFamily: "Inter",
+          color: "#141413",
+          position: "relative",
         }}
       >
+        {/* Subtle inset editorial frame so the warm paper card pops cleanly in iMessage dark & light modes */}
+        <div
+          style={{
+            position: "absolute",
+            top: "18px",
+            left: "18px",
+            right: "18px",
+            bottom: "18px",
+            border: "1px solid rgba(20, 20, 19, 0.08)",
+            borderRadius: "18px",
+            display: "flex",
+          }}
+        />
+
+        {/* Top Header Lockup */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            fontSize: "34px",
-            fontWeight: 500,
-            color: "#141413",
-            letterSpacing: "-0.03em",
-            fontFamily: "Georgia, serif",
+            justifyContent: "space-between",
+            width: "100%",
           }}
         >
-          <span>sales autonomy</span>
-        </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+            <div
+              style={{
+                width: "40px",
+                height: "40px",
+                borderRadius: "10px",
+                backgroundColor: "#141413",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#faf9f5",
+                fontFamily: "Newsreader",
+                fontWeight: 500,
+                fontSize: "23px",
+                letterSpacing: "-0.04em",
+                paddingBottom: "2px",
+              }}
+            >
+              sa
+            </div>
+            <span
+              style={{
+                fontFamily: "Newsreader",
+                fontWeight: 500,
+                fontSize: "30px",
+                letterSpacing: "-0.028em",
+                color: "#141413",
+              }}
+            >
+              sales autonomy
+            </span>
+          </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
           <div
             style={{
-              fontSize: "66px",
-              lineHeight: 1.07,
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px 16px",
+              borderRadius: "999px",
+              backgroundColor: "rgba(255, 255, 255, 0.85)",
+              border: "1px solid rgba(20, 20, 19, 0.10)",
+              fontSize: "17px",
+              fontWeight: 500,
+              color: "#5c5852",
+            }}
+          >
+            <div
+              style={{
+                width: "8px",
+                height: "8px",
+                borderRadius: "999px",
+                backgroundColor: "#2e6f40",
+                display: "flex",
+              }}
+            />
+            <span>salesautonomy.com</span>
+          </div>
+        </div>
+
+        {/* Center Hero Block — Exact Homepage Hierarchy, Right-Sized for iPhone iMessage */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            marginTop: "-4px",
+          }}
+        >
+          {/* Editorial Eyebrow matching PremiumPill */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              fontSize: "20px",
+              fontWeight: 500,
+              color: "#5c5852",
+              paddingBottom: "9px",
+              borderBottom: "1.5px solid rgba(20, 20, 19, 0.16)",
+              marginBottom: "24px",
+              letterSpacing: "0.005em",
+            }}
+          >
+            Custom Account Databases · Live in 5–7 or 14 Days
+          </div>
+
+          {/* Primary Hero Headline in Newsreader Display Medium */}
+          <div
+            style={{
+              fontFamily: "Newsreader",
+              fontWeight: 500,
+              fontSize: "74px",
+              lineHeight: 1.04,
+              letterSpacing: "-0.026em",
               color: "#141413",
-              fontWeight: 600,
-              letterSpacing: "-0.03em",
-              maxWidth: "980px",
+              maxWidth: "1020px",
+              marginBottom: "22px",
             }}
           >
             Own the custom account data other providers miss.
           </div>
+
+          {/* Hero Subheadline in Inter Regular */}
           <div
             style={{
-              fontSize: "28px",
-              lineHeight: 1.4,
+              fontFamily: "Inter",
+              fontWeight: 400,
+              fontSize: "27px",
+              lineHeight: 1.42,
               color: "#5c5852",
-              maxWidth: "900px",
+              maxWidth: "920px",
+              letterSpacing: "-0.012em",
             }}
           >
             Built from scratch for your market, continuously enriched, and synced weekly to your
@@ -59,24 +194,54 @@ export default async function Image() {
           </div>
         </div>
 
+        {/* Bottom Promise Strip — Mirrors Homepage Hero Hairline Footer */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "28px",
-            fontSize: "22px",
-            color: "#2e6f40",
-            fontWeight: 600,
+            justifyContent: "space-between",
+            width: "100%",
+            paddingTop: "24px",
+            borderTop: "1.5px solid rgba(20, 20, 19, 0.10)",
           }}
         >
-          <span>50 Free Sample Accounts</span>
-          <span>·</span>
-          <span>Live in 14 Days</span>
-          <span>·</span>
-          <span>No New Dashboard</span>
+          {PROMISES.map((label) => (
+            <div
+              key={label}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                fontSize: "20px",
+                fontWeight: 500,
+                color: "#141413",
+                letterSpacing: "-0.01em",
+              }}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+              >
+                <circle cx="10" cy="10" r="10" fill="rgba(46, 111, 64, 0.12)" />
+                <path
+                  d="M6.2 10.3L8.7 12.8L13.9 7.4"
+                  stroke="#2e6f40"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>{label}</span>
+            </div>
+          ))}
         </div>
       </div>
     ),
-    { ...size }
+    {
+      ...size,
+      fonts,
+    }
   );
 }

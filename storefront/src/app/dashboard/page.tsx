@@ -109,7 +109,7 @@ export default function ClientAccessPage() {
   const [enriching, setEnriching] = useState(false);
 
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://salesautonomy.com";
+    typeof window !== "undefined" ? window.location.origin : "https://www.salesautonomy.com";
 
   const activeKeyForSnippets =
     issuedSandbox?.api_key || apiKey.trim() || "YOUR_SANDBOX_OR_CLIENT_KEY";
