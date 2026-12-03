@@ -11,11 +11,11 @@ export const metadata: Metadata = {
     template: "%s | Sales Autonomy",
   },
   description:
-    "We build custom vertical account databases for markets standard contact tools miss—verified, parent-matched, and refreshed every Monday straight into your CRM or Clay.",
+    "We build custom vertical account databases for markets standard contact tools miss—complete with up to 5 custom-researched fit columns, source links, and weekly Monday updates delivered to your CRM, Clay, API, or private MCP.",
   openGraph: {
     title: "Sales Autonomy — Custom Vertical Account Databases",
     description:
-      "Every real buyer in your niche—researched, parent-matched, backed by source links, and updated weekly in HubSpot, Salesforce, or Clay.",
+      "Every real buyer in your niche—researched, parent-matched, backed by source links, and updated weekly in HubSpot, Salesforce, Clay, or private MCP.",
     url: "https://salesautonomy.com",
     siteName: "Sales Autonomy",
     locale: "en_US",
@@ -32,11 +32,11 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="font-sans bg-[#faf9f5] text-[#141413] antialiased min-h-screen flex flex-col tracking-[-0.012em] selection:bg-[#e5e2d9] selection:text-[#141413]">
+      <body className="font-sans bg-[#faf9f5] text-[#141413] antialiased min-h-screen flex flex-col tracking-[-0.012em] selection:bg-[#d4a351]/25 selection:text-[#141413]">
         <NavWrapper>
           <Header />
         </NavWrapper>
@@ -44,46 +44,60 @@ export default function RootLayout({
         <main className="flex-grow">{children}</main>
 
         <NavWrapper>
-          <footer className="bg-[#faf9f5] border-t border-black/10 pt-14 pb-10">
+          <footer className="bg-[#f5f2ea] border-t border-black/[0.09] pt-20 pb-12">
             <div className="max-w-6xl mx-auto px-6">
-              <div className="flex flex-col md:flex-row justify-between gap-10 pb-10 border-b border-black/10">
+              <div className="flex flex-col md:flex-row justify-between items-start gap-12 pb-14 border-b border-black/[0.09]">
                 <div className="max-w-sm">
                   <Link
                     href="/"
-                    className="inline-flex items-center gap-2.5 mb-3 hover:opacity-85 transition-opacity"
+                    className="inline-flex items-center gap-2.5 mb-4 hover:opacity-85 transition-opacity"
                   >
-                    <IsometricCubesLogo className="w-6 h-6 shrink-0" />
-                    <span className="text-[16px] font-medium text-[#141413]">
-                      salesautonomy.com
+                    <IsometricCubesLogo className="w-7 h-7 shrink-0" />
+                    <span className="font-serif text-xl font-medium tracking-[-0.02em] text-[#141413]">
+                      Sales Autonomy
                     </span>
                   </Link>
-                  <p className="text-sm text-[#5c5852] leading-relaxed">
-                    Custom vertical account databases built to your exact buyer rules and updated
-                    every Monday. Delivered straight to HubSpot, Salesforce, Clay, CSV, or API.
+                  <p className="text-sm text-[#5c5852] leading-relaxed mb-5">
+                    Custom vertical account databases built strictly to your fit rules and updated
+                    every Monday. Delivered straight to HubSpot, Salesforce, Clay, CSV, API, or
+                    private MCP.
                   </p>
+                  <Link
+                    href="/pilot"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium uppercase tracking-[0.18em] text-[#2e6f40] hover:text-[#141413] transition-colors"
+                  >
+                    <span>Request 50 Free Sample Accounts &rarr;</span>
+                  </Link>
                 </div>
 
-                <div className="flex flex-wrap gap-12 text-sm">
+                <div className="flex flex-wrap gap-14 text-sm">
                   <div>
-                    <div className="text-xs font-semibold text-[#141413] mb-3">Explore</div>
-                    <ul className="space-y-2 text-[#5c5852]">
+                    <div className="text-[10px] font-mono font-semibold uppercase tracking-[0.2em] text-[#878177] mb-4">
+                      Platform
+                    </div>
+                    <ul className="space-y-2.5 text-[#5c5852]">
                       <li>
-                        <Link href="/#what-you-get" className="hover:text-[#141413]">
-                          What You Get
+                        <Link href="/#inside-the-engine" className="hover:text-[#141413] transition-colors">
+                          Inside the Engine
                         </Link>
                       </li>
                       <li>
-                        <Link href="/#how-it-works" className="hover:text-[#141413]">
+                        <Link href="/#what-you-get" className="hover:text-[#141413] transition-colors">
+                          Before &amp; After
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/#how-it-works" className="hover:text-[#141413] transition-colors">
                           How It Works
                         </Link>
                       </li>
                       <li>
-                        <Link href="/#for-agencies" className="hover:text-[#141413]">
+                        <Link href="/#for-agencies" className="hover:text-[#141413] transition-colors">
                           For Agencies
                         </Link>
                       </li>
                       <li>
-                        <Link href="/pricing" className="hover:text-[#141413]">
+                        <Link href="/pricing" className="hover:text-[#141413] transition-colors">
                           Pricing
                         </Link>
                       </li>
@@ -91,20 +105,27 @@ export default function RootLayout({
                   </div>
 
                   <div>
-                    <div className="text-xs font-semibold text-[#141413] mb-3">Get Started</div>
-                    <ul className="space-y-2 text-[#5c5852]">
+                    <div className="text-[10px] font-mono font-semibold uppercase tracking-[0.2em] text-[#878177] mb-4">
+                      Start &amp; Access
+                    </div>
+                    <ul className="space-y-2.5 text-[#5c5852]">
                       <li>
-                        <Link href="/pilot" className="hover:text-[#141413]">
-                          Get 50 Free Sample Accounts
+                        <Link href="/pilot" className="hover:text-[#141413] transition-colors">
+                          50 Free Sample Accounts
                         </Link>
                       </li>
                       <li>
-                        <Link href="/terms" className="hover:text-[#141413]">
+                        <Link href="/api/mcp" className="hover:text-[#141413] transition-colors">
+                          MCP &amp; API Spec
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/terms" className="hover:text-[#141413] transition-colors">
                           Terms
                         </Link>
                       </li>
                       <li>
-                        <Link href="/privacy" className="hover:text-[#141413]">
+                        <Link href="/privacy" className="hover:text-[#141413] transition-colors">
                           Privacy
                         </Link>
                       </li>
@@ -113,12 +134,14 @@ export default function RootLayout({
                 </div>
               </div>
 
-              <div className="pt-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs text-[#6b665e]">
+              <div className="pt-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs text-[#6b665e]">
                 <p>
                   &copy; {new Date().getFullYear()} Sales Autonomy. Custom B2B Vertical Account
-                  Databases · Non-FCRA.
+                  Databases &middot; Non-FCRA.
                 </p>
-                <p>Built to plug straight into HubSpot, Salesforce, Clay, CSV, and APIs.</p>
+                <p className="font-mono text-[11px] tracking-[0.06em] text-[#878177]">
+                  HUBSPOT &middot; SALESFORCE &middot; CLAY &middot; API &middot; MCP
+                </p>
               </div>
             </div>
           </footer>

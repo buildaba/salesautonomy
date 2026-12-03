@@ -45,7 +45,7 @@ export const IsometricCubesLogo = ({ className = 'w-8 h-8' }: { className?: stri
 );
 
 const NAV_LINKS = [
-  { label: 'What You Get', href: '/#what-you-get' },
+  { label: 'Inside the Engine', href: '/#inside-the-engine' },
   { label: 'How It Works', href: '/#how-it-works' },
   { label: 'For Agencies', href: '/#for-agencies' },
   { label: 'Pricing', href: '/pricing' },
@@ -57,35 +57,37 @@ export function Header() {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 12);
+    const handleScroll = () => setIsScrolled(window.scrollY > 14);
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-[100] h-16 lg:h-[70px] flex items-center bg-[#faf9f5]/95 backdrop-blur-md transition-all duration-200 ${
+      className={`fixed top-0 left-0 right-0 z-[100] h-16 lg:h-[72px] flex items-center transition-all duration-300 ${
         isScrolled || isOpen
-          ? 'border-b border-black/10 shadow-[0_1px_2px_rgba(20,20,19,0.03)]'
-          : 'border-b border-black/6'
+          ? 'bg-[#faf9f5]/90 backdrop-blur-xl border-b border-black/[0.09] shadow-[0_4px_24px_rgba(20,20,19,0.04)]'
+          : 'bg-[#faf9f5]/70 backdrop-blur-md border-b border-black/[0.05]'
       }`}
     >
       <div className="max-w-6xl w-full mx-auto px-6 flex items-center justify-between gap-4">
-        {/* Brand */}
+        {/* Editorial Brand Wordmark */}
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 hover:opacity-85 transition-opacity shrink-0"
+          className="inline-flex items-center gap-2.5 group hover:opacity-85 transition-opacity shrink-0"
         >
           <IsometricCubesLogo className="w-7 h-7 shrink-0" />
-          <span className="text-[17px] font-medium tracking-[-0.015em] text-[#141413]">
-            salesautonomy.com
-          </span>
+          <div className="flex items-baseline gap-2">
+            <span className="font-serif text-[19px] font-medium tracking-[-0.02em] text-[#141413]">
+              Sales Autonomy
+            </span>
+          </div>
         </Link>
 
-        {/* Clean Center Nav */}
+        {/* Clean Editorial Center Nav */}
         <nav
           aria-label="Main navigation"
-          className="hidden md:flex items-center gap-1 p-1 rounded-full bg-[#f0eee6] border border-black/[0.07]"
+          className="hidden md:flex items-center gap-1 p-1 rounded-full bg-[#f0eee6]/85 border border-black/[0.07]"
         >
           {NAV_LINKS.map((item) => {
             const isActive = item.href === '/pricing' && pathname.startsWith('/pricing');
@@ -93,9 +95,9 @@ export function Header() {
               <Link
                 key={item.label}
                 href={item.href}
-                className={`px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium tracking-[-0.005em] transition-all ${
                   isActive
-                    ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(20,20,19,0.07)]'
+                    ? 'bg-white text-[#141413] shadow-[0_1px_4px_rgba(20,20,19,0.08)]'
                     : 'text-[#5c5852] hover:text-[#141413]'
                 }`}
               >
@@ -105,11 +107,11 @@ export function Header() {
           })}
         </nav>
 
-        {/* Single Clear CTA */}
+        {/* Single High-Contrast Primary CTA */}
         <div className="flex items-center gap-2 shrink-0">
           <Link
             href="/pilot"
-            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-[13px] font-medium transition-colors shadow-sm"
+            className="hidden sm:inline-flex items-center gap-2 h-9 px-4 rounded-full bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-[12px] font-medium tracking-[0.01em] transition-all hover:-translate-y-[1px] shadow-[0_2px_10px_rgba(20,20,19,0.14)]"
           >
             <span>Get 50 Free Sample Accounts</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -128,8 +130,8 @@ export function Header() {
 
       {/* Mobile Menu */}
       {isOpen && (
-        <div className="fixed inset-x-0 top-16 bg-[#faf9f5] border-b border-black/10 p-5 md:hidden space-y-3 shadow-lg">
-          <div className="bg-white border border-black/10 rounded-xl divide-y divide-black/6 overflow-hidden">
+        <div className="fixed inset-x-0 top-16 bg-[#faf9f5]/98 backdrop-blur-xl border-b border-black/10 p-5 md:hidden space-y-3 shadow-xl">
+          <div className="bg-white border border-black/10 rounded-2xl divide-y divide-black/[0.06] overflow-hidden">
             {NAV_LINKS.map((item) => (
               <Link
                 key={item.label}

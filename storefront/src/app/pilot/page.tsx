@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
+import { PremiumPill } from "@/components/ui/PremiumPill";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 const PROJECT_OPTIONS = [
   {
@@ -21,7 +23,7 @@ const PROJECT_OPTIONS = [
     id: "sample-only",
     label: "Just show me 50 free sample accounts first",
     priceHint: "$0 · Delivered in 48 hours",
-    desc: "Test our accuracy, source links, and custom fit fields before deciding on a full build.",
+    desc: "Test our accuracy, source links, and custom fit columns before deciding on a full build.",
   },
 ];
 
@@ -96,31 +98,38 @@ export default function FreeSamplePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-28 pb-24 px-6">
-      <div className="max-w-5xl mx-auto">
+    <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-32 pb-28 px-6 relative overflow-hidden paper-grain">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(212,163,81,0.12)_0%,transparent_70%)]"
+      />
+
+      <div className="relative z-10 max-w-6xl mx-auto">
         {/* Top Header */}
-        <div className="mb-12 pb-8 border-b border-black/10 max-w-2xl">
-          <p className="text-xs font-medium text-[#2e6f40] mb-3">
-            Free 50-Account Sample · Delivered Within 48 Hours
-          </p>
-          <h1 className="text-4xl sm:text-5xl font-serif tracking-tight text-[#141413] font-medium leading-[1.08]">
-            Get 50 free sample accounts built for your niche.
-          </h1>
-          <p className="text-base sm:text-lg text-[#5c5852] mt-3 leading-relaxed">
-            Tell us who qualifies as a real buyer in 60 seconds. We will research 50 real
-            companies with parent rollups, source links, and verified contacts—then email them
-            within 48 hours.
-          </p>
-        </div>
+        <ScrollReveal>
+          <div className="mb-14 pb-10 border-b border-black/[0.09] max-w-3xl">
+            <PremiumPill className="mb-6">
+              Free 50-Account Sample &middot; Delivered Within 48 Hours
+            </PremiumPill>
+            <h1 className="text-4xl sm:text-6xl font-serif tracking-[-0.028em] text-[#141413] font-medium leading-[1.05]">
+              Get 50 free sample accounts built for your niche.
+            </h1>
+            <p className="text-base sm:text-lg text-[#5c5852] mt-4 leading-relaxed max-w-2xl">
+              Tell us who qualifies as a real buyer in 60 seconds. We will research 50 real
+              companies with parent rollups, custom fit columns, source links, and verified
+              contacts&mdash;then email them within 48 hours.
+            </p>
+          </div>
+        </ScrollReveal>
 
         {submitted ? (
-          <div className="max-w-3xl mx-auto bg-white border border-black/10 rounded-2xl p-8 md:p-12 space-y-8 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
+          <div className="max-w-3xl mx-auto bg-white border border-black/[0.11] rounded-3xl p-8 md:p-12 space-y-8 shadow-[0_14px_40px_rgba(20,20,19,0.06)]">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-1 rounded-md mb-3">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.14em] font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-3 py-1 rounded-full mb-4">
                 <Check className="w-3.5 h-3.5" />
                 <span>Request Received{requestId ? ` · #${requestId.slice(0, 8)}` : ""}</span>
               </div>
-              <h2 className="text-3xl font-serif font-medium text-[#141413] mb-2">
+              <h2 className="text-3xl sm:text-4xl font-serif font-medium text-[#141413] mb-3">
                 We are researching 50 sample accounts for {companyWebsite || "your team"}.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
@@ -134,8 +143,10 @@ export default function FreeSamplePage() {
               </p>
             </div>
 
-            <div className="p-6 bg-[#faf9f5] border border-black/8 rounded-xl space-y-3.5">
-              <div className="text-xs font-semibold text-[#141413]">What Happens Next</div>
+            <div className="p-6 bg-[#faf9f5] border border-black/[0.08] rounded-2xl space-y-3.5">
+              <div className="text-[11px] font-mono uppercase tracking-[0.16em] font-semibold text-[#141413]">
+                What Happens Next
+              </div>
               <ul className="space-y-2.5 text-sm text-[#5c5852]">
                 <li className="flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
@@ -156,8 +167,8 @@ export default function FreeSamplePage() {
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                   <span>
                     <strong className="text-[#141413]">Optional 14-Day Full Build:</strong> If the
-                    sample fits, we build your complete vertical database in 14 days—backed by our
-                    live-or-free guarantee.
+                    sample fits, we build your complete vertical database in 14 days&mdash;backed by
+                    our live-or-free guarantee.
                   </span>
                 </li>
               </ul>
@@ -166,9 +177,9 @@ export default function FreeSamplePage() {
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Link
                 href="/"
-                className="flex-1 min-h-[46px] bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] font-medium py-3 px-5 rounded-xl text-center transition-colors text-sm flex items-center justify-center gap-2"
+                className="flex-1 min-h-[48px] bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] font-medium py-3 px-5 rounded-xl text-center transition-colors text-sm flex items-center justify-center gap-2"
               >
-                Back to Homepage
+                <span>Back to Homepage</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <button
@@ -185,10 +196,12 @@ export default function FreeSamplePage() {
             {/* LEFT COLUMN: Clean 3-Step Form */}
             <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-6">
               {/* Step 1: Contact Info */}
-              <div className="bg-white border border-black/10 rounded-2xl p-7 space-y-5 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
+              <div className="bg-white border border-black/[0.1] rounded-2xl p-7 sm:p-8 space-y-5 shadow-[0_6px_24px_rgba(20,20,19,0.03)]">
                 <div>
-                  <div className="text-xs font-medium text-[#2e6f40] mb-1">Step 1 of 3</div>
-                  <h2 className="text-xl font-serif font-medium text-[#141413]">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#2e6f40] mb-1.5">
+                    Step 01 // Your Details
+                  </div>
+                  <h2 className="text-2xl font-serif font-medium text-[#141413]">
                     Where should we send your 50 sample accounts?
                   </h2>
                 </div>
@@ -208,7 +221,7 @@ export default function FreeSamplePage() {
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
                       placeholder="Jordan Taylor"
-                      className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
+                      className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] transition-colors"
                     />
                   </div>
                   <div>
@@ -225,7 +238,7 @@ export default function FreeSamplePage() {
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
                       placeholder="jordan@company.com"
-                      className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
+                      className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] transition-colors"
                     />
                   </div>
                 </div>
@@ -244,7 +257,7 @@ export default function FreeSamplePage() {
                     value={companyWebsite}
                     onChange={(e) => setCompanyWebsite(e.target.value)}
                     placeholder="yourcompany.com"
-                    className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
+                    className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] transition-colors"
                   />
                 </div>
 
@@ -263,10 +276,12 @@ export default function FreeSamplePage() {
               </div>
 
               {/* Step 2: Project Focus */}
-              <div className="bg-white border border-black/10 rounded-2xl p-7 space-y-4 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
+              <div className="bg-white border border-black/[0.1] rounded-2xl p-7 sm:p-8 space-y-4 shadow-[0_6px_24px_rgba(20,20,19,0.03)]">
                 <div>
-                  <div className="text-xs font-medium text-[#2e6f40] mb-1">Step 2 of 3</div>
-                  <h2 className="text-xl font-serif font-medium text-[#141413]">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#2e6f40] mb-1.5">
+                    Step 02 // Scope
+                  </div>
+                  <h2 className="text-2xl font-serif font-medium text-[#141413]">
                     What kind of database are you looking for?
                   </h2>
                 </div>
@@ -279,16 +294,16 @@ export default function FreeSamplePage() {
                         key={item.id}
                         type="button"
                         onClick={() => setProjectId(item.id)}
-                        className={`w-full p-4 rounded-xl border text-left transition-colors cursor-pointer ${
+                        className={`w-full p-4 rounded-xl border text-left transition-all cursor-pointer ${
                           selected
-                            ? "bg-[#141413] text-[#faf9f5] border-[#141413]"
+                            ? "bg-[#141413] text-[#faf9f5] border-[#141413] shadow-[0_6px_20px_rgba(20,20,19,0.14)]"
                             : "bg-[#faf9f5] text-[#141413] border-black/12 hover:border-black/30"
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-sm font-medium">{item.label}</span>
                           <span
-                            className={`text-[11px] font-medium ${
+                            className={`text-[11px] font-mono ${
                               selected ? "text-[#86efac]" : "text-[#2e6f40]"
                             }`}
                           >
@@ -309,10 +324,12 @@ export default function FreeSamplePage() {
               </div>
 
               {/* Step 3: Target Market & Delivery */}
-              <div className="bg-white border border-black/10 rounded-2xl p-7 space-y-5 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
+              <div className="bg-white border border-black/[0.1] rounded-2xl p-7 sm:p-8 space-y-5 shadow-[0_6px_24px_rgba(20,20,19,0.03)]">
                 <div>
-                  <div className="text-xs font-medium text-[#2e6f40] mb-1">Step 3 of 3</div>
-                  <h2 className="text-xl font-serif font-medium text-[#141413]">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#2e6f40] mb-1.5">
+                    Step 03 // Market Definition
+                  </div>
+                  <h2 className="text-2xl font-serif font-medium text-[#141413]">
                     Who qualifies as a real buyer in your market?
                   </h2>
                 </div>
@@ -322,7 +339,7 @@ export default function FreeSamplePage() {
                     htmlFor="target-buyers"
                     className="block text-xs font-medium text-[#5c5852] mb-1.5"
                   >
-                    Vertical, Geography, Location Count, Custom Signals, or Buyer Titles *
+                    Vertical, Geography, Location Count, Custom Fit Columns, or Buyer Titles *
                   </label>
                   <textarea
                     id="target-buyers"
@@ -331,7 +348,7 @@ export default function FreeSamplePage() {
                     value={targetBuyers}
                     onChange={(e) => setTargetBuyers(e.target.value)}
                     placeholder="Example: Independent dental or dermatology groups in TX and FL with 4+ locations, no national parent, plus Practice Administrator or Owner emails."
-                    className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] resize-y"
+                    className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] resize-y transition-colors"
                   />
                 </div>
 
@@ -370,7 +387,7 @@ export default function FreeSamplePage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-[50px] bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] font-medium py-3.5 px-6 rounded-xl transition-colors text-sm cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                className="w-full min-h-[54px] bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] font-medium py-3.5 px-6 rounded-xl transition-all hover:-translate-y-0.5 text-sm cursor-pointer flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(20,20,19,0.16)]"
               >
                 <span>
                   {submitting ? "Sending your request..." : "Send My 50 Free Sample Accounts"}
@@ -381,12 +398,12 @@ export default function FreeSamplePage() {
 
             {/* RIGHT COLUMN: Clear Summary */}
             <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
-              <div className="bg-[#f0eee6] border border-black/12 rounded-2xl p-7 space-y-6">
+              <div className="bg-[#f0eee6] border border-black/[0.11] rounded-3xl p-7 sm:p-8 space-y-6 shadow-[0_8px_24px_rgba(20,20,19,0.04)]">
                 <div>
-                  <span className="inline-block px-2.5 py-1 rounded-md bg-[#2e6f40] text-white text-xs font-medium mb-3">
-                    Free Sample · Ready in 48 Hours
+                  <span className="inline-block px-3 py-1 rounded-full bg-[#2e6f40] text-white text-[10px] font-mono uppercase tracking-[0.16em] font-medium mb-3">
+                    Free Sample &middot; Ready in 48 Hours
                   </span>
-                  <h3 className="text-2xl font-serif font-medium text-[#141413]">
+                  <h3 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413]">
                     What arrives in your inbox
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5c5852] mt-1.5 leading-relaxed">
@@ -398,8 +415,8 @@ export default function FreeSamplePage() {
                   {[
                     "50 real target accounts matched strictly to your fit rules",
                     "Parent-company rollups, exact location counts, and duplicates cleaned",
-                    "Plain-English fit notes, source URLs, and last-checked dates on every row",
-                    "Verified decision-makers formatted straight for your CRM or Clay",
+                    "Up to 5 custom fit columns, live source URLs, and last-checked dates",
+                    "Verified decision-makers formatted straight for your CRM, Clay, or MCP",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
@@ -429,10 +446,10 @@ export default function FreeSamplePage() {
                 <ShieldCheck className="w-5 h-5 text-[#2e6f40] shrink-0 mt-0.5" />
                 <div className="text-xs text-[#3d3a34] leading-relaxed">
                   <strong className="text-[#141413] block mb-0.5">
-                    Approve First · 14-Day Live Guarantee
+                    Approve First &middot; 14-Day Live Guarantee
                   </strong>
                   Only move forward if you love the 50 free accounts. Full builds launch in 14
-                  days—or we waive the second payment and finish free.
+                  days&mdash;or we waive the second payment and finish free.
                 </div>
               </div>
             </div>
