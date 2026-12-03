@@ -183,8 +183,8 @@ export function InteractiveDatabaseShowcase() {
 
                     <div className="flex flex-col items-center gap-1.5">
                       <div className="w-px h-4 bg-[#2e6f40]/35" />
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-xs font-medium text-[#2e6f40]">
-                        <Layers className="w-3.5 h-3.5" />
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#f0eee6] border border-black/[0.09] text-xs font-medium text-[#141413]">
+                        <Layers className="w-3.5 h-3.5 text-[#2e6f40]" />
                         <span>Deduped &amp; matched to true parent</span>
                       </div>
                       <div className="w-px h-4 bg-[#2e6f40]/35" />
@@ -240,8 +240,8 @@ export function InteractiveDatabaseShowcase() {
                           Summit Cold Storage Group
                         </h4>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-xs font-medium text-[#2e6f40]">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.09] text-xs font-medium text-[#141413]">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#2e6f40]" />
                         <span>Passed your bar</span>
                       </span>
                     </div>
