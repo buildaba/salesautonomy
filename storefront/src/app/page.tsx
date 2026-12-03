@@ -106,35 +106,35 @@ const MONDAY_UPDATES = [
 const STEPS = [
   {
     step: '01',
-    timing: 'Within 48 Hours · Free',
-    title: 'Approve 50 real accounts first',
-    body: 'Tell us who qualifies as a real target company in your niche. We pull 50 real accounts with live source links so you check the quality before spending a dollar.',
+    timing: '48 Hours · Free',
+    title: 'Approve 50 accounts first',
+    body: 'Tell us what makes a company a great fit. We send 50 verified sample accounts with source links so you check the quality before paying a dollar.',
     outcomes: [
       '50 real accounts matched to your exact rules',
-      'Grouped by parent company with fit notes and source links',
-      'Zero commitment until you approve the layout',
+      'Grouped cleanly by parent company with source links',
+      'Zero obligation until you approve the sample',
     ],
   },
   {
     step: '02',
     timing: 'Days 1–14 · Full Build',
-    title: 'We map your full market cleanly',
-    body: 'We pull public registries, state licenses, metro permits, and live websites. We merge duplicates, roll branches under parent companies, and research up to 5 custom fit columns.',
+    title: 'We build your full database',
+    body: 'We pull public records, state licenses, permits, and live websites—merging duplicates and researching up to 5 custom fields per company.',
     outcomes: [
-      'Clean vertical account database with verified domains',
-      'Up to 5 custom-researched fit columns per row',
-      'Delivered to HubSpot, Salesforce, Clay, CSV, API & MCP',
+      'Complete custom account database with verified domains',
+      'Up to 5 custom-researched fields per company',
+      'Delivered straight to HubSpot, Salesforce, Clay, CSV, or API',
     ],
   },
   {
     step: '03',
-    timing: 'Every Monday · Optional Sync',
-    title: 'Fresh changes hit your stack',
-    body: 'New companies, new locations, metro permits, tech-stack shifts, and ownership changes push straight into your CRM, Clay table, or private MCP every Monday.',
+    timing: 'Every Monday · Optional',
+    title: 'Fresh updates sync weekly',
+    body: 'New openings, new locations, permits, software shifts, and acquisitions sync straight to your source of truth every Monday morning.',
     outcomes: [
-      'Only new and changed records delivered—zero clutter',
-      'Closed or acquired accounts flagged automatically',
-      'Cancel monthly sync anytime and keep 100% of records',
+      'Only new and changed accounts synced—zero clutter',
+      'Closed or acquired companies flagged automatically',
+      'Cancel monthly sync anytime and keep 100% of your data',
     ],
   },
 ];
@@ -506,69 +506,72 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 7. HOW IT WORKS — Clean Architectural Timeline */}
+      {/* 7. HOW IT WORKS — 3-Column Architectural Editorial Grid */}
       <section
         id="how-it-works"
         className="py-20 sm:py-28 border-t border-black/[0.09] scroll-mt-16"
       >
-        <div className="max-w-5xl mx-auto px-6">
+        <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
-            <div className="max-w-2xl mb-14">
-              <p className="text-xs font-medium text-[#5c5852] mb-2">How It Works</p>
-              <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413]">
-                See 50 real accounts first. Go live in 14 days.
-              </h2>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+              <div className="max-w-2xl">
+                <p className="text-xs font-medium text-[#5c5852] mb-2">How It Works</p>
+                <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413]">
+                  See 50 real accounts first. Go live in 14 days.
+                </h2>
+              </div>
+              <Link
+                href="/pilot"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#141413] hover:text-[#2e6f40] transition-colors shrink-0"
+              >
+                <span>Start with 50 free accounts</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           </ScrollReveal>
 
-          <div className="relative border-l border-black/[0.12] pl-8 sm:pl-12 space-y-10">
-            {STEPS.map((item, idx) => (
-              <ScrollReveal key={item.step} delay={idx * 0.08}>
-                <div className="relative">
-                  <div className="absolute -left-[41px] sm:-left-[57px] top-1.5 w-4 h-4 rounded-full bg-[#faf9f5] border-2 border-[#2e6f40] flex items-center justify-center shadow-[0_0_0_4px_#faf9f5]">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#2e6f40]" />
-                  </div>
-
-                  <div className="relative overflow-hidden rounded-2xl bg-white border border-black/[0.1] p-7 sm:p-8 shadow-[0_4px_20px_rgba(20,20,19,0.03)]">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none select-none absolute -right-2 -top-5 text-[112px] font-serif font-medium text-[#141413]/[0.035] leading-none"
-                    >
-                      {item.step}
-                    </div>
-
-                    <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                      <div className="lg:col-span-7">
-                        <div className="text-xs font-medium text-[#2e6f40] mb-1.5">
-                          Step {item.step} · {item.timing}
-                        </div>
-                        <h3 className="text-2xl font-serif font-medium text-[#141413] mb-2.5">
-                          {item.title}
-                        </h3>
-                        <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                          {item.body}
-                        </p>
+          <ScrollReveal delay={0.08}>
+            <div className="rounded-3xl bg-white border border-black/[0.1] overflow-hidden shadow-[0_14px_40px_rgba(20,20,19,0.04)]">
+              <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-black/[0.08]">
+                {STEPS.map((item) => (
+                  <div
+                    key={item.step}
+                    className="group p-8 sm:p-9 flex flex-col justify-between hover:bg-[#faf9f5]/80 transition-colors duration-300"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3 pb-6 mb-6 border-b border-black/[0.07]">
+                        <span className="font-serif text-5xl font-normal tracking-[-0.04em] leading-none text-[#141413]/20 group-hover:text-[#141413]/45 transition-colors duration-300">
+                          {item.step}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.07] text-[11px] font-medium text-[#5c5852]">
+                          {item.timing}
+                        </span>
                       </div>
 
-                      <div className="lg:col-span-5 lg:border-l lg:border-black/[0.08] lg:pl-6 pt-4 lg:pt-0 border-t lg:border-t-0 border-black/[0.08]">
-                        <div className="text-xs font-medium text-[#6b665e] mb-2.5">
-                          What you receive
-                        </div>
-                        <ul className="space-y-2 text-xs sm:text-sm text-[#141413]">
-                          {item.outcomes.map((out) => (
-                            <li key={out} className="flex items-start gap-2">
-                              <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                              <span>{out}</span>
-                            </li>
-                          ))}
-                        </ul>
+                      <h3 className="text-2xl font-serif font-medium text-[#141413] mb-3 leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="text-sm text-[#5c5852] leading-relaxed">{item.body}</p>
+                    </div>
+
+                    <div className="pt-6 mt-8 border-t border-black/[0.07]">
+                      <div className="text-[11px] font-medium text-[#6b665e] mb-3">
+                        What you receive
                       </div>
+                      <ul className="space-y-2.5 text-xs sm:text-sm text-[#141413]">
+                        {item.outcomes.map((out) => (
+                          <li key={out} className="flex items-start gap-2.5 leading-snug">
+                            <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
+                            <span>{out}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   </div>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
+                ))}
+              </div>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
