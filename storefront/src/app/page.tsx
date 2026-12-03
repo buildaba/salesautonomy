@@ -13,11 +13,11 @@ import {
   Building2,
   Wrench,
   Truck,
-  Filter,
 } from 'lucide-react';
 import { PremiumPill } from '@/components/ui/PremiumPill';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { TiltSurface } from '@/components/ui/TiltSurface';
+import { DataPathComparison } from '@/components/DataPathComparison';
 import { InteractiveDatabaseShowcase } from '@/components/InteractiveDatabaseShowcase';
 import { FAQAccordion, type FAQItem } from '@/components/FAQAccordion';
 
@@ -255,96 +255,24 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. WHERE THE DATA COMES FROM & WHERE IT GOES — No New Dashboard */}
+      {/* 2. THE MESSY WAY VS. THE CLEAN PATH — Dedicated Data Engineering Behind Your CRM */}
       <section className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09]">
         <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
             <div className="max-w-2xl mb-12">
-              <p className="text-xs font-medium text-[#5c5852] mb-2">Zero New Software</p>
+              <p className="text-xs font-medium text-[#5c5852] mb-2">How the Data Flows</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                Where the data comes from, and where it lands.
+                Stop digging through messy CRM data. Let us run the pipeline.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Your reps and agents should never sort noise. Only accounts that pass your exact
-                qualification bar reach your CRM, Clay table, or AI assistant&mdash;with raw facts
-                and fit reasons kept in separate, verifiable fields.
+                Think of us like a dedicated data engineering team behind your CRM. We pull
+                scattered public sources, clean and verify every account against your rules, and
+                keep your source of truth updated automatically every week.
               </p>
             </div>
           </ScrollReveal>
 
-          <ScrollReveal delay={0.08}>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-              {/* Stage 1: Comes From */}
-              <div className="lg:col-span-4 bg-white border border-black/[0.09] rounded-2xl p-6 shadow-[0_4px_16px_rgba(20,20,19,0.03)]">
-                <div className="text-xs font-medium text-[#6b665e] mb-4">1. Comes from</div>
-                <div className="space-y-2.5">
-                  {[
-                    'Public registries, state licenses & filings',
-                    'Live company websites & career-page scans',
-                    'Major-metro permits, expansions & press',
-                    'Verified live domains & leadership page URLs',
-                  ].map((source) => (
-                    <div
-                      key={source}
-                      className="px-3.5 py-2.5 rounded-xl bg-[#faf9f5] border border-black/[0.07] text-sm text-[#141413]"
-                    >
-                      {source}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Stage 2: Your Qualification Bar */}
-              <div className="lg:col-span-4 bg-[#141413] text-[#faf9f5] border border-black rounded-2xl p-6 flex flex-col justify-between shadow-[0_14px_36px_rgba(20,20,19,0.14)]">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#faf9f5]/70 mb-3">
-                    <Filter className="w-3.5 h-3.5 text-[#86efac]" />
-                    <span>2. Passes through your bar</span>
-                  </div>
-                  <h3 className="text-xl font-serif font-medium text-white mb-3">
-                    Only qualified companies get through.
-                  </h3>
-                  <ul className="space-y-2.5 text-sm text-[#faf9f5]/90">
-                    {[
-                      'Locations grouped cleanly under true parent companies',
-                      'Raw facts separated from "why they qualify" notes',
-                      'Live source link & checked date on every row',
-                      'Uncertain fields marked "Not verified"—never guessed',
-                    ].map((rule) => (
-                      <li key={rule} className="flex items-start gap-2">
-                        <Check className="w-4 h-4 text-[#86efac] shrink-0 mt-0.5" />
-                        <span>{rule}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="pt-4 mt-4 border-t border-white/12 text-xs text-[#faf9f5]/75 font-medium">
-                  Verified company data only. Zero filler.
-                </div>
-              </div>
-
-              {/* Stage 3: Lands In */}
-              <div className="lg:col-span-4 bg-white border border-black/[0.09] rounded-2xl p-6 shadow-[0_4px_16px_rgba(20,20,19,0.03)]">
-                <div className="text-xs font-medium text-[#6b665e] mb-4">3. Lands directly in</div>
-                <div className="space-y-2.5">
-                  {[
-                    { name: 'HubSpot & Salesforce', note: 'Safe CRM updates—never overwrites rep notes' },
-                    { name: 'Clay Tables & Webhooks', note: 'Verified domains and facts pushed every Monday' },
-                    { name: 'REST API & Private MCP', note: 'Query your database inside Claude or ChatGPT' },
-                    { name: 'Monday Sheet & CSV', note: 'Clean change log ready every Monday morning' },
-                  ].map((dest) => (
-                    <div
-                      key={dest.name}
-                      className="px-3.5 py-2.5 rounded-xl bg-[#faf9f5] border border-black/[0.07]"
-                    >
-                      <div className="text-sm font-medium text-[#141413]">{dest.name}</div>
-                      <div className="text-xs text-[#5c5852] mt-0.5">{dest.note}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </ScrollReveal>
+          <DataPathComparison />
         </div>
       </section>
 
