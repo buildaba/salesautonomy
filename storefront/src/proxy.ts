@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from "next/server";
+
+/**
+ * Generates a unique cryptographic nonce per HTTP request and enforces a strict
+ * Content-Security-Policy (`'nonce-...' 'strict-dynamic'`) without `'unsafe-inline'`
+ * in `script-src`. Next.js 16 automatically reads this CSP header during dynamic
+ * SSR and stamps `nonce={nonce}` onto all framework and hydration `<script>` tags.
+ */
+export function proxy(request: NextRequest) {
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const isDev = process.env.NODE_ENV === "development";
+
+  const cspHeader = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "img-src 'self' blob: data: https:",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "connect-src 'self' https://*.supabase.co https://api.resend.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "upgrade-insecure-requests",
+  ].join("; ");
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", cspHeader);
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+  response.headers.set("Content-Security-Policy", cspHeader);
+
+  return response;
+}
+
+export const config = {
+  matcher: [
+    {
+      source:
+        "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|\\.well-known|robots.txt|sitemap.xml|llms.txt|openapi.json|opengraph-image).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
+};

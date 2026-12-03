@@ -8,8 +8,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '../..');
 
-test('next.config.ts sets all 6 required HTTP security headers and disables X-Powered-By', () => {
+test('next.config.ts and src/proxy.ts enforce all 6 HTTP security headers with per-request nonce strict-dynamic CSP', () => {
   const cfg = fs.readFileSync(path.join(REPO_ROOT, 'storefront/next.config.ts'), 'utf8');
+  const proxySrc = fs.readFileSync(path.join(REPO_ROOT, 'storefront/src/proxy.ts'), 'utf8');
   assert.match(cfg, /poweredByHeader:\s*false/);
 
   const requiredHeaders = [
@@ -23,6 +24,12 @@ test('next.config.ts sets all 6 required HTTP security headers and disables X-Po
   for (const h of requiredHeaders) {
     assert.ok(cfg.includes(h), `Missing required security header in next.config.ts: ${h}`);
   }
+
+  // Strict per-request nonce CSP in proxy.ts with zero 'unsafe-inline' in script-src
+  assert.match(proxySrc, /crypto\.randomUUID\(\)/);
+  assert.match(proxySrc, /script-src 'self' 'nonce-\$\{nonce\}' 'strict-dynamic'/);
+  assert.equal(/script-src[^;\n]*'unsafe-inline'/.test(proxySrc), false, 'script-src must not allow unsafe-inline');
+  assert.equal(/script-src[^;\n]*'unsafe-inline'/.test(cfg), false, 'next.config.ts must not emit unsafe-inline script-src');
 });
 
 test('RFC 9116 /.well-known/security.txt exists with valid Contact, Expires, Canonical, and Policy', () => {
@@ -105,7 +112,7 @@ test('live HTTP verification against running storefront when SA_LIVE_BASE_URL is
     return;
   }
 
-  // 1. Check security headers on /trust
+  // 1. Check security headers & strict per-request nonce CSP on /trust
   const trustRes = await fetch(`${baseUrl}/trust`);
   assert.equal(trustRes.status, 200);
   for (const header of [
@@ -118,6 +125,12 @@ test('live HTTP verification against running storefront when SA_LIVE_BASE_URL is
   ]) {
     assert.ok(trustRes.headers.get(header), `Live /trust missing header: ${header}`);
   }
+  const cspA = trustRes.headers.get('content-security-policy') || '';
+  assert.match(cspA, /script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
+  assert.equal(/script-src[^;]*'unsafe-inline'/.test(cspA), false, 'Live script-src must not contain unsafe-inline');
+  const trustRes2 = await fetch(`${baseUrl}/trust`);
+  const cspB = trustRes2.headers.get('content-security-policy') || '';
+  assert.notEqual(cspA, cspB, 'CSP nonce must be freshly generated per HTTP request');
   assert.equal(trustRes.headers.get('x-powered-by'), null, 'X-Powered-By header must be stripped');
 
   // 2. Check RFC 9116 security.txt

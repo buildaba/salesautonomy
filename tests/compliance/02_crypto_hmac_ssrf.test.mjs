@@ -41,10 +41,11 @@ test('AES-256-GCM vault encrypts with random IV, decrypts cleanly, and fails on 
     if (prevKey !== undefined) process.env.SA_VAULT_MASTER_KEY = prevKey;
   }
 
-  // Tampered auth tag must throw
+  // Tampered auth tag must throw (flip byte 0 deterministically, never base64url padding bits)
   const parts = encA.split(':');
-  const flippedTag = parts[3].slice(0, -1) + (parts[3].endsWith('A') ? 'B' : 'A');
-  const tampered = [parts[0], parts[1], parts[2], flippedTag, parts[4]].join(':');
+  const tagBuf = Buffer.from(parts[3], 'base64url');
+  tagBuf[0] ^= 0xff;
+  const tampered = [parts[0], parts[1], parts[2], tagBuf.toString('base64url'), parts[4]].join(':');
   assert.throws(() => decryptSecret(tampered, TEST_MASTER_KEY));
 
   // Plaintext passthrough must be rejected by default

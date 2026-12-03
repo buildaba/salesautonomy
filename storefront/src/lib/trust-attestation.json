@@ -1,12 +1,12 @@
 {
   "schema_version": "1.0",
   "status": "passed",
-  "audited_at": "2026-12-03T12:11:54.110Z",
-  "git_sha": "76d1abe4922d21acf11ce3f9e3545f5e2a81e5b5",
-  "live_http_verified": false,
+  "audited_at": "2026-12-03T12:45:29.145Z",
+  "git_sha": "845be0c385e44bf968d1fbde66dba2a422c47204",
+  "live_http_verified": true,
   "aggregate_pass_rate": 100,
-  "total_tests": 25,
-  "passed_tests": 25,
+  "total_tests": 26,
+  "passed_tests": 26,
   "failed_tests": 0,
   "suites": [
     {
@@ -19,7 +19,7 @@
       "tests_passed": 6,
       "tests_failed": 0,
       "tests_skipped": 0,
-      "duration_ms": 231
+      "duration_ms": 233
     },
     {
       "id": "suite-02-crypto-ssrf",
@@ -31,7 +31,7 @@
       "tests_passed": 5,
       "tests_failed": 0,
       "tests_skipped": 0,
-      "duration_ms": 212
+      "duration_ms": 225
     },
     {
       "id": "suite-03-rls-isolation",
@@ -43,7 +43,7 @@
       "tests_passed": 4,
       "tests_failed": 0,
       "tests_skipped": 0,
-      "duration_ms": 220
+      "duration_ms": 224
     },
     {
       "id": "suite-04-headers-auth",
@@ -51,11 +51,11 @@
       "claim": "Enforces HSTS, CSP, X-Frame-Options, nosniff, RFC 9116 security.txt, fail-closed privacy DSR intake, header-only API keys, and locked legacy routes.",
       "file": "tests/compliance/04_api_security_headers.test.mjs",
       "passed": true,
-      "tests_total": 6,
-      "tests_passed": 6,
+      "tests_total": 7,
+      "tests_passed": 7,
       "tests_failed": 0,
-      "tests_skipped": 1,
-      "duration_ms": 210
+      "tests_skipped": 0,
+      "duration_ms": 423
     },
     {
       "id": "suite-05-provenance-crm",
@@ -67,13 +67,13 @@
       "tests_passed": 4,
       "tests_failed": 0,
       "tests_skipped": 0,
-      "duration_ms": 679
+      "duration_ms": 693
     }
   ],
-  "payload_sha256": "8f46f54a0f778bf016a64a158ec839335840fc5ca1ce3bd9d9868dd47a324bc1",
+  "payload_sha256": "119c51d6afda777d18d1e8632e85069c02a7342ee8e187bc8894261e6c59c6df",
   "signature_algorithm": "ed25519",
   "signature_key_source": "ephemeral_build_key",
   "signature_verified_on_build": true,
-  "signature_base64": "ei/LQVnKUvSGRco+SgGcLSXvxB0ioKrJ3W/Ddai36bmA1zXBMo2eWnio3EzOJNbq2c6XwObUd0lXUubXnIbSBA==",
+  "signature_base64": "KWOB0UTeWu98oLdLZtMM3hoX8VGwNq2EiS7C5H1h/Skey4GalRLWYWtrEcSg7wxdavngkV8JSrRBJa59zKwZAg==",
   "public_key_url": "https://salesautonomy.com/.well-known/salesautonomy-trust.pub"
 }

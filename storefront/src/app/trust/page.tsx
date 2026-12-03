@@ -211,6 +211,15 @@ export default function TrustCenterPage() {
               >
                 <span>System Status</span>
               </a>
+              <a
+                href="https://developer.mozilla.org/en-US/observatory/analyze?host=www.salesautonomy.com"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#ecfdf5] border border-[#a7f3d0] text-[#065f46] hover:bg-[#d1fae5] font-medium transition-colors"
+              >
+                <span>Mozilla Observatory</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
             </div>
           </div>
         </div>
@@ -339,6 +348,15 @@ export default function TrustCenterPage() {
                   <span>
                     <strong>Header-Only API Keys:</strong> Stores SHA-256 hashes only and rejects{" "}
                     <code className="font-mono text-xs">?api_key=</code> query parameters.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Strict Nonce CSP &amp; Zero Public Tables:</strong> Every page ships a
+                    per-request cryptographic nonce CSP (<code className="font-mono text-xs">strict-dynamic</code>)
+                    and every Postgres table blocks <code className="font-mono text-xs">anon</code>{" "}
+                    and <code className="font-mono text-xs">authenticated</code> queries.
                   </span>
                 </li>
               </ul>

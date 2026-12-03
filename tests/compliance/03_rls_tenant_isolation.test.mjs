@@ -62,6 +62,16 @@ test('legacy SECURITY DEFINER views and PII contact views are dropped and refres
     /REVOKE\s+EXECUTE\s+ON\s+FUNCTION\s+public\.refresh_daily_signal_urgency\(\)\s+FROM\s+PUBLIC,\s*anon,\s*authenticated/i,
     'refresh_daily_signal_urgency() must revoke execute from PUBLIC, anon, authenticated',
   );
+  assert.match(
+    combinedSql,
+    /REVOKE\s+ALL\s+ON\s+TABLE\s+public\.%I\s+FROM\s+PUBLIC,\s*anon,\s*authenticated/i,
+    'Migration must revoke anon/authenticated across all legacy public tables',
+  );
+  assert.match(
+    combinedSql,
+    /ALTER\s+DEFAULT\s+PRIVILEGES\s+IN\s+SCHEMA\s+public[\s\S]{0,80}REVOKE\s+ALL\s+ON\s+TABLES\s+FROM\s+anon,\s*authenticated/i,
+    'Default privileges must block future anon/authenticated exposure',
+  );
 });
 
 test('client-deliverables Supabase Storage bucket is private (public = false)', () => {

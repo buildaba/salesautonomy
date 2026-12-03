@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const SECURITY_HEADERS = [
+const BASE_SECURITY_HEADERS = [
   {
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains; preload",
@@ -21,21 +21,12 @@ const SECURITY_HEADERS = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
   },
+];
+
+const API_CSP_HEADERS = [
   {
     key: "Content-Security-Policy",
-    value: [
-      "default-src 'self'",
-      "base-uri 'self'",
-      "form-action 'self'",
-      "frame-ancestors 'none'",
-      "object-src 'none'",
-      "img-src 'self' data: https:",
-      "font-src 'self' https://fonts.gstatic.com data:",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "script-src 'self' 'unsafe-inline'",
-      "connect-src 'self' https://*.supabase.co https://api.resend.com",
-      "upgrade-insecure-requests",
-    ].join("; "),
+    value: "default-src 'none'; frame-ancestors 'none'",
   },
 ];
 
@@ -46,7 +37,11 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/(.*)",
-        headers: SECURITY_HEADERS,
+        headers: BASE_SECURITY_HEADERS,
+      },
+      {
+        source: "/api/(.*)",
+        headers: API_CSP_HEADERS,
       },
     ];
   },
