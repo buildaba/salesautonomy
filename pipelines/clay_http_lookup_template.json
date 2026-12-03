@@ -1,0 +1,53 @@
+{
+  "template_name": "sales autonomy — Clay HTTP API Account Lookup",
+  "purpose": "Pull verified parent-company details, custom fields, and source links from your private sales autonomy database into any existing Clay table without burning extra Clay data credits.",
+  "setup_steps": [
+    "1. Open your Clay table containing a company domain column (e.g., Domain).",
+    "2. Click 'Add Column' -> 'Add Enrichment' -> search 'HTTP API'.",
+    "3. Paste the method, endpoint, and headers below (replace YOUR_CLIENT_API_KEY with your private sa_live_... key).",
+    "4. Click 'Save & Run' on 5 test rows, then map any field from accounts[0] into its own Clay column with one click."
+  ],
+  "clay_http_api_config": {
+    "method": "GET",
+    "endpoint": "https://www.salesautonomy.com/api/v1/accounts?q={{Domain}}&limit=1",
+    "headers": {
+      "x-api-key": "YOUR_CLIENT_API_KEY",
+      "Accept": "application/json"
+    },
+    "remove_empty_fields": true,
+    "define_outputs_to_map": {
+      "parent_company": "accounts[0].parent_company",
+      "location_count": "accounts[0].location_count",
+      "operating_states": "accounts[0].operating_states",
+      "team_page_url": "accounts[0].enrichment_ready.team_page_url",
+      "target_buyer_titles": "accounts[0].enrichment_ready.target_buyer_titles",
+      "verified_fact": "accounts[0].raw_fact",
+      "why_they_qualify": "accounts[0].fit_rule_passed",
+      "source_url": "accounts[0].source_url",
+      "confidence_status": "accounts[0].confidence_status",
+      "custom_fit_fields": "accounts[0].custom_fit_fields"
+    }
+  },
+  "inbound_webhook_payload_contract": {
+    "note": "When pushing into Clay via Monitor Webhook, sales autonomy sends this flat JSON schema so Clay auto-creates columns on the first row with zero manual mapping.",
+    "sample_row": {
+      "source": "sales_autonomy",
+      "data_posture": "pure_corporate_entity_only",
+      "external_account_id": "sa_f0ffd8c79217",
+      "parent_company": "Midwest Dental Partners",
+      "domain": "midwestdental.com",
+      "hq_city": "Columbus",
+      "hq_state": "OH",
+      "operating_states": "IN, OH",
+      "location_count": 5,
+      "team_page_url": "https://midwestdental.com/about",
+      "target_buyer_titles": "Practice Administrator, Director of Operations, Managing Partner",
+      "change_type": "expansion",
+      "raw_fact": "Location count grew from 3 to 5 (IN, OH)",
+      "fit_rule_passed": "Independent multi-location clinics with 2+ sites",
+      "source_url": "https://midwestdental.com/locations",
+      "confidence_status": "verified",
+      "detected_on": "2026-12-03"
+    }
+  }
+}
