@@ -28,7 +28,7 @@ const PROJECT_OPTIONS = [
     id: "sample-only",
     label: "Just show me 50 free sample accounts first",
     priceHint: "$0 · Delivered in 48 hours",
-    desc: "Test our accuracy, live proof links, and custom fit columns before deciding on a full build.",
+    desc: "Test our accuracy, source links, and custom columns before deciding on a full build.",
   },
 ];
 

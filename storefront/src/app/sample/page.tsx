@@ -398,7 +398,7 @@ function SampleExplorerInner() {
                 Inspect real corporate sample records.
               </h1>
               <p className="text-base sm:text-lg text-[#5c5852] mt-3 max-w-2xl leading-relaxed">
-                Click any account to inspect parent grouping, custom columns, source proof links,
+                Click any account to inspect parent grouping, custom columns, source links,
                 verified domains, and target buyer titles—ready for Clay or your CRM.
               </p>
             </div>
@@ -705,7 +705,7 @@ function SampleExplorerInner() {
                   </h2>
                   <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
                     Flat spreadsheets break when one company runs 14 sites under separate LLCs. We
-                    unify locations, custom fields, proof links, and Monday changes into one clean
+                    unify locations, custom fields, source links, and Monday changes into one clean
                     record.
                   </p>
                 </div>

@@ -845,7 +845,7 @@ curl -s "${origin}/api/v1/usage" \\
               </h3>
               <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed mb-4">
                 Add this snippet to your MCP settings. Every call scopes strictly to your workspace
-                and returns pure corporate records with proof links.
+                and returns pure corporate records with source links.
               </p>
               <pre className="p-3.5 rounded-xl bg-[#faf9f5] border border-black/8 text-[11px] font-mono text-[#141413] overflow-x-auto leading-relaxed">
                 <code>{mcpSnippet}</code>

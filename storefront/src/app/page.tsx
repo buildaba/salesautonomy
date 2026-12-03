@@ -81,7 +81,7 @@ const STEPS = [
     step: '01',
     timing: '48 Hours · Free',
     title: 'Approve 50 accounts first',
-    body: 'Tell us what makes a company a great fit. We send 50 verified sample accounts with clickable proof links before you spend a dollar.',
+    body: 'Tell us what makes a company a great fit. We send 50 verified sample accounts with clickable source links before you spend a dollar.',
     outcomes: [
       '50 real companies matched to your exact buyer criteria',
       'Grouped cleanly by parent company with source links',
@@ -197,7 +197,7 @@ export default function HomePage() {
                 {
                   icon: Database,
                   title: '5 Custom Fit Columns',
-                  desc: 'Researched yes/no answers, parent grouping, site counts, and live proof links.',
+                  desc: 'Researched yes/no answers, parent grouping, site counts, and source links.',
                 },
                 {
                   icon: RefreshCw,
@@ -242,7 +242,7 @@ export default function HomePage() {
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
                 Click through real companies pulled, merged, and verified by our pipeline—complete
-                with live domains and public record proof links.
+                with live domains and public source links.
               </p>
             </div>
           </ScrollReveal>

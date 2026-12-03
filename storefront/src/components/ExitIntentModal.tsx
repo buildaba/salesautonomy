@@ -198,7 +198,7 @@ export function ExitIntentModal() {
                 Inspect real verified data before you leave.
               </h2>
               <p className="text-sm text-[#5c5852] mt-1.5 leading-relaxed">
-                Open a real 18-company sample build with live domains and proof links. No sales
+                Open a real 18-company sample build with live domains and source links. No sales
                 call.
               </p>
             </div>
@@ -229,7 +229,7 @@ export function ExitIntentModal() {
                     Healthcare Clinic Groups &middot; Live Sample
                   </div>
                   <div className="text-xs text-[#5c5852] mt-0.5">
-                    Parent rollups, live websites, 5 custom columns &amp; clickable proof links
+                    Parent rollups, live websites, 5 custom columns &amp; clickable source links
                   </div>
                 </div>
               </div>

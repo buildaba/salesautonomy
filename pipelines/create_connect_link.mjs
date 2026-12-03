@@ -21,7 +21,7 @@
  */
 
 import crypto from 'node:crypto';
-import { loadProjectEnv } from './lib/http_client.mjs';
+import { curlRequest, loadProjectEnv } from './lib/http_client.mjs';
 
 function parseArgs(argv) {
   const args = {};
@@ -66,7 +66,7 @@ async function main() {
 
   const expiresHours = Math.max(1, Number.parseInt(String(args['expires-hours'] || '168'), 10) || 168);
   const expiresAt = new Date(Date.now() + expiresHours * 3600 * 1000).toISOString();
-  const baseUrl = String(args['base-url'] || process.env.NEXT_PUBLIC_SITE_URL || 'https://salesautonomy.com').replace(
+  const baseUrl = String(args['base-url'] || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.salesautonomy.com').replace(
     /\/+$/,
     '',
   );
@@ -111,20 +111,40 @@ async function main() {
     throw new Error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in environment.');
   }
 
-  const res = await fetch(`${supaUrl.replace(/\/+$/, '')}/rest/v1/client_connect_tokens`, {
-    method: 'POST',
-    headers: {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
-      'Content-Type': 'application/json',
-      Prefer: 'return=representation',
-    },
-    body: JSON.stringify(row),
-  });
+  const endpoint = `${supaUrl.replace(/\/+$/, '')}/rest/v1/client_connect_tokens`;
+  const reqHeaders = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+    'Content-Type': 'application/json',
+    Prefer: 'return=representation',
+  };
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Supabase insert failed (${res.status}): ${text}`);
+  let ok = false;
+  let status = 0;
+  let text = '';
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: reqHeaders,
+      body: JSON.stringify(row),
+    });
+    ok = res.ok;
+    status = res.status;
+    text = await res.text();
+  } catch {
+    const fallback = await curlRequest(endpoint, {
+      method: 'POST',
+      headers: reqHeaders,
+      body: JSON.stringify(row),
+    });
+    ok = fallback.ok;
+    status = fallback.status;
+    text = fallback.text;
+  }
+
+  if (!ok) {
+    throw new Error(`Supabase insert failed (${status}): ${text}`);
   }
 
   console.log(

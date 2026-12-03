@@ -8,16 +8,16 @@ import { TiltSurface } from "@/components/ui/TiltSurface";
 
 const PROVEN_FEATURES = [
   "Pick from 8 ready verticals (Healthcare, Fleets, K-12, Permits, GovCon, Benefits, and more)",
-  "Built fresh for your exact states, size rules, and exclusions—never a shared list",
+  "Built fresh for your exact states, company size, and exclusions—never a shared list",
   "Local branches and LLCs rolled up cleanly under true parent companies",
-  "Up to 5 custom-researched fit columns with plain-English notes and proof links",
+  "Up to 5 custom columns showing why each company fits, with source links",
   "HubSpot, Salesforce, Clay, CSV, plus private REST API & MCP key included",
 ];
 
 const CUSTOM_FEATURES = [
   "Everything in Proven Vertical Build, engineered from scratch for any niche",
   "Brand-new public records, trade directories, and custom website checks wired for you",
-  "Up to 5 custom-researched fit columns verified against live company pages",
+  "Up to 5 custom columns verified directly on each company's live website",
   "Verified domains, leadership pages, and target buyer titles ready for your email tool",
   "HubSpot, Salesforce, Clay, CSV, plus private REST API & MCP key included",
 ];

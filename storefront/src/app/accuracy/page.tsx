@@ -72,7 +72,7 @@ export default function AccuracyPage() {
             Anyone can download a government CSV. Federal Inspector General (OIG) and GAO audits
             prove raw self-reported files are full of 9-month lags, real-estate shell LLCs, and
             stale addresses. We isolate <strong>enforced corporate filings</strong>, cross-check live
-            company domains, and attach direct proof links to every account.
+            company domains, and attach direct source links to every account.
           </p>
         </div>
       </section>

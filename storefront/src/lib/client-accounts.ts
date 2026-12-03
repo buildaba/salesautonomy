@@ -276,6 +276,17 @@ function defaultTitlesForVertical(vertical: string): string[] {
   return ['Director of Operations', 'Chief Estimator', 'Owner / Managing Principal'];
 }
 
+function scrubPersonalPiiText(text: string): string {
+  return text
+    .replace(/\s*Verified Officer:[^.]*\./gi, '')
+    .replace(/\s*Contact:[^.]*\./gi, '')
+    .replace(/\s*\([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\)/gi, '')
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[corporate-domain-only]')
+    .replace(/\b\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 function canonicalToEntityRecord(s: CanonicalSignalDelta): EntityAccountRecord {
   const domain = normalizeRootDomain(s.entity.primary_domain) || null;
   const state = s.facility.state || s.entity.hq_state || null;
@@ -307,8 +318,8 @@ function canonicalToEntityRecord(s: CanonicalSignalDelta): EntityAccountRecord {
       active_status: 'active',
     },
     ...(Object.keys(identifiers).length > 0 ? { identifiers } : {}),
-    raw_fact: s.signal_title,
-    fit_rule_passed: s.signal_summary,
+    raw_fact: scrubPersonalPiiText(s.signal_title),
+    fit_rule_passed: scrubPersonalPiiText(s.signal_summary),
     source_url: s.provenance.source_url || null,
     confidence_status: s.provenance.source_url ? 'verified' : 'partial',
     record_status: 'active',

@@ -95,7 +95,7 @@ const VERTICAL_PLAYBOOKS = [
       "Watch SAM.gov registrations expiring in 30, 60, or 90 days alongside active federal contracts.",
       "Pull $100K+ commercial permits and match project LLCs back to the parent contractor.",
       "Research niche markets standard tools miss—K-12 school districts, franchise groups, or specialty installers.",
-      "Attach up to 5 custom-researched columns with plain-English notes, source URLs, and checked dates.",
+      "Add up to 5 custom columns showing why each company fits, with source links and checked dates.",
     ],
   },
 ];
