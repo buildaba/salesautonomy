@@ -1,20 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import {
-  Menu,
-  X,
-  ArrowRight,
-  ChevronDown,
-  Search,
-  ShieldCheck,
-  Building2,
-  Truck,
-  Landmark,
-  FileCheck2,
-} from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { Menu, X, ArrowRight } from 'lucide-react';
 
 /**
  * 3-Cube Isometric Pyramid Brand Mark
@@ -55,347 +44,113 @@ export const IsometricCubesLogo = ({ className = 'w-8 h-8' }: { className?: stri
   </svg>
 );
 
-const INDUSTRIES_DROPDOWN_ITEMS = [
-  {
-    label: 'Healthcare & Clinics',
-    desc: 'Multi-site clinics opening locations or fixing Medicare citations',
-    to: '/sample?industry=healthcare',
-    icon: Building2,
-  },
-  {
-    label: 'Trucking & Factories',
-    desc: 'Fleets facing insurance cancellations and fresh OSHA inspections',
-    to: '/sample?industry=fleet',
-    icon: Truck,
-  },
-  {
-    label: 'Gov Contractors & Builders',
-    desc: 'Expiring federal registrations, contract re-bids, and $100K+ permits',
-    to: '/sample?industry=contractors',
-    icon: Landmark,
-  },
-  {
-    label: 'How It Works',
-    desc: 'How we turn public filings into ready-to-call buyer lists',
-    to: '/how-it-works',
-    icon: FileCheck2,
-  },
-  {
-    label: 'Data Accuracy',
-    desc: 'Why official records beat web scrapes every time',
-    to: '/accuracy',
-    icon: ShieldCheck,
-  },
+const NAV_LINKS = [
+  { label: 'What You Get', href: '/#what-you-get' },
+  { label: 'How It Works', href: '/#how-it-works' },
+  { label: 'For Agencies', href: '/#for-agencies' },
+  { label: 'Pricing', href: '/pricing' },
 ];
 
 export function Header() {
   const pathname = usePathname();
-  const router = useRouter();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState(false);
-  const closeTimerRef = useRef<number | null>(null);
-  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 16);
+    const handleScroll = () => setIsScrolled(window.scrollY > 12);
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const clearCloseTimer = useCallback(() => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  }, []);
-
-  const handleMouseEnter = useCallback(() => {
-    clearCloseTimer();
-    setOpenDropdown(true);
-  }, [clearCloseTimer]);
-
-  const handleMouseLeave = useCallback(() => {
-    clearCloseTimer();
-    closeTimerRef.current = window.setTimeout(() => {
-      setOpenDropdown(false);
-    }, 130);
-  }, [clearCloseTimer]);
-
-  const isSampleActive = pathname.startsWith('/sample');
-  const isHowItWorksActive = pathname.startsWith('/how-it-works');
-  const isAccuracyActive = pathname.startsWith('/accuracy');
-  const isPricingActive = pathname.startsWith('/pricing');
-
   return (
     <header
-      style={{ backgroundColor: '#faf9f5' }}
-      className={`fixed top-0 left-0 right-0 z-[100] h-16 lg:h-[72px] flex items-center font-sans transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-[100] h-16 lg:h-[70px] flex items-center bg-[#faf9f5]/95 backdrop-blur-md transition-all duration-200 ${
         isScrolled || isOpen
-          ? 'bg-[#faf9f5] border-b border-black/10 shadow-[0_1px_2px_rgba(20,20,19,0.03),0_8px_24px_-6px_rgba(20,20,19,0.06)]'
-          : 'bg-[#faf9f5] border-b border-black/5'
+          ? 'border-b border-black/10 shadow-[0_1px_2px_rgba(20,20,19,0.03)]'
+          : 'border-b border-black/6'
       }`}
     >
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-50">
-        <div className="flex items-center justify-between gap-2 lg:gap-3 xl:gap-5 relative">
-          {/* Left Zone: Brand Mark */}
+      <div className="max-w-6xl w-full mx-auto px-6 flex items-center justify-between gap-4">
+        {/* Brand */}
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2.5 hover:opacity-85 transition-opacity shrink-0"
+        >
+          <IsometricCubesLogo className="w-7 h-7 shrink-0" />
+          <span className="text-[17px] font-medium tracking-[-0.015em] text-[#141413]">
+            salesautonomy.com
+          </span>
+        </Link>
+
+        {/* Clean Center Nav */}
+        <nav
+          aria-label="Main navigation"
+          className="hidden md:flex items-center gap-1 p-1 rounded-full bg-[#f0eee6] border border-black/[0.07]"
+        >
+          {NAV_LINKS.map((item) => {
+            const isActive = item.href === '/pricing' && pathname.startsWith('/pricing');
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                className={`px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors ${
+                  isActive
+                    ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(20,20,19,0.07)]'
+                    : 'text-[#5c5852] hover:text-[#141413]'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Single Clear CTA */}
+        <div className="flex items-center gap-2 shrink-0">
           <Link
-            href="/"
-            className="inline-flex items-center gap-2.5 min-h-[36px] group z-50 relative hover:opacity-85 transition-opacity shrink-0"
+            href="/pilot"
+            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-[13px] font-medium transition-colors shadow-sm"
           >
-            <IsometricCubesLogo className="w-8 h-8 shrink-0" />
-            <span
-              style={{
-                fontFamily:
-                  "'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
-                fontWeight: 500,
-                letterSpacing: '-0.01em',
-                color: '#202124',
-              }}
-              className="text-[19px] leading-none select-none"
-            >
-              salesautonomy.com
-            </span>
+            <span>Get 50 Free Sample Accounts</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
 
-          {/* Center Zone: Clean Buyer Pill Dock */}
-          <nav
-            ref={navRef}
-            aria-label="Main navigation"
-            className="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-[#f0eee6] border border-black/[0.08] shrink-0"
+          <button
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
+            className="md:hidden w-10 h-10 flex items-center justify-center rounded-full text-[#141413] hover:bg-[#f0eee6] transition-colors cursor-pointer"
+            aria-label="Toggle menu"
           >
-            {/* 1. Industries & Accuracy Dropdown Pill */}
-            <div
-              className="relative"
-              onMouseEnter={handleMouseEnter}
-              onMouseLeave={handleMouseLeave}
-            >
-              <button
-                type="button"
-                onClick={() => setOpenDropdown((p) => !p)}
-                className={`flex items-center gap-1 text-[13px] font-medium tracking-[-0.01em] transition-colors duration-150 px-3 xl:px-3.5 py-1.5 rounded-full cursor-pointer whitespace-nowrap shrink-0 focus:outline-none ${
-                  openDropdown || isAccuracyActive
-                    ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(20,20,19,0.07),0_0_0_1px_rgba(20,20,19,0.06)]'
-                    : 'text-[#141413]/65 hover:text-[#141413] hover:bg-black/[0.04]'
-                }`}
-              >
-                <span>Industries</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
-                    openDropdown ? 'rotate-180 text-[#141413]' : 'text-[#141413]/45'
-                  }`}
-                />
-              </button>
-
-              <div
-                aria-hidden={!openDropdown}
-                className={`absolute top-full left-0 pt-2.5 w-[364px] z-[200] transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] origin-top-left ${
-                  openDropdown
-                    ? 'opacity-100 visible translate-y-0 scale-100 pointer-events-auto'
-                    : 'opacity-0 invisible -translate-y-1.5 scale-[0.98] pointer-events-none'
-                }`}
-              >
-                <div className="bg-white rounded-2xl border border-black/10 shadow-[0_18px_48px_-8px_rgba(20,20,19,0.16),0_4px_14px_-2px_rgba(20,20,19,0.08)] overflow-hidden">
-                  <div className="p-2 space-y-0.5 bg-white">
-                    {INDUSTRIES_DROPDOWN_ITEMS.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <Link
-                          key={item.label}
-                          href={item.to}
-                          onClick={() => setOpenDropdown(false)}
-                          className="flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-[#f5f4ef] transition-colors group"
-                        >
-                          <div className="w-7 h-7 rounded-lg bg-[#f5f4ef] group-hover:bg-[#141413] group-hover:text-[#faf9f5] border border-black/10 flex items-center justify-center shrink-0 text-[#141413]/75 transition-colors">
-                            <Icon className="w-3.5 h-3.5" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <span className="block text-[12.5px] font-semibold text-[#141413] whitespace-nowrap">
-                              {item.label}
-                            </span>
-                            <div className="text-[11px] text-[#6b665e] truncate mt-0.5">
-                              {item.desc}
-                            </div>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                  <Link
-                    href="/sample"
-                    onClick={() => setOpenDropdown(false)}
-                    className="flex items-center justify-between px-4 py-2.5 bg-[#f5f4ef] hover:bg-[#ece9df] border-t border-black/[0.08] text-xs font-semibold text-[#141413] transition-colors group"
-                  >
-                    <span>Browse Live Sample Leads</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#5c5852] group-hover:translate-x-0.5 transition-transform" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {/* 2. How It Works Pill */}
-            <Link
-              href="/how-it-works"
-              onMouseEnter={() => {
-                clearCloseTimer();
-                setOpenDropdown(false);
-              }}
-              className={`inline-flex items-center gap-1.5 text-[13px] font-medium tracking-[-0.01em] transition-colors duration-150 px-3 xl:px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 ${
-                isHowItWorksActive && !openDropdown
-                  ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(20,20,19,0.07),0_0_0_1px_rgba(20,20,19,0.06)]'
-                  : 'text-[#141413]/65 hover:text-[#141413] hover:bg-black/[0.04]'
-              }`}
-            >
-              <span>How It Works</span>
-            </Link>
-
-            {/* 3. Live Sample Pill */}
-            <Link
-              href="/sample"
-              onMouseEnter={() => {
-                clearCloseTimer();
-                setOpenDropdown(false);
-              }}
-              className={`inline-flex items-center gap-1.5 text-[13px] font-medium tracking-[-0.01em] transition-colors duration-150 px-3 xl:px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 ${
-                isSampleActive && !openDropdown
-                  ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(20,20,19,0.07),0_0_0_1px_rgba(20,20,19,0.06)]'
-                  : 'text-[#141413]/65 hover:text-[#141413] hover:bg-black/[0.04]'
-              }`}
-            >
-              <span>Live Sample</span>
-            </Link>
-
-            {/* 4. Pricing Pill */}
-            <Link
-              href="/pricing"
-              onMouseEnter={() => {
-                clearCloseTimer();
-                setOpenDropdown(false);
-              }}
-              className={`inline-flex items-center text-[13px] font-medium tracking-[-0.01em] transition-colors duration-150 px-3 xl:px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 ${
-                isPricingActive && !openDropdown
-                  ? 'bg-white text-[#141413] shadow-[0_1px_2px_rgba(20,20,19,0.07),0_0_0_1px_rgba(20,20,19,0.06)]'
-                  : 'text-[#141413]/65 hover:text-[#141413] hover:bg-black/[0.04]'
-              }`}
-            >
-              <span>Pricing</span>
-            </Link>
-          </nav>
-
-          {/* Right Zone: Search + Client Login + Primary CTA */}
-          <div className="flex items-center gap-1.5 sm:gap-2 z-50 relative shrink-0">
-            <button
-              type="button"
-              onClick={() => router.push('/sample')}
-              className="hidden md:inline-flex items-center gap-1.5 h-9 px-2.5 xl:px-3 rounded-full bg-[#f0eee6] hover:bg-[#e6e3d8] border border-black/10 text-xs text-[#5c5852] hover:text-[#141413] transition-all cursor-pointer whitespace-nowrap shrink-0 group"
-            >
-              <Search className="w-3.5 h-3.5 text-[#6b665e] group-hover:text-[#141413] transition-colors shrink-0" />
-              <span className="hidden xl:inline text-[12px] font-medium">Search Leads</span>
-              <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-medium bg-white rounded border border-black/10 text-[#5c5852] shrink-0">
-                ⌘K
-              </kbd>
-            </button>
-
-            <Link
-              href="/dashboard"
-              className="hidden sm:inline-flex items-center min-h-[44px] lg:min-h-0 lg:h-9 px-2.5 xl:px-3 rounded-full text-[13px] font-medium tracking-[-0.01em] text-[#141413]/75 hover:text-[#141413] hover:bg-black/5 transition-colors whitespace-nowrap shrink-0"
-            >
-              Client Login
-            </Link>
-
-            <Link
-              href="/pilot"
-              className="group min-h-[40px] lg:min-h-0 lg:h-9 bg-[#141413] hover:bg-[#2c2b28] active:scale-[0.99] text-[#faf9f5] px-3.5 xl:px-4 rounded-full text-[12px] sm:text-[12.5px] font-medium tracking-[-0.01em] shadow-[0_1px_2px_rgba(0,0,0,0.14),0_4px_12px_rgba(20,20,19,0.10)] transition-all shrink-0 whitespace-nowrap inline-flex items-center gap-1.5"
-            >
-              <span className="sm:hidden">7-Day Pilot</span>
-              <span className="hidden sm:inline">Start 7-Day Pilot ($1,950)</span>
-              <ArrowRight size={13} className="shrink-0 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setIsOpen(!isOpen)}
-              className="lg:hidden min-w-[44px] min-h-[44px] -mr-1.5 flex items-center justify-center rounded-full text-[#141413] hover:bg-[#f0eee6] transition-colors cursor-pointer shrink-0"
-              aria-label="Toggle menu"
-            >
-              {isOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
-          </div>
+            {isOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
       </div>
 
       {/* Mobile Menu */}
       {isOpen && (
-        <div className="fixed inset-x-0 top-16 bottom-0 bg-[#faf9f5] z-[90] lg:hidden flex flex-col border-t border-black/10 p-4 sm:p-5 space-y-3 overflow-y-auto">
+        <div className="fixed inset-x-0 top-16 bg-[#faf9f5] border-b border-black/10 p-5 md:hidden space-y-3 shadow-lg">
           <div className="bg-white border border-black/10 rounded-xl divide-y divide-black/6 overflow-hidden">
-            <Link
-              href="/sample"
-              onClick={() => setIsOpen(false)}
-              className="px-4 py-3.5 flex items-center justify-between gap-3"
-            >
-              <div>
-                <div className="text-sm font-semibold text-[#141413]">Live Sample Leads</div>
-                <div className="text-xs text-[#6b665e] mt-0.5">Healthcare clinics, trucking &amp; factories, gov contractors</div>
-              </div>
-              <ArrowRight size={14} className="text-[#6b665e] shrink-0" />
-            </Link>
-            <Link
-              href="/how-it-works"
-              onClick={() => setIsOpen(false)}
-              className="px-4 py-3.5 flex items-center justify-between gap-3"
-            >
-              <div>
-                <div className="text-sm font-semibold text-[#141413]">How It Works</div>
-                <div className="text-xs text-[#6b665e] mt-0.5">How we turn public filings into verified buyers</div>
-              </div>
-              <ArrowRight size={14} className="text-[#6b665e] shrink-0" />
-            </Link>
-            <Link
-              href="/accuracy"
-              onClick={() => setIsOpen(false)}
-              className="px-4 py-3.5 flex items-center justify-between gap-3"
-            >
-              <div>
-                <div className="text-sm font-semibold text-[#141413]">Data Accuracy</div>
-                <div className="text-xs text-[#6b665e] mt-0.5">Official proof links, real executives, and &lt;2% email bounce</div>
-              </div>
-              <ArrowRight size={14} className="text-[#6b665e] shrink-0" />
-            </Link>
-            <Link
-              href="/pricing"
-              onClick={() => setIsOpen(false)}
-              className="px-4 py-3.5 flex items-center justify-between gap-3 bg-[#f5f4ef]/70"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-[#141413]">Pricing &amp; 7-Day Pilot</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white border border-black/10 text-[#141413] font-medium tabular-nums">
-                    $1,950 (100% Credit)
-                  </span>
-                </div>
-                <div className="text-xs text-[#6b665e] mt-0.5">2,500 target accounts and 5,000 verified buyers in 7 days</div>
-              </div>
-              <ArrowRight size={14} className="text-[#6b665e] shrink-0" />
-            </Link>
+            {NAV_LINKS.map((item) => (
+              <Link
+                key={item.label}
+                href={item.href}
+                onClick={() => setIsOpen(false)}
+                className="px-4 py-3.5 flex items-center justify-between text-sm font-medium text-[#141413]"
+              >
+                <span>{item.label}</span>
+                <ArrowRight className="w-4 h-4 text-[#6b665e]" />
+              </Link>
+            ))}
           </div>
 
-          <div className="pt-2 flex items-center gap-2.5">
-            <Link
-              href="/dashboard"
-              onClick={() => setIsOpen(false)}
-              className="px-4 py-3.5 rounded-xl bg-white border border-black/15 text-xs font-semibold text-[#141413] shrink-0"
-            >
-              Client Login
-            </Link>
-            <Link
-              href="/pilot"
-              onClick={() => setIsOpen(false)}
-              className="flex-1 py-3.5 rounded-xl bg-[#141413] text-[#faf9f5] text-xs font-semibold hover:bg-[#2c2b28] transition-colors flex items-center justify-center gap-1.5"
-            >
-              <span>Start 7-Day Pilot ($1,950)</span>
-              <ArrowRight size={14} />
-            </Link>
-          </div>
+          <Link
+            href="/pilot"
+            onClick={() => setIsOpen(false)}
+            className="w-full py-3.5 rounded-xl bg-[#141413] text-[#faf9f5] text-sm font-medium flex items-center justify-center gap-2"
+          >
+            <span>Get 50 Free Sample Accounts</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         </div>
       )}
     </header>

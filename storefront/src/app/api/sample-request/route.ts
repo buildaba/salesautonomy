@@ -1,0 +1,208 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getSupabaseAdmin } from '@/lib/tenant-auth';
+
+export const dynamic = 'force-dynamic';
+
+const SampleRequestSchema = z.object({
+  contactName: z.string().trim().min(1, 'Please enter your name.').max(120),
+  contactEmail: z.string().trim().email('Please enter a valid work email.').max(200),
+  companyWebsite: z.string().trim().min(2, 'Please enter your company website.').max(200),
+  isAgency: z.boolean().optional().default(false),
+  projectOption: z.string().trim().min(1).max(160),
+  targetBuyers: z
+    .string()
+    .trim()
+    .min(5, 'Please share a quick description of who you sell to.')
+    .max(2500),
+  deliveryMethod: z.string().trim().min(1).max(100),
+});
+
+function normalizeWebsite(raw: string): string {
+  const cleaned = raw.trim();
+  if (/^https?:\/\//i.test(cleaned)) return cleaned;
+  return `https://${cleaned}`;
+}
+
+function extractCompanyLabel(website: string): string {
+  return website
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .split('/')[0];
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function sendFounderAlertEmail(payload: {
+  leadId: string | null;
+  contactName: string;
+  contactEmail: string;
+  companyWebsite: string;
+  isAgency: boolean;
+  projectOption: string;
+  targetBuyers: string;
+  deliveryMethod: string;
+}): Promise<{ sent: boolean; detail?: string }> {
+  const resendKey = process.env.RESEND_API_KEY;
+  if (!resendKey) {
+    return { sent: false, detail: 'RESEND_API_KEY not configured' };
+  }
+
+  const toEmail = process.env.FOUNDER_ALERT_EMAIL || 'ryandeniswalker@gmail.com';
+  const fromEmail =
+    process.env.RESEND_FROM_EMAIL || 'Sales Autonomy <onboarding@resend.dev>';
+  const badge = payload.isAgency ? 'Agency Partner' : 'Direct Buyer';
+  const subject = `[50 Free Accounts · ${badge}] ${extractCompanyLabel(payload.companyWebsite)}`;
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 600px; color: #141413; line-height: 1.55;">
+      <p style="font-size: 12px; color: #2e6f40; font-weight: 600; margin: 0 0 8px;">NEW 50-ACCOUNT SAMPLE REQUEST</p>
+      <h2 style="margin: 0 0 16px; font-size: 22px;">${escapeHtml(payload.contactName)} (${escapeHtml(extractCompanyLabel(payload.companyWebsite))})</h2>
+      <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px;">
+        <tr><td style="padding: 6px 0; color: #5c5852; width: 140px;">Work Email</td><td style="padding: 6px 0;"><strong>${escapeHtml(payload.contactEmail)}</strong></td></tr>
+        <tr><td style="padding: 6px 0; color: #5c5852;">Website</td><td style="padding: 6px 0;">${escapeHtml(normalizeWebsite(payload.companyWebsite))}</td></tr>
+        <tr><td style="padding: 6px 0; color: #5c5852;">Buyer Type</td><td style="padding: 6px 0;"><strong>${badge}</strong></td></tr>
+        <tr><td style="padding: 6px 0; color: #5c5852;">Option</td><td style="padding: 6px 0;">${escapeHtml(payload.projectOption)}</td></tr>
+        <tr><td style="padding: 6px 0; color: #5c5852;">Delivery Stack</td><td style="padding: 6px 0;">${escapeHtml(payload.deliveryMethod)}</td></tr>
+        <tr><td style="padding: 6px 0; color: #5c5852;">Supabase Lead ID</td><td style="padding: 6px 0; font-family: monospace;">${escapeHtml(payload.leadId || 'logged-only')}</td></tr>
+      </table>
+      <div style="background: #faf9f5; border: 1px solid #e5e2d9; border-radius: 10px; padding: 14px; margin-bottom: 18px;">
+        <div style="font-size: 12px; font-weight: 600; color: #5c5852; margin-bottom: 6px;">TARGET BUYER BRIEF</div>
+        <div style="white-space: pre-wrap; font-size: 14px;">${escapeHtml(payload.targetBuyers)}</div>
+      </div>
+      <p style="font-size: 12px; color: #6b665e;">Hit Reply to email ${escapeHtml(payload.contactName)} directly.</p>
+    </div>
+  `;
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [toEmail],
+        reply_to: payload.contactEmail,
+        subject,
+        html,
+      }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error('[sample-request] Resend alert failed:', res.status, errText);
+      return { sent: false, detail: `HTTP ${res.status}` };
+    }
+
+    return { sent: true };
+  } catch (err) {
+    console.error('[sample-request] Resend network error:', err);
+    return { sent: false, detail: 'network_error' };
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const rawBody = await req.json();
+    const parsed = SampleRequestSchema.safeParse(rawBody);
+
+    if (!parsed.success) {
+      const message = parsed.error.issues[0]?.message || 'Please check the required fields.';
+      return NextResponse.json({ ok: false, error: message }, { status: 400 });
+    }
+
+    const data = parsed.data;
+    const websiteUrl = normalizeWebsite(data.companyWebsite);
+    const companyName = extractCompanyLabel(data.companyWebsite);
+    const submittedAt = new Date().toISOString();
+
+    let leadId: string | null = null;
+    let savedToDb = false;
+
+    const admin = getSupabaseAdmin();
+    if (admin) {
+      const { data: inserted, error: dbErr } = await admin
+        .from('leads')
+        .insert([
+          {
+            company_name: companyName,
+            contact_email: data.contactEmail,
+            website_url: websiteUrl,
+            source: 'salesautonomy_free_sample_form',
+            status: 'prospect',
+            next_action: 'Deliver 50 free sample accounts within 48 hours',
+            notes: [
+              `Contact: ${data.contactName}`,
+              `Type: ${data.isAgency ? 'Agency / GTM Consultant' : 'Direct Buyer'}`,
+              `Option: ${data.projectOption}`,
+              `Delivery: ${data.deliveryMethod}`,
+              `Target Market: ${data.targetBuyers}`,
+            ].join('\n'),
+            metadata: {
+              contact_name: data.contactName,
+              is_agency: data.isAgency,
+              project_option: data.projectOption,
+              target_buyers: data.targetBuyers,
+              delivery_method: data.deliveryMethod,
+              submitted_at: submittedAt,
+            },
+          },
+        ])
+        .select('id')
+        .single();
+
+      if (dbErr) {
+        console.error('[sample-request] Supabase insert error:', dbErr.message);
+      } else if (inserted?.id) {
+        leadId = String(inserted.id);
+        savedToDb = true;
+      }
+    }
+
+    // Always emit structured stdout log so Railway deploy logs preserve every lead
+    console.log(
+      JSON.stringify({
+        event: 'free_sample_request',
+        lead_id: leadId,
+        saved_to_db: savedToDb,
+        contact_name: data.contactName,
+        contact_email: data.contactEmail,
+        company_website: websiteUrl,
+        is_agency: data.isAgency,
+        project_option: data.projectOption,
+        delivery_method: data.deliveryMethod,
+        submitted_at: submittedAt,
+      }),
+    );
+
+    const emailResult = await sendFounderAlertEmail({
+      leadId,
+      ...data,
+    });
+
+    return NextResponse.json(
+      {
+        ok: true,
+        requestId: leadId || `req_${Date.now()}`,
+        savedToDb,
+        emailAlertSent: emailResult.sent,
+      },
+      { status: 201 },
+    );
+  } catch (err) {
+    console.error('[sample-request] Unexpected error:', err);
+    return NextResponse.json(
+      { ok: false, error: 'We could not process that request. Please try again.' },
+      { status: 500 },
+    );
+  }
+}

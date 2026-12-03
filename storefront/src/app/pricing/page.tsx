@@ -1,201 +1,218 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, Check, ShieldCheck, Sparkles } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Plans & Pricing — Sales Autonomy",
+  title: "Simple, Transparent Pricing",
   description:
-    "Start with a 7-day Territory Pilot for $1,950. Get verified buyers with active deadlines synced straight into HubSpot, Salesforce, Clay, or spreadsheets.",
+    "One clear build price ($4,500) for a Custom Vertical Account Database, plus optional Weekly Sync ($1,500/mo). Start with 50 free verified sample accounts.",
 };
 
 const PLANS = [
   {
-    badge: "Self-Serve & Outbound Agencies",
-    name: "Self-Serve Portal & API",
-    setupPrice: "$0 Setup",
-    setupMeta: "Ready on Day 1",
-    monthlyPrice: "$799/mo",
-    monthlyMeta: "Billed quarterly ($2,397 / quarter)",
+    option: "Core Build",
+    badge: "One-Time Delivery",
+    name: "Custom Vertical Database",
+    buildPrice: "$4,500",
+    buildMeta: "One-time build · Live in 14 days",
+    optionalMonthly: "$0/mo",
+    optionalMeta: "Keep 100% of every record forever",
     summary:
-      "For lean sales teams and outbound agencies that want live search, weekly CSV digests, and verified contact unlocks in 1 industry.",
+      "Best for sales teams, RevOps leaders, and agencies that want a clean, complete vertical buyer database delivered ready to work.",
+    featured: false,
     features: [
-      "Full search portal across 1 industry (Healthcare, Trucking, or Gov Contractors)",
-      "1,250 company unlocks/month (~2,500 verified buyers)",
-      "Real executives only—outside accountants and lawyers screened out",
-      "Fresh email checks on unlock (<2% bounce guarantee)",
-      "Weekly Monday CSV digest + outbound webhook feed",
-      "REST and MCP API access for Clay and internal tools",
+      "Complete account database researched strictly for your exact niche",
+      "Local branches rolled up cleanly to true parent companies",
+      "Up to 5 custom-researched fit columns built around how you qualify buyers",
+      "Plain-English fit notes, source URLs, and last-checked dates on every row",
+      "Verified decision-makers on your launch batch (<2% bounce target)",
+      "HubSpot, Salesforce, Clay, CSV, plus private REST API & MCP key included",
     ],
-    ctaLabel: "Start Self-Serve Plan",
+    ctaLabel: "Get 50 Free Sample Accounts",
   },
   {
-    badge: "Most Popular · Mid-Market Sales Teams",
-    name: "Managed CRM Sync",
-    setupPrice: "$9,500",
-    setupMeta: "One-time setup ($7,550 after Pilot credit)",
-    monthlyPrice: "$1,950/mo",
-    monthlyMeta: "Ongoing weekly sync & refresh",
+    option: "Live Market Monitoring",
+    badge: "Most Popular",
+    name: "Custom Database + Weekly Sync",
+    buildPrice: "$4,500",
+    buildMeta: "Initial build · Live in 14 days",
+    optionalMonthly: "+ $1,500/mo",
+    optionalMeta: "Weekly Monday updates · Cancel anytime",
     summary:
-      "For 5–50 rep sales teams that want a full national industry wired straight into HubSpot, Salesforce, or Clay with automatic rep routing.",
+      "Best for teams that want fresh buyers, new locations, permits, licenses, and ownership changes pushed into their stack every Monday.",
     featured: true,
     features: [
-      "Full national industry synced directly into HubSpot, Salesforce, or Clay",
-      "3,500 company unlocks/month (~7,000 verified decision-makers)",
-      "Custom account scoring so hottest deadlines hit rep queues first",
-      "Old alerts drop off automatically once deadlines pass",
-      "Monthly contact refresh plus executive job-change alerts",
-      "Safe CRM sync: fills blank fields and never overwrites rep notes",
+      "Everything in the Custom Vertical Database build included",
+      "Every Monday: newly opened companies, branches, permits, and licenses",
+      "Acquisitions, closures, and out-of-fit accounts flagged automatically",
+      "Fresh verified decision-makers synced straight to HubSpot, Salesforce, or Clay",
+      "Plain-English weekly change log showing what moved in your market",
+      "Cancel monthly sync anytime and keep 100% of every delivered record",
     ],
-    ctaLabel: "Start With $1,950 Pilot",
-  },
-  {
-    badge: "Enterprise · All 3 Industries",
-    name: "Private Warehouse & All Industries",
-    setupPrice: "$18,000",
-    setupMeta: "One-time setup ($16,050 after Pilot credit)",
-    monthlyPrice: "$3,950/mo",
-    monthlyMeta: "All 3 industries + custom SLA",
-    summary:
-      "For larger revenue teams, vertical software companies, and portfolio ops needing direct warehouse sync across every industry we track.",
-    features: [
-      "All 3 industries unlocked (Healthcare, Trucking & Factories, Gov Contractors)",
-      "Direct sync to Snowflake, BigQuery, AWS RDS, or private Postgres",
-      "10,000 company unlocks/month with live email verification",
-      "Human review for complex parent companies and holding groups",
-      "Custom data processing agreement, opt-out sync, and audit logs",
-      "99.5% uptime SLA with 1-business-day data fix guarantee",
-    ],
-    ctaLabel: "Talk to Us About Enterprise",
+    ctaLabel: "Get 50 Free Sample Accounts",
   },
 ];
 
 export default function PricingPage() {
   return (
     <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-28 pb-24">
-      <div className="max-w-6xl mx-auto px-6">
+      <div className="max-w-5xl mx-auto px-6">
         {/* Header */}
-        <div className="mb-14 pb-10 border-b border-black/10 max-w-3xl">
-          <p className="text-xs font-medium text-[#6b665e] mb-3">
-            Simple, Transparent Pricing · Max 5 Customers Per Territory
+        <div className="mb-12 pb-10 border-b border-black/10 max-w-3xl">
+          <p className="text-xs font-medium text-[#2e6f40] mb-3">
+            Simple, Transparent Pricing
           </p>
-          <h1 className="text-4xl sm:text-5xl md:text-[3.5rem] font-serif tracking-tight leading-[1.08] text-[#141413] font-medium mb-4">
-            Test us for 7 days first. Scale when your reps book meetings.
+          <h1 className="text-4xl sm:text-5xl font-serif tracking-tight leading-[1.08] text-[#141413] font-medium mb-4">
+            One clear build price. Optional weekly updates.
           </h1>
           <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed">
-            Our three industry databases are already built and cleaned. You do not wait two months
-            for custom scrapers. Start with a 7-day pilot for $1,950, or jump straight into a
-            monthly plan.
+            Inspect 50 real accounts from your target market before spending a dollar. Every
+            delivered record sits inside your own stack and stays 100% yours.
           </p>
         </div>
 
-        {/* 7-Day Territory Pilot Banner */}
-        <div className="bg-white border border-black/12 rounded-2xl p-7 sm:p-10 mb-14 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-7 border-b border-black/10">
-            <div>
-              <div className="flex flex-wrap items-center gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#ecfdf5] text-[#2e6f40] border border-[#a7f3d0] text-xs font-medium">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Best Place to Start · Delivered in 7 Days
-                </span>
-                <span className="px-2.5 py-1 rounded-md bg-[#f0eee6] text-xs font-medium text-[#141413]">
-                  100% Credited Toward Full Setup
-                </span>
+        {/* Free Sample First Banner */}
+        <div className="bg-white border border-black/12 rounded-2xl p-7 sm:p-9 mb-12 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#ecfdf5] text-[#2e6f40] border border-[#a7f3d0] text-xs font-medium mb-3">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Approve Before Scale · Delivered in 48 Hours</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413]">
-                The 7-Day Territory Pilot
+                Start with 50 free verified sample accounts.
               </h2>
-              <p className="text-sm sm:text-base text-[#5c5852] mt-2 max-w-2xl leading-relaxed">
-                Send us your current CRM account list. We match it against 1 of our 3 industries and
-                show you every qualified clinic, fleet, factory, or contractor your CRM is missing.
+              <p className="text-sm sm:text-base text-[#5c5852] mt-2 leading-relaxed">
+                Send your market rules in 60 seconds. We research 50 real accounts with parent
+                rollups, custom fit fields, and source links so you judge our exact quality first.
               </p>
             </div>
 
-            <div className="md:text-right shrink-0">
-              <div className="text-4xl sm:text-5xl font-serif text-[#141413]">$1,950</div>
-              <div className="text-xs text-[#6b665e] mt-1">One-Time · Ready in 7 Days</div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-7 border-b border-black/10">
-            {[
-              "2,500 target accounts matched against your existing CRM list",
-              "5,000 verified decision-maker emails (<2% bounce guarantee)",
-              "Active 30, 60, and 90-day deadlines plus a Missing Accounts Report",
-            ].map((item) => (
-              <div
-                key={item}
-                className="flex items-start gap-2.5 text-sm text-[#141413] leading-relaxed"
-              >
-                <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                <span>{item}</span>
+            <div className="md:text-right shrink-0 space-y-3">
+              <div>
+                <div className="text-4xl font-serif font-medium text-[#141413]">$0</div>
+                <div className="text-xs text-[#6b665e] mt-0.5">50 Real Accounts · 48 Hours</div>
               </div>
-            ))}
-          </div>
-
-          <div className="pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="text-xs sm:text-sm text-[#5c5852]">
-              <strong className="text-[#141413] font-medium">100% Credit Guarantee:</strong> Upgrade
-              within 30 days and your full $1,950 comes right off Managed CRM Sync ($9,500 → $7,550)
-              or Enterprise ($18,000 → $16,050).
+              <Link
+                href="/pilot"
+                className="min-h-[46px] px-6 py-3 rounded-xl bg-[#141413] text-[#faf9f5] text-sm font-medium hover:bg-[#2a2927] transition-colors inline-flex items-center justify-center gap-2 shadow-sm"
+              >
+                Get 50 Free Accounts
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-            <Link
-              href="/pilot"
-              className="min-h-[46px] px-6 py-3 rounded-xl bg-[#141413] text-[#faf9f5] text-sm font-medium hover:bg-[#2a2927] transition-colors inline-flex items-center justify-center gap-2 shrink-0 shadow-sm"
-            >
-              Start 7-Day Pilot ($1,950)
-              <ArrowRight className="w-4 h-4" />
-            </Link>
           </div>
         </div>
 
-        {/* 3 Plans */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-16 items-stretch">
+        {/* 2 Clear Plans */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10 items-stretch">
           {PLANS.map((plan) => (
             <div
               key={plan.name}
               className={`p-7 sm:p-8 rounded-2xl flex flex-col justify-between transition-all ${
                 plan.featured
-                  ? "bg-[#f0eee6] border border-black/15 shadow-[0_6px_20px_rgba(20,20,19,0.05)]"
+                  ? "bg-[#141413] text-[#faf9f5] shadow-[0_12px_32px_rgba(20,20,19,0.14)]"
                   : "bg-white border border-black/10 shadow-[0_1px_2px_rgba(20,20,19,0.03)]"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span
-                    className={`text-xs font-medium px-2.5 py-1 rounded-md ${
+                    className={`text-xs font-medium ${
+                      plan.featured ? "text-[#86efac]" : "text-[#6b665e]"
+                    }`}
+                  >
+                    {plan.option}
+                  </span>
+                  <span
+                    className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full ${
                       plan.featured
-                        ? "bg-[#2e6f40] text-white"
+                        ? "bg-white/12 text-white"
                         : "bg-[#f0eee6] text-[#5c5852]"
                     }`}
                   >
                     {plan.badge}
                   </span>
                 </div>
-                <h3 className="text-2xl font-serif font-medium text-[#141413] mb-2.5">
+
+                <h3
+                  className={`text-2xl font-serif font-medium mb-2.5 ${
+                    plan.featured ? "text-white" : "text-[#141413]"
+                  }`}
+                >
                   {plan.name}
                 </h3>
-                <p className="text-sm text-[#5c5852] leading-relaxed mb-6">{plan.summary}</p>
+                <p
+                  className={`text-sm leading-relaxed mb-6 ${
+                    plan.featured ? "text-white/75" : "text-[#5c5852]"
+                  }`}
+                >
+                  {plan.summary}
+                </p>
 
                 {/* Price Box */}
-                <div className="grid grid-cols-2 gap-3 mb-7">
-                  <div className="bg-white/90 border border-black/8 rounded-xl p-3.5">
-                    <div className="text-[11px] text-[#6b665e] mb-0.5">Setup</div>
-                    <div className="text-xl sm:text-2xl font-serif text-[#141413]">
-                      {plan.setupPrice}
+                <div
+                  className={`grid grid-cols-2 gap-3 pb-6 mb-6 border-b ${
+                    plan.featured ? "border-white/12" : "border-black/8"
+                  }`}
+                >
+                  <div
+                    className={`rounded-xl p-3.5 ${
+                      plan.featured
+                        ? "bg-white/8 border border-white/10"
+                        : "bg-[#faf9f5] border border-black/8"
+                    }`}
+                  >
+                    <div
+                      className={`text-[11px] mb-0.5 ${
+                        plan.featured ? "text-white/65" : "text-[#6b665e]"
+                      }`}
+                    >
+                      Database Build
                     </div>
-                    <div className="text-[11px] text-[#5c5852] mt-1 leading-snug">
-                      {plan.setupMeta}
+                    <div
+                      className={`text-2xl sm:text-3xl font-serif ${
+                        plan.featured ? "text-white" : "text-[#141413]"
+                      }`}
+                    >
+                      {plan.buildPrice}
+                    </div>
+                    <div
+                      className={`text-[11px] mt-1 leading-snug ${
+                        plan.featured ? "text-white/65" : "text-[#5c5852]"
+                      }`}
+                    >
+                      {plan.buildMeta}
                     </div>
                   </div>
-                  <div className="bg-white/90 border border-black/8 rounded-xl p-3.5">
-                    <div className="text-[11px] text-[#2e6f40] font-medium mb-0.5">
-                      Monthly
+
+                  <div
+                    className={`rounded-xl p-3.5 ${
+                      plan.featured
+                        ? "bg-white/8 border border-white/10"
+                        : "bg-[#faf9f5] border border-black/8"
+                    }`}
+                  >
+                    <div
+                      className={`text-[11px] font-medium mb-0.5 ${
+                        plan.featured ? "text-[#86efac]" : "text-[#2e6f40]"
+                      }`}
+                    >
+                      Weekly Sync
                     </div>
-                    <div className="text-xl sm:text-2xl font-serif text-[#141413]">
-                      {plan.monthlyPrice}
+                    <div
+                      className={`text-xl sm:text-2xl font-serif mt-0.5 ${
+                        plan.featured ? "text-white" : "text-[#141413]"
+                      }`}
+                    >
+                      {plan.optionalMonthly}
                     </div>
-                    <div className="text-[11px] text-[#5c5852] mt-1 leading-snug">
-                      {plan.monthlyMeta}
+                    <div
+                      className={`text-[11px] mt-1 leading-snug ${
+                        plan.featured ? "text-white/65" : "text-[#5c5852]"
+                      }`}
+                    >
+                      {plan.optionalMeta}
                     </div>
                   </div>
                 </div>
@@ -204,9 +221,15 @@ export default function PricingPage() {
                   {plan.features.map((f) => (
                     <li
                       key={f}
-                      className="flex items-start gap-2.5 text-sm text-[#141413] leading-relaxed"
+                      className={`flex items-start gap-2.5 text-sm leading-relaxed ${
+                        plan.featured ? "text-white/90" : "text-[#141413]"
+                      }`}
                     >
-                      <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
+                      <Check
+                        className={`w-4 h-4 shrink-0 mt-0.5 ${
+                          plan.featured ? "text-[#86efac]" : "text-[#2e6f40]"
+                        }`}
+                      />
                       <span>{f}</span>
                     </li>
                   ))}
@@ -217,7 +240,7 @@ export default function PricingPage() {
                 href="/pilot"
                 className={`w-full min-h-[46px] py-3 px-5 rounded-xl text-sm font-medium text-center transition-colors flex items-center justify-center gap-2 ${
                   plan.featured
-                    ? "bg-[#141413] text-[#faf9f5] hover:bg-[#2a2927] shadow-sm"
+                    ? "bg-[#faf9f5] text-[#141413] hover:bg-white"
                     : "bg-white border border-black/15 text-[#141413] hover:bg-[#f0eee6]"
                 }`}
               >
@@ -228,42 +251,68 @@ export default function PricingPage() {
           ))}
         </div>
 
-        {/* 3 Plain-English Guarantees */}
+        {/* Guarantee Banner */}
+        <div className="bg-[#ecfdf5] border border-[#a7f3d0] rounded-2xl p-6 sm:p-7 mb-14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5 max-w-2xl">
+            <ShieldCheck className="w-6 h-6 text-[#2e6f40] shrink-0 mt-0.5" />
+            <div>
+              <div className="text-sm font-semibold text-[#141413] mb-1">
+                Approve 50 Accounts First + 14-Day Live Guarantee
+              </div>
+              <p className="text-xs sm:text-sm text-[#3d3a34] leading-relaxed">
+                Approve the exact field layout and accuracy on 50 real accounts for free. After
+                approval, pay half at kickoff and half on Day 14—if we miss Day 14, we waive the
+                second half and finish free. Any record breaking your fit rules gets replaced free
+                for 30 days.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/pilot"
+            className="px-5 py-2.5 rounded-xl bg-[#141413] text-[#faf9f5] hover:bg-[#2a2927] text-xs font-medium shrink-0 transition-colors"
+          >
+            Start Free Sample
+          </Link>
+        </div>
+
+        {/* 3 Plain-English Promises */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="bg-white border border-black/10 rounded-2xl p-6 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
             <div className="text-xs font-medium text-[#2e6f40] mb-1.5">
-              01 · Ready in 7 Days
+              01 · Proof on Every Row
             </div>
             <h3 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              Fast Delivery, Zero Custom Scraper Delays
+              Zero Black-Box Guessing
             </h3>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              We already maintain clean federal and municipal feeds across all three industries.
-              Your team gets verified accounts in 7 days instead of waiting 60 days.
+              Every key field includes a plain-English qualification reason, source URL, and
+              last-checked date—or a clear &ldquo;not verified&rdquo; tag.
             </p>
           </div>
+
           <div className="bg-white border border-black/10 rounded-2xl p-6 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
             <div className="text-xs font-medium text-[#2e6f40] mb-1.5">
-              02 · &lt;2% Bounce Guarantee
+              02 · Pure Data Partner
             </div>
             <h3 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              Emails Checked Right Before You Unlock
+              Built for Agencies Too
             </h3>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              We verify up to 2 executive emails per company live when you unlock them. If bounces
-              ever top 2%, we replace them 2-for-1 automatically.
+              We never run outbound campaigns or compete for your clients. White-label delivery,
+              non-solicitation, and partner pricing are available.
             </p>
           </div>
+
           <div className="bg-white border border-black/10 rounded-2xl p-6 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
             <div className="text-xs font-medium text-[#2e6f40] mb-1.5">
-              03 · Protected Territories &amp; Privacy
+              03 · Zero Lock-In
             </div>
             <h3 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              Max 5 Subscribers · Strictly B2B
+              Delivered Straight to Your Stack
             </h3>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              We cap every regional territory at 5 active customers. Every record covers business
-              officers and public filings with automatic opt-out protection.
+              Every record arrives ready for HubSpot, Salesforce, Clay, CSV, REST API, or private
+              MCP inside Claude and ChatGPT. Cancel weekly sync anytime and keep everything.
             </p>
           </div>
         </div>

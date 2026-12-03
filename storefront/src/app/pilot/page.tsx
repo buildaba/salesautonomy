@@ -2,32 +2,26 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 
-const INDUSTRY_OPTIONS = [
+const PROJECT_OPTIONS = [
   {
-    id: "healthcare",
-    label: "Healthcare & Clinics",
-    desc: "Multi-site medical, dental, and nursing groups",
-    defaultTarget: "Multi-site orthopedic, dermatology, or dental groups (3–40 clinics)",
+    id: "live-sync",
+    label: "Custom Database + Weekly Sync",
+    priceHint: "$4,500 build + $1,500/mo · Most Popular",
+    desc: "Full vertical database plus automated Monday updates for new locations, permits, licenses, and hires.",
   },
   {
-    id: "fleet",
-    label: "Trucking & Factories",
-    desc: "Commercial truck fleets and manufacturing plants",
-    defaultTarget: "15–250 truck fleets in the Midwest/South or multi-plant manufacturers",
+    id: "one-time",
+    label: "One-Time Custom Vertical Database",
+    priceHint: "$4,500 one-time build",
+    desc: "Complete, parent-matched account universe built strictly around your buyer rules in 14 days.",
   },
   {
-    id: "contractors",
-    label: "Gov Contractors & Builders",
-    desc: "Federal contractors and commercial construction firms",
-    defaultTarget: "Federal subcontractors or commercial builders pulling $250K+ permits",
-  },
-  {
-    id: "all",
-    label: "All 3 Industries",
-    desc: "Enterprise or agency coverage across every market",
-    defaultTarget: "Multi-industry territory coverage across the U.S.",
+    id: "sample-only",
+    label: "Just show me 50 free sample accounts first",
+    priceHint: "$0 · Delivered in 48 hours",
+    desc: "Test our accuracy, source links, and custom fit fields before deciding on a full build.",
   },
 ];
 
@@ -35,67 +29,88 @@ const DELIVERY_OPTIONS = [
   "HubSpot",
   "Salesforce",
   "Clay",
-  "Weekly CSV Spreadsheet",
-  "API / Data Warehouse",
+  "CSV Spreadsheet",
+  "API / Private MCP",
 ];
 
-export default function StartPilotPage() {
+export default function FreeSamplePage() {
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [requestId, setRequestId] = useState<string | null>(null);
 
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
-  const [companyName, setCompanyName] = useState("");
-  const [industryId, setIndustryId] = useState("healthcare");
-  const [targetTerritory, setTargetTerritory] = useState(
-    INDUSTRY_OPTIONS[0].defaultTarget
-  );
-  const [planChoice, setPlanChoice] = useState(
-    "7-Day Territory Pilot ($1,950 one-time · 100% credit toward upgrade)"
-  );
-  const [deliveryMethod, setDeliveryMethod] = useState("HubSpot");
+  const [companyWebsite, setCompanyWebsite] = useState("");
+  const [isAgency, setIsAgency] = useState(false);
+  const [projectId, setProjectId] = useState("live-sync");
+  const [targetBuyers, setTargetBuyers] = useState("");
+  const [deliveryMethod, setDeliveryMethod] = useState("Clay");
 
-  const activeIndustry =
-    INDUSTRY_OPTIONS.find((item) => item.id === industryId) || INDUSTRY_OPTIONS[0];
+  const activeProject =
+    PROJECT_OPTIONS.find((item) => item.id === projectId) || PROJECT_OPTIONS[0];
 
-  const handleSelectIndustry = (id: string) => {
-    setIndustryId(id);
-    const match = INDUSTRY_OPTIONS.find((item) => item.id === id);
-    if (match) {
-      setTargetTerritory(match.defaultTarget);
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setSubmitting(true);
+    setErrorMessage(null);
+
+    try {
+      const res = await fetch("/api/sample-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contactName,
+          contactEmail,
+          companyWebsite,
+          isAgency,
+          projectOption: activeProject.label,
+          targetBuyers,
+          deliveryMethod,
+        }),
+      });
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        requestId?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        setErrorMessage(
+          data.error || "Please check your details and try submitting again."
+        );
+        return;
+      }
+
+      setRequestId(data.requestId || null);
+      setSubmitted(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch {
+      setErrorMessage(
+        "Your connection dropped before the form finished sending. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-28 pb-24 px-6">
-      <div className="max-w-6xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         {/* Top Header */}
-        <div className="mb-12 pb-8 border-b border-black/10">
-          <p className="text-xs font-medium text-[#6b665e] mb-3">
-            7-Day Territory Pilot ($1,950) · Free Market Count First
+        <div className="mb-12 pb-8 border-b border-black/10 max-w-2xl">
+          <p className="text-xs font-medium text-[#2e6f40] mb-3">
+            Free 50-Account Sample · Delivered Within 48 Hours
           </p>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <h1 className="text-4xl sm:text-5xl font-serif tracking-tight text-[#141413] font-medium leading-[1.08]">
-                Get a free market count in 24 hours.
-              </h1>
-              <p className="text-base sm:text-lg text-[#5c5852] mt-3 leading-relaxed">
-                Tell us who you sell to below. We will count how many matching companies and active
-                deadlines sit in your territory before you spend a dollar.
-              </p>
-            </div>
-            <Link
-              href="/sample"
-              className="text-sm font-medium text-[#141413] underline underline-offset-4 hover:text-[#2e6f40] shrink-0"
-            >
-              Browse live sample leads →
-            </Link>
-          </div>
+          <h1 className="text-4xl sm:text-5xl font-serif tracking-tight text-[#141413] font-medium leading-[1.08]">
+            Get 50 free sample accounts built for your niche.
+          </h1>
+          <p className="text-base sm:text-lg text-[#5c5852] mt-3 leading-relaxed">
+            Tell us who qualifies as a real buyer in 60 seconds. We will research 50 real
+            companies with parent rollups, source links, and verified contacts—then email them
+            within 48 hours.
+          </p>
         </div>
 
         {submitted ? (
@@ -103,14 +118,15 @@ export default function StartPilotPage() {
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-1 rounded-md mb-3">
                 <Check className="w-3.5 h-3.5" />
-                Request Received
+                <span>Request Received{requestId ? ` · #${requestId.slice(0, 8)}` : ""}</span>
               </div>
               <h2 className="text-3xl font-serif font-medium text-[#141413] mb-2">
-                We are running your territory count for {companyName || "your team"}.
+                We are researching 50 sample accounts for {companyWebsite || "your team"}.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Within 24 hours, we will email your exact account count, active trigger volume, and
-                7-day pilot kickoff link to{" "}
+                Within 48 hours, we will email your clean sample database formatted for{" "}
+                <strong className="text-[#141413] font-medium">{deliveryMethod}</strong> straight
+                to{" "}
                 <strong className="text-[#141413] font-medium">
                   {contactEmail || "your work email"}
                 </strong>
@@ -124,23 +140,24 @@ export default function StartPilotPage() {
                 <li className="flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[#141413]">Free Territory Count (24 Hours):</strong> We
-                    check {activeIndustry.label} and send your exact count of matching companies.
+                    <strong className="text-[#141413]">50 Real Verified Accounts (48 Hours):</strong>{" "}
+                    Every row includes parent-company matching, custom fit notes, live source URLs,
+                    and last-checked dates.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[#141413]">7-Day Pilot ($1,950):</strong> You get 2,500
-                    accounts, 5,000 verified executive emails, active deadlines, and a Missing
-                    Accounts Report delivered to {deliveryMethod}.
+                    <strong className="text-[#141413]">Approve Before Scale:</strong> Inspect the
+                    fields and accuracy yourself with zero sales pressure.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[#141413]">100% Rollover Credit:</strong> Upgrade within
-                    30 days and every dollar of your $1,950 comes off full CRM setup.
+                    <strong className="text-[#141413]">Optional 14-Day Full Build:</strong> If the
+                    sample fits, we build your complete vertical database in 14 days—backed by our
+                    live-or-free guarantee.
                   </span>
                 </li>
               </ul>
@@ -148,10 +165,10 @@ export default function StartPilotPage() {
 
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <Link
-                href="/sample"
+                href="/"
                 className="flex-1 min-h-[46px] bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] font-medium py-3 px-5 rounded-xl text-center transition-colors text-sm flex items-center justify-center gap-2"
               >
-                Browse Live Sample Leads
+                Back to Homepage
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <button
@@ -165,201 +182,224 @@ export default function StartPilotPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            {/* LEFT COLUMN: 4-Step Simple Form */}
+            {/* LEFT COLUMN: Clean 3-Step Form */}
             <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-6">
-              {/* Step 1: Your Info */}
+              {/* Step 1: Contact Info */}
               <div className="bg-white border border-black/10 rounded-2xl p-7 space-y-5 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
                 <div>
-                  <div className="text-xs font-medium text-[#2e6f40] mb-1">Step 1 of 4</div>
+                  <div className="text-xs font-medium text-[#2e6f40] mb-1">Step 1 of 3</div>
                   <h2 className="text-xl font-serif font-medium text-[#141413]">
-                    Where should we send your free territory count?
+                    Where should we send your 50 sample accounts?
                   </h2>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-[#5c5852] mb-1.5">
+                    <label
+                      htmlFor="contact-name"
+                      className="block text-xs font-medium text-[#5c5852] mb-1.5"
+                    >
                       Your Name *
                     </label>
                     <input
+                      id="contact-name"
                       type="text"
                       required
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
-                      placeholder="Alex Mercer"
+                      placeholder="Jordan Taylor"
                       className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#5c5852] mb-1.5">
+                    <label
+                      htmlFor="contact-email"
+                      className="block text-xs font-medium text-[#5c5852] mb-1.5"
+                    >
                       Work Email *
                     </label>
                     <input
+                      id="contact-email"
                       type="email"
                       required
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
-                      placeholder="alex@yourcompany.com"
+                      placeholder="jordan@company.com"
                       className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#5c5852] mb-1.5">
-                    Company Name *
+                  <label
+                    htmlFor="company-website"
+                    className="block text-xs font-medium text-[#5c5852] mb-1.5"
+                  >
+                    Company Website *
                   </label>
                   <input
+                    id="company-website"
                     type="text"
                     required
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="Your company name"
+                    value={companyWebsite}
+                    onChange={(e) => setCompanyWebsite(e.target.value)}
+                    placeholder="yourcompany.com"
                     className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
                   />
                 </div>
+
+                <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={isAgency}
+                    onChange={(e) => setIsAgency(e.target.checked)}
+                    className="mt-0.5 rounded border-black/25 text-[#2e6f40] focus:ring-[#2e6f40]"
+                  />
+                  <span className="text-xs text-[#5c5852] leading-relaxed">
+                    I am an agency or GTM consultant scoping a database for a client (white-label
+                    delivery and non-solicitation available).
+                  </span>
+                </label>
               </div>
 
-              {/* Step 2: Industry */}
+              {/* Step 2: Project Focus */}
               <div className="bg-white border border-black/10 rounded-2xl p-7 space-y-4 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
                 <div>
-                  <div className="text-xs font-medium text-[#2e6f40] mb-1">Step 2 of 4</div>
+                  <div className="text-xs font-medium text-[#2e6f40] mb-1">Step 2 of 3</div>
                   <h2 className="text-xl font-serif font-medium text-[#141413]">
-                    Which industry do you sell into?
+                    What kind of database are you looking for?
                   </h2>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {INDUSTRY_OPTIONS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleSelectIndustry(item.id)}
-                      className={`p-4 rounded-xl border text-left transition-colors cursor-pointer ${
-                        industryId === item.id
-                          ? "bg-[#141413] text-[#faf9f5] border-[#141413]"
-                          : "bg-[#faf9f5] text-[#141413] border-black/12 hover:border-black/30"
-                      }`}
-                    >
-                      <div className="text-sm font-medium">{item.label}</div>
-                      <div
-                        className={`text-xs mt-1 ${
-                          industryId === item.id ? "text-[#faf9f5]/75" : "text-[#6b665e]"
+                <div className="space-y-3">
+                  {PROJECT_OPTIONS.map((item) => {
+                    const selected = projectId === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setProjectId(item.id)}
+                        className={`w-full p-4 rounded-xl border text-left transition-colors cursor-pointer ${
+                          selected
+                            ? "bg-[#141413] text-[#faf9f5] border-[#141413]"
+                            : "bg-[#faf9f5] text-[#141413] border-black/12 hover:border-black/30"
                         }`}
                       >
-                        {item.desc}
-                      </div>
-                    </button>
-                  ))}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-medium">{item.label}</span>
+                          <span
+                            className={`text-[11px] font-medium ${
+                              selected ? "text-[#86efac]" : "text-[#2e6f40]"
+                            }`}
+                          >
+                            {item.priceHint}
+                          </span>
+                        </div>
+                        <div
+                          className={`text-xs mt-1 leading-relaxed ${
+                            selected ? "text-[#faf9f5]/75" : "text-[#5c5852]"
+                          }`}
+                        >
+                          {item.desc}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Step 3: Target Buyers & Plan */}
+              {/* Step 3: Target Market & Delivery */}
               <div className="bg-white border border-black/10 rounded-2xl p-7 space-y-5 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
                 <div>
-                  <div className="text-xs font-medium text-[#2e6f40] mb-1">Step 3 of 4</div>
+                  <div className="text-xs font-medium text-[#2e6f40] mb-1">Step 3 of 3</div>
                   <h2 className="text-xl font-serif font-medium text-[#141413]">
-                    Describe your ideal customer &amp; territory
+                    Who qualifies as a real buyer in your market?
                   </h2>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#5c5852] mb-1.5">
-                    Target States, Company Size, or Buyer Type *
+                  <label
+                    htmlFor="target-buyers"
+                    className="block text-xs font-medium text-[#5c5852] mb-1.5"
+                  >
+                    Vertical, Geography, Location Count, Custom Signals, or Buyer Titles *
                   </label>
-                  <input
-                    type="text"
+                  <textarea
+                    id="target-buyers"
+                    rows={3}
                     required
-                    value={targetTerritory}
-                    onChange={(e) => setTargetTerritory(e.target.value)}
-                    placeholder="e.g. 20–200 truck fleets in TX and IL"
-                    className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
+                    value={targetBuyers}
+                    onChange={(e) => setTargetBuyers(e.target.value)}
+                    placeholder="Example: Independent dental or dermatology groups in TX and FL with 4+ locations, no national parent, plus Practice Administrator or Owner emails."
+                    className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] resize-y"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#5c5852] mb-1.5">
-                    Starting Plan
-                  </label>
-                  <select
-                    value={planChoice}
-                    onChange={(e) => setPlanChoice(e.target.value)}
-                    className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
-                  >
-                    <option value="7-Day Territory Pilot ($1,950 one-time · 100% credit toward upgrade)">
-                      7-Day Territory Pilot ($1,950 one-time · 100% credit toward upgrade)
-                    </option>
-                    <option value="Self-Serve Portal & API ($799/mo billed quarterly)">
-                      Self-Serve Portal &amp; API ($799/mo billed quarterly)
-                    </option>
-                    <option value="Managed CRM Sync ($9,500 setup + $1,950/mo)">
-                      Managed CRM Sync ($9,500 setup + $1,950/mo)
-                    </option>
-                    <option value="Enterprise — All 3 Industries ($18,000 setup + $3,950/mo)">
-                      Enterprise — All 3 Industries ($18,000 setup + $3,950/mo)
-                    </option>
-                  </select>
+                  <div className="block text-xs font-medium text-[#5c5852] mb-2">
+                    Where should we deliver your sample and finished database?
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {DELIVERY_OPTIONS.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => setDeliveryMethod(option)}
+                        className={`px-4 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                          deliveryMethod === option
+                            ? "bg-[#141413] text-[#faf9f5] border-[#141413]"
+                            : "bg-[#faf9f5] text-[#141413] border-black/14 hover:bg-[#f0eee6]"
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              {/* Step 4: CRM / Delivery */}
-              <div className="bg-white border border-black/10 rounded-2xl p-7 space-y-4 shadow-[0_1px_2px_rgba(20,20,19,0.03)]">
-                <div>
-                  <div className="text-xs font-medium text-[#2e6f40] mb-1">Step 4 of 4</div>
-                  <h2 className="text-xl font-serif font-medium text-[#141413]">
-                    How does your team want to receive leads?
-                  </h2>
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="rounded-xl bg-[#fef2f2] border border-[#fecaca] px-4 py-3 text-sm text-[#991b1b]"
+                >
+                  {errorMessage}
                 </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {DELIVERY_OPTIONS.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => setDeliveryMethod(option)}
-                      className={`px-4 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                        deliveryMethod === option
-                          ? "bg-[#141413] text-[#faf9f5] border-[#141413]"
-                          : "bg-[#faf9f5] text-[#141413] border-black/14 hover:bg-[#f0eee6]"
-                      }`}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
 
               <button
                 type="submit"
-                className="w-full min-h-[50px] bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] font-medium py-3.5 px-6 rounded-xl transition-colors text-sm cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                disabled={submitting}
+                className="w-full min-h-[50px] bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] font-medium py-3.5 px-6 rounded-xl transition-colors text-sm cursor-pointer flex items-center justify-center gap-2 shadow-sm"
               >
-                Get My Free Territory Count
+                <span>
+                  {submitting ? "Sending your request..." : "Send My 50 Free Sample Accounts"}
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
 
-            {/* RIGHT COLUMN: Simple Pilot Summary */}
-            <div className="lg:col-span-5 lg:sticky lg:top-28">
+            {/* RIGHT COLUMN: Clear Summary */}
+            <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
               <div className="bg-[#f0eee6] border border-black/12 rounded-2xl p-7 space-y-6">
                 <div>
                   <span className="inline-block px-2.5 py-1 rounded-md bg-[#2e6f40] text-white text-xs font-medium mb-3">
-                    7-Day Territory Pilot · $1,950
+                    Free Sample · Ready in 48 Hours
                   </span>
                   <h3 className="text-2xl font-serif font-medium text-[#141413]">
-                    What you get in 7 days
+                    What arrives in your inbox
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5c5852] mt-1.5 leading-relaxed">
-                    Zero commitment until you see your free market count first.
+                    Zero cost and zero sales pressure. Judge real accounts from your market first.
                   </p>
                 </div>
 
                 <ul className="space-y-3 text-sm text-[#141413]">
                   {[
-                    "2,500 target accounts matched against your current CRM export",
-                    "5,000 verified executive emails (<2% bounce guarantee)",
-                    "Active 30, 60, and 90-day buying triggers with official proof links",
-                    "Missing Accounts Report showing every buyer your CRM missed",
-                    "100% of your $1,950 credits toward full CRM setup within 30 days",
+                    "50 real target accounts matched strictly to your fit rules",
+                    "Parent-company rollups, exact location counts, and duplicates cleaned",
+                    "Plain-English fit notes, source URLs, and last-checked dates on every row",
+                    "Verified decision-makers formatted straight for your CRM or Clay",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
@@ -370,16 +410,29 @@ export default function StartPilotPage() {
 
                 <div className="pt-5 border-t border-black/10 space-y-2 text-xs text-[#5c5852]">
                   <div>
-                    <strong className="text-[#141413]">Selected Industry:</strong>{" "}
-                    {activeIndustry.label}
+                    <strong className="text-[#141413]">Selected Option:</strong>{" "}
+                    {activeProject.label}
                   </div>
                   <div>
-                    <strong className="text-[#141413]">Delivery:</strong> {deliveryMethod}
+                    <strong className="text-[#141413]">Preferred Delivery:</strong>{" "}
+                    {deliveryMethod}
                   </div>
-                  <div>
-                    <strong className="text-[#141413]">Territory Protection:</strong> Max 5
-                    subscribers per industry &amp; region
-                  </div>
+                  {isAgency && (
+                    <div className="text-[#2e6f40] font-medium">
+                      Agency Partner Mode: White-label &amp; non-solicitation noted
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-[#ecfdf5] border border-[#a7f3d0] rounded-2xl p-5 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-[#2e6f40] shrink-0 mt-0.5" />
+                <div className="text-xs text-[#3d3a34] leading-relaxed">
+                  <strong className="text-[#141413] block mb-0.5">
+                    Approve First · 14-Day Live Guarantee
+                  </strong>
+                  Only move forward if you love the 50 free accounts. Full builds launch in 14
+                  days—or we waive the second payment and finish free.
                 </div>
               </div>
             </div>

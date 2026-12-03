@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-serif), ui-serif, Georgia, serif;
+  --font-sans: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Newsreader", ui-serif, Georgia, Cambria, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-background: var(--background);
@@ -15,11 +15,10 @@
 }
 
 :root {
-  /* Anthropic-style paper matte light theme (matching localhost:3001/books) */
-  --background: #fcfaf8;
-  --foreground: #111111;
-  --accent: #d9534f;
-  --muted: rgba(17, 17, 17, 0.6);
+  --background: #faf9f5;
+  --foreground: #141413;
+  --accent: #2e6f40;
+  --muted: rgba(20, 20, 19, 0.6);
   --card: #ffffff;
   --card-border: rgba(0, 0, 0, 0.1);
   --card-hover: #f5f4ef;
@@ -34,25 +33,9 @@ html {
 body {
   background-color: var(--background);
   color: var(--foreground);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
   background-color: #e0dcd0;
-  color: #111111;
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-}
-::-webkit-scrollbar-track {
-  background: var(--background);
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);
+  color: #141413;
 }
