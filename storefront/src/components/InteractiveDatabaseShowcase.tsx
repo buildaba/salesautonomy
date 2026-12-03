@@ -9,36 +9,35 @@ import {
   CheckCircle2,
   ExternalLink,
   Layers,
-  Terminal,
   Sparkles,
 } from 'lucide-react';
 
 const TABS = [
   {
-    id: 'rollup',
-    stepLabel: 'Step 01 · Market Rollup',
-    windowTitle: 'Parent-Matched Account Preview',
-    title: 'Parent-Matched Accounts',
+    id: 'organization',
+    stepLabel: '01 · Clean Organization',
+    windowTitle: 'How We Organize Locations',
+    title: 'One Clean Record Per Company',
     description:
-      'Every local branch, clinic, or operating site rolls cleanly under one true parent company—zero duplicate rows.',
+      'Instead of five messy duplicate entries for the same business, we group every location cleanly under one parent company.',
     icon: Database,
   },
   {
-    id: 'fit-columns',
-    stepLabel: 'Step 02 · Custom Fit Fields',
-    windowTitle: 'Facts & Reasons Separated',
-    title: '5 Custom Fit Columns',
+    id: 'details',
+    stepLabel: '02 · Custom Details',
+    windowTitle: 'Custom Company Details',
+    title: 'The Exact Details You Sell On',
     description:
-      'Researched yes/no answers tailored to your exact market—with raw facts, the rule passed, and a live proof link kept separate.',
+      'We research up to 5 custom fields tailored to your market—with a direct source link so your reps can trust every fact.',
     icon: FileCheck2,
   },
   {
-    id: 'sync-mcp',
-    stepLabel: 'Step 03 · Monday Sync & MCP',
-    windowTitle: 'Direct Delivery (No New Dashboard)',
-    title: 'Live CRM, Clay & MCP',
+    id: 'delivery',
+    stepLabel: '03 · Automatic Updates',
+    windowTitle: 'Automatic Weekly Delivery',
+    title: 'Synced Weekly Where You Work',
     description:
-      'Fresh Monday changes push straight to HubSpot, Salesforce, or Clay—plus query your account universe privately in Claude or ChatGPT.',
+      'Every Monday, new companies and changes update right inside HubSpot, Salesforce, Clay, or your AI tools—no extra logins required.',
     icon: RefreshCw,
   },
 ];
@@ -81,7 +80,7 @@ export function InteractiveDatabaseShowcase() {
               {isActive && (
                 <motion.div
                   layoutId="showcase-active-bar"
-                  className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#2e6f40]"
+                  className="absolute left-0 top-0 bottom-0 w-[3px] bg-[#141413]"
                   transition={{ type: 'spring', stiffness: 360, damping: 30 }}
                 />
               )}
@@ -129,7 +128,7 @@ export function InteractiveDatabaseShowcase() {
       {/* Right Interactive Preview Window */}
       <div className="lg:col-span-7">
         <div className="relative h-full min-h-[430px] rounded-2xl border border-black/[0.11] bg-white shadow-[0_20px_50px_rgba(20,20,19,0.07)] overflow-hidden flex flex-col">
-          {/* Clean Studio Window Top Bar */}
+          {/* Clean Window Top Bar */}
           <div className="h-11 px-5 bg-[#faf9f5] border-b border-black/[0.08] flex items-center justify-between shrink-0">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-black/14" />
@@ -137,10 +136,7 @@ export function InteractiveDatabaseShowcase() {
               <span className="w-2.5 h-2.5 rounded-full bg-black/14" />
             </div>
             <div className="text-xs font-medium text-[#5c5852]">{TABS[active].windowTitle}</div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2e6f40] animate-pulse" />
-              <span>Live Sample</span>
-            </div>
+            <div className="text-xs font-medium text-[#6b665e]">Example</div>
           </div>
 
           {/* Animated Body */}
@@ -154,14 +150,14 @@ export function InteractiveDatabaseShowcase() {
                 transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
                 className="w-full"
               >
-                {/* TAB 0: Parent-Company Rollup */}
+                {/* TAB 0: Clean Company Grouping */}
                 {active === 0 && (
                   <div className="space-y-5 max-w-lg mx-auto">
                     <div className="grid grid-cols-3 gap-2.5">
                       {[
-                        { label: 'Columbus East Clinic', sub: 'Registry ID #4182' },
-                        { label: 'Dublin Care LLC', sub: 'State license #9014' },
-                        { label: 'Westerville Site #4', sub: 'Locations page match' },
+                        { tag: 'Local Site #1', label: 'Columbus East Clinic', sub: 'Public listing' },
+                        { tag: 'Local Site #2', label: 'Dublin Care LLC', sub: 'State license' },
+                        { tag: 'Local Site #3', label: 'Westerville Office', sub: 'Locations page' },
                       ].map((raw, i) => (
                         <motion.div
                           key={raw.label}
@@ -171,7 +167,7 @@ export function InteractiveDatabaseShowcase() {
                           className="p-3 rounded-xl bg-[#faf9f5] border border-black/10 text-left"
                         >
                           <div className="text-[11px] font-medium text-[#878177] mb-1">
-                            Raw Record
+                            {raw.tag}
                           </div>
                           <div className="text-xs font-medium text-[#141413] leading-snug">
                             {raw.label}
@@ -182,43 +178,43 @@ export function InteractiveDatabaseShowcase() {
                     </div>
 
                     <div className="flex flex-col items-center gap-1.5">
-                      <div className="w-px h-4 bg-[#2e6f40]/35" />
+                      <div className="w-px h-4 bg-black/20" />
                       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#f0eee6] border border-black/[0.09] text-xs font-medium text-[#141413]">
                         <Layers className="w-3.5 h-3.5 text-[#2e6f40]" />
-                        <span>Deduped &amp; matched to true parent</span>
+                        <span>Merged into 1 clean company record</span>
                       </div>
-                      <div className="w-px h-4 bg-[#2e6f40]/35" />
+                      <div className="w-px h-4 bg-black/20" />
                     </div>
 
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: 0.32 }}
-                      className="p-5 rounded-2xl bg-[#faf9f5] border-2 border-[#2e6f40]/35 shadow-sm"
+                      className="p-5 rounded-2xl bg-white border-2 border-[#141413]/15 shadow-sm"
                     >
                       <div className="flex items-start justify-between gap-3 mb-3">
                         <div>
                           <div className="text-xs font-medium text-[#2e6f40]">
-                            Clean Parent Account · ID SA-4092
+                            Clean Company Record
                           </div>
                           <h4 className="text-lg font-serif font-medium text-[#141413] mt-0.5">
                             Midwest Dental Partners
                           </h4>
                         </div>
-                        <span className="px-2.5 py-1 rounded-md bg-white border border-black/10 text-xs font-medium text-[#141413]">
-                          7 Verified Clinics
+                        <span className="px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.08] text-xs font-medium text-[#141413]">
+                          7 Locations
                         </span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 text-xs pt-3 border-t border-black/8">
                         <div>
-                          <span className="text-[#6b665e] block">Verified Domain</span>
+                          <span className="text-[#6b665e] block">Website</span>
                           <span className="font-medium text-[#141413]">
                             midwestdentalpartners.com
                           </span>
                         </div>
                         <div>
-                          <span className="text-[#6b665e] block">Target Buyer Titles</span>
+                          <span className="text-[#6b665e] block">Who to Contact</span>
                           <span className="font-medium text-[#141413]">
                             Practice Admin · Managing Partner
                           </span>
@@ -228,30 +224,28 @@ export function InteractiveDatabaseShowcase() {
                   </div>
                 )}
 
-                {/* TAB 1: 5 Custom Researched Fit Columns */}
+                {/* TAB 1: Custom Details You Sell On */}
                 {active === 1 && (
                   <div className="space-y-4 max-w-lg mx-auto">
                     <div className="flex items-center justify-between pb-3 border-b border-black/10">
                       <div>
-                        <div className="text-xs font-medium text-[#6b665e]">
-                          Verified Account Record
-                        </div>
+                        <div className="text-xs font-medium text-[#6b665e]">Example Company</div>
                         <h4 className="text-xl font-serif font-medium text-[#141413]">
                           Summit Cold Storage Group
                         </h4>
                       </div>
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.09] text-xs font-medium text-[#141413]">
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#2e6f40]" />
-                        <span>Passed your bar</span>
+                        <span>Strong Fit</span>
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {[
-                        { col: '01 · Independent Owned', val: 'Yes (Family-Owned)' },
-                        { col: '02 · Multi-Site Footprint', val: 'Yes — 6 Warehouses' },
-                        { col: '03 · Active Expansion', val: 'New 45K sq ft Permit' },
-                        { col: '04 · Fleet / Cold Chain', val: 'Yes — 42 Active Units' },
+                        { col: 'Ownership', val: 'Independent (Family-Owned)' },
+                        { col: 'Locations', val: '6 Regional Warehouses' },
+                        { col: 'Recent Growth', val: 'New 45,000 sq ft Permit' },
+                        { col: 'Fleet Size', val: '42 Active Trucks' },
                       ].map((field, i) => (
                         <motion.div
                           key={field.col}
@@ -276,29 +270,29 @@ export function InteractiveDatabaseShowcase() {
                       className="p-4 rounded-xl bg-[#f5f2ea] border border-black/10 space-y-2"
                     >
                       <div className="flex items-center justify-between text-xs font-medium text-[#6b665e]">
-                        <span>05 · Why They Qualify (Separate From Raw Fact)</span>
+                        <span>Why They Are a Fit</span>
                         <span>Checked Monday</span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#141413] leading-relaxed">
-                        Filed commercial cold-storage expansion permit in Columbus, OH with 6 active
-                        regional facilities and verified leadership page ready for enrichment.
+                        Filed a commercial cold-storage expansion permit in Columbus, OH with 6
+                        active facilities and an independent leadership team.
                       </p>
                       <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40]">
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Direct source link attached to record</span>
+                        <span>Source link attached to the record</span>
                       </div>
                     </motion.div>
                   </div>
                 )}
 
-                {/* TAB 2: Live Monday Sync + Private MCP */}
+                {/* TAB 2: Automatic Weekly Delivery */}
                 {active === 2 && (
                   <div className="space-y-4 max-w-lg mx-auto">
                     <div className="grid grid-cols-3 gap-2.5">
                       {[
-                        { dest: 'HubSpot CRM', status: '14 Accounts Updated' },
-                        { dest: 'Clay Webhook', status: 'Weekly Changes Sent' },
-                        { dest: 'Monday Digest', status: 'CSV + Summary Sent' },
+                        { dest: 'HubSpot / Salesforce', status: '14 companies updated' },
+                        { dest: 'Clay / API', status: 'Weekly changes synced' },
+                        { dest: 'Email Summary', status: 'Monday log sent' },
                       ].map((item, i) => (
                         <motion.div
                           key={item.dest}
@@ -309,7 +303,7 @@ export function InteractiveDatabaseShowcase() {
                         >
                           <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#2e6f40] mb-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-[#2e6f40]" />
-                            <span>Synced</span>
+                            <span>Updated</span>
                           </div>
                           <div className="text-xs font-medium text-[#141413]">{item.dest}</div>
                           <div className="text-[11px] text-[#6b665e] mt-0.5">{item.status}</div>
@@ -325,27 +319,26 @@ export function InteractiveDatabaseShowcase() {
                     >
                       <div className="flex items-center justify-between text-xs font-medium text-[#86efac]">
                         <span className="inline-flex items-center gap-1.5">
-                          <Terminal className="w-3.5 h-3.5" />
-                          <span>Private MCP inside Claude or ChatGPT</span>
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>Ask Your Data in Plain English</span>
                         </span>
-                        <span className="text-white/55">Scoped client key</span>
+                        <span className="text-white/55">Works in Claude &amp; ChatGPT</span>
                       </div>
 
                       <div className="p-3 rounded-lg bg-white/8 text-xs text-white/95">
-                        &ldquo;Show independent clinics in OH or IL that opened a new site in the
-                        last 30 days.&rdquo;
+                        &ldquo;Show independent clinics in Ohio or Illinois that opened a new
+                        location this month.&rdquo;
                       </div>
 
                       <div className="space-y-1.5 text-xs text-white/80">
-                        <div className="flex items-center gap-2 text-[#86efac] font-medium">
-                          <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                          <span>Found 6 verified parent accounts · domains &amp; proof links ready</span>
+                        <div className="text-[#86efac] font-medium">
+                          6 matching companies found · ready for outreach
                         </div>
-                        <div className="text-white/70 pl-5">
-                          1. Midwest Dental Partners (7 sites · +2 Columbus · source verified)
+                        <div className="text-white/75">
+                          1. Midwest Dental Partners — 7 locations (+2 in Columbus)
                         </div>
-                        <div className="text-white/70 pl-5">
-                          2. Oakridge Physical Therapy (5 sites · independent · source verified)
+                        <div className="text-white/75">
+                          2. Oakridge Physical Therapy — 5 locations (independent)
                         </div>
                       </div>
                     </motion.div>

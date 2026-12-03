@@ -362,8 +362,7 @@ export default function HomePage() {
                 See what actually lands in your CRM.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Click through the three stages behind every custom vertical database we build and
-                refresh.
+                Click through a real example of how we organize, verify, and sync your account data.
               </p>
             </div>
           </ScrollReveal>
