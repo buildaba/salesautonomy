@@ -24,6 +24,7 @@ import { FAQAccordion, type FAQItem } from '@/components/FAQAccordion';
 const USE_CASES = [
   {
     icon: ScanSearch,
+    nicheParam: 'tech-stack',
     tag: 'Live Web & Tech-Stack Scans',
     title: 'Detect exact software across niche markets',
     summary:
@@ -31,43 +32,46 @@ const USE_CASES = [
     columns: [
       'Live platform detection with confidence score',
       'Active vs. closed status verified automatically',
-      'Verified Director & Superintendent emails',
+      'Clean domains, careers URLs, and buyer-title mapping',
     ],
   },
   {
     icon: Building2,
+    nicheParam: 'healthcare',
     tag: 'Multi-Location Healthcare',
     title: 'Roll up independent clinic and dental groups',
     summary:
       'Map every independent medical, dental, or therapy group with 4+ locations cleanly under its true parent company—never 8 duplicate branch rows.',
     columns: [
-      'Exact location count and state footprint',
-      'Independent vs. national-chain ownership',
-      'Verified Practice Directors and Owners',
+      'Verified clinic count and operating states',
+      'Independent vs. PE or national-chain ownership',
+      'Clean domains, leadership page links, and target buyer titles',
     ],
   },
   {
     icon: Wrench,
+    nicheParam: 'trades',
     tag: 'Commercial Trades & Permits',
     title: 'Catch facility expansions and licensed contractors',
     summary:
-      'Combine state contractor licenses, commercial building permits, and live web checks so reps reach commercial buyers right as projects begin.',
+      'Combine state contractor boards, commercial building permits across major U.S. metros, and live web checks so reps reach commercial buyers right as projects start.',
     columns: [
-      'Active license class and service territory',
-      'Recent commercial buildout or renovation permits',
-      'Verified Operations Leads and Estimators',
+      'Active license class and commercial focus verified',
+      'Recent commercial buildout permits in major U.S. metros',
+      'Clean domains, team page links, and target buyer titles',
     ],
   },
   {
     icon: Truck,
+    nicheParam: 'fleets',
     tag: 'Fleets, Warehouses & Franchises',
     title: 'Track operating units and ownership shifts',
     summary:
       'Enumerate regional truck fleets, cold-storage warehouses, or multi-unit franchise operators that standard contact lists ignore or mislabel.',
     columns: [
-      'Fleet size, facility count, or franchise unit count',
-      'Acquisitions, new openings, and leadership hires',
-      'Verified Fleet, Ops, and Regional Directors',
+      'Active fleet size, facility count, or unit count',
+      'Acquisitions, new openings, and operating status changes',
+      'Clean domains, parent hierarchy, and buyer-title mapping',
     ],
   },
 ];
@@ -83,7 +87,7 @@ const MONDAY_UPDATES = [
     account: 'Summit Cold Storage',
     change: 'New 45,000 sq ft facility permit filed',
     tag: 'Fresh Permit',
-    action: 'Flagged as hot buyer signal',
+    action: 'Flagged as hot expansion signal',
   },
   {
     account: 'Heartland Fleet Group',
@@ -92,10 +96,10 @@ const MONDAY_UPDATES = [
     action: 'Removed from independent fit list',
   },
   {
-    account: 'Oakridge Physical Therapy',
-    change: 'New Director of Operations hired',
-    tag: 'New Decision-Maker',
-    action: 'Verified email synced to CRM',
+    account: 'Oakridge School District',
+    change: 'Switched live career portal to new ATS',
+    tag: 'Tech-Stack Change',
+    action: 'Updated in HubSpot & Clay',
   },
 ];
 
@@ -104,7 +108,7 @@ const STEPS = [
     step: '01',
     timing: 'Within 48 Hours · Free',
     title: 'Approve 50 real accounts first',
-    body: 'Tell us who qualifies as a real buyer in your niche. We pull 50 real companies with source links so you check the quality before spending a dollar.',
+    body: 'Tell us who qualifies as a real target company in your niche. We pull 50 real accounts with live source links so you check the quality before spending a dollar.',
     outcomes: [
       '50 real accounts matched to your exact rules',
       'Parent rollups, fit notes, and live proof links included',
@@ -115,9 +119,9 @@ const STEPS = [
     step: '02',
     timing: 'Days 1–14 · Full Build',
     title: 'We map your full market cleanly',
-    body: 'We pull public registries, licenses, permits, and live websites. We merge duplicates, link local branches to parent companies, research up to 5 custom fit columns, and verify decision-makers.',
+    body: 'We pull public registries, state licenses, metro permits, and live websites. We merge duplicates, roll branches under parent companies, and research up to 5 custom fit columns.',
     outcomes: [
-      'Complete vertical account database with stable IDs',
+      'Clean vertical account database with verified domains',
       'Up to 5 custom-researched fit columns per row',
       'Delivered to HubSpot, Salesforce, Clay, CSV, API & MCP',
     ],
@@ -126,7 +130,7 @@ const STEPS = [
     step: '03',
     timing: 'Every Monday · Optional Sync',
     title: 'Fresh changes hit your stack',
-    body: 'New companies, new locations, permits, ownership shifts, and leadership changes push straight into your CRM, Clay table, or private MCP every Monday.',
+    body: 'New companies, new locations, metro permits, tech-stack shifts, and ownership changes push straight into your CRM, Clay table, or private MCP every Monday.',
     outcomes: [
       'Only new and changed records delivered—zero clutter',
       'Closed or acquired accounts flagged automatically',
@@ -138,11 +142,11 @@ const STEPS = [
 const FAQS: FAQItem[] = [
   {
     q: 'Do we have to learn or log into another dashboard?',
-    a: 'No. There is no new dashboard to manage. We connect clean records straight into HubSpot, Salesforce, Clay, CSV sheets, REST API, or your private MCP key inside Claude and ChatGPT.',
+    a: 'No. There is no new dashboard to manage. We connect clean account records straight into HubSpot, Salesforce, Clay, CSV sheets, REST API, or your private MCP key inside Claude and ChatGPT.',
   },
   {
-    q: 'How is this different from exporting a list from a standard lead tool?',
-    a: 'Standard tools guess industry tags, miss local operators, and list every branch as a duplicate company. We research your exact niche from scratch, tie branches to real parents, keep facts and qualification reasons separate, and attach a live proof link to every row.',
+    q: 'Do you sell personal contact emails, or how do we find contacts?',
+    a: 'We stay strictly on pure corporate account intelligence—clean parent companies, verified domains, public leadership URLs, and target buyer-title mapping. That keeps your data clean and plugs right into your existing Clay or email-finder waterfall. If you do not have one wired yet, we connect your own enrichment key inside your CRM during setup.',
   },
   {
     q: 'Can we inspect real accounts before paying anything?',
@@ -154,7 +158,7 @@ const FAQS: FAQItem[] = [
   },
   {
     q: 'Do we keep the entire database if we pause weekly updates?',
-    a: 'Yes. Every company record, custom field, and verified contact delivered during your build stays 100% yours forever.',
+    a: 'Yes. Every company record, custom fit column, and source link delivered during your build stays 100% yours forever.',
   },
 ];
 
@@ -178,16 +182,16 @@ export default function HomePage() {
 
             <ScrollReveal delay={0.07}>
               <h1 className="text-4xl sm:text-6xl lg:text-[4.15rem] font-serif font-medium tracking-[-0.024em] leading-[1.05] text-[#141413] mb-6">
-                Get every real buyer in your niche&mdash;not another stale lead list.
+                Get every real company in your niche&mdash;not another stale lead list.
               </h1>
             </ScrollReveal>
 
             <ScrollReveal delay={0.14}>
               <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed max-w-2xl mb-9">
                 Standard contact tools miss specialized markets, duplicate local branches, and go
-                stale fast. We build a custom account database strictly around your buyers&mdash;with
-                no new dashboard to log into. Clean rows, source links, and Monday updates flow
-                straight into your CRM, Clay, or AI assistant.
+                stale fast. We build a clean, enrichment-ready account database strictly around your
+                market&mdash;with no new dashboard to log into. Verified rows, source links, and
+                Monday updates flow straight into your CRM, Clay, or AI assistant.
               </p>
             </ScrollReveal>
 
@@ -227,7 +231,7 @@ export default function HomePage() {
                 {
                   icon: RefreshCw,
                   title: 'No New Dashboard',
-                  desc: 'Flows straight into HubSpot, Salesforce, Clay, CSV, API, or private MCP.',
+                  desc: 'Enrichment-ready domains flow straight into HubSpot, Salesforce, Clay, API, or MCP.',
                 },
                 {
                   icon: Clock,
@@ -279,8 +283,8 @@ export default function HomePage() {
                   {[
                     'Public registries, state licenses & filings',
                     'Live company websites & career-page scans',
-                    'Building permits, openings & hiring changes',
-                    'Fresh direct email & phone verification',
+                    'Major-metro permits, expansions & press',
+                    'Verified live domains & leadership page URLs',
                   ].map((source) => (
                     <div
                       key={source}
@@ -300,14 +304,14 @@ export default function HomePage() {
                     <span>2. Passes through your bar</span>
                   </div>
                   <h3 className="text-xl font-serif font-medium text-[#141413] mb-3">
-                    Only qualified accounts get through.
+                    Only qualified companies get through.
                   </h3>
                   <ul className="space-y-2.5 text-sm text-[#141413]">
                     {[
                       'Branches rolled cleanly under true parent companies',
                       'Raw facts separated from "why they qualify" notes',
                       'Live source link & checked date on every row',
-                      'Unverified emails held back automatically',
+                      'Uncertain fields marked "Not verified"—never guessed',
                     ].map((rule) => (
                       <li key={rule} className="flex items-start gap-2">
                         <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
@@ -317,7 +321,7 @@ export default function HomePage() {
                   </ul>
                 </div>
                 <div className="pt-4 mt-4 border-t border-[#2e6f40]/15 text-xs text-[#2e6f40] font-medium">
-                  Zero junk rows. Zero guessing.
+                  100% pure corporate account intelligence. Zero junk rows.
                 </div>
               </div>
 
@@ -327,9 +331,9 @@ export default function HomePage() {
                 <div className="space-y-2.5">
                   {[
                     { name: 'HubSpot & Salesforce', note: 'Clean upserts—never overwrites rep notes' },
-                    { name: 'Clay Tables & Webhooks', note: 'Signed weekly delta pushes on autopilot' },
+                    { name: 'Clay Tables & Webhooks', note: 'Enrichment-ready domains pushed every Monday' },
                     { name: 'REST API & Private MCP', note: 'Query your database inside Claude or ChatGPT' },
-                    { name: 'Monday Sheet & CSV', note: 'Clean summary email ready every Monday' },
+                    { name: 'Monday Sheet & CSV', note: 'Clean change log ready every Monday morning' },
                   ].map((dest) => (
                     <div
                       key={dest.name}
@@ -358,7 +362,7 @@ export default function HomePage() {
                 </h2>
                 <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
                   Whether you need live software detection across niche organizations or clean
-                  parent rollups across multi-location operators, we map your exact buyers.
+                  parent rollups across multi-location operators, we map your exact target accounts.
                 </p>
               </div>
               <Link
@@ -403,7 +407,7 @@ export default function HomePage() {
 
                       <div className="pt-5 mt-6 border-t border-black/[0.07]">
                         <Link
-                          href="/pilot"
+                          href={`/pilot?niche=${uc.nicheParam}`}
                           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#141413] hover:text-[#2e6f40] transition-colors"
                         >
                           <span>Request 50 free sample accounts in this niche</span>
@@ -504,10 +508,10 @@ export default function HomePage() {
                     </p>
                     <ul className="space-y-3 text-sm text-[#141413]">
                       {[
-                        'Every real location rolled up cleanly under its true parent company',
+                        'Every local clinic rolled up cleanly under its true parent company',
                         'Up to 5 custom-researched fit columns (tech stack, ownership, site count, licenses)',
                         'Raw facts and "Why They Qualify" notes separated—with live proof links on every row',
-                        'Verified direct emails for real operators—owners, ops directors, and practice leads',
+                        'Verified domains, leadership page URLs, and target buyer titles ready for your email tool',
                         'Delivered straight into HubSpot, Salesforce, Clay, CSV, REST API, or private MCP',
                       ].map((line) => (
                         <li key={line} className="flex items-start gap-2.5 leading-relaxed">
@@ -524,7 +528,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. LIVING MARKET RADAR — Clean Monday Change Log (Matching Your Favorite Aesthetic) */}
+      {/* 6. LIVING MARKET RADAR — Clean Monday Change Log */}
       <section className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09]">
         <div className="max-w-5xl mx-auto px-6">
           <ScrollReveal>
@@ -535,8 +539,8 @@ export default function HomePage() {
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
                 Instead of handing you a file that rots in 30 days, our optional weekly sync tracks
-                public filings, permits, openings, and ownership shifts&mdash;pushing only fresh
-                changes straight to your team every Monday.
+                public registries, metro permits, live websites, and ownership shifts&mdash;pushing
+                only fresh changes straight to your team every Monday.
               </p>
             </div>
           </ScrollReveal>
@@ -643,13 +647,57 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 8. BUILT FOR SALES TEAMS & AGENCIES — Zero Channel Conflict */}
+      {/* 8. BEST FIT / NOT A FIT + PURE DATA PARTNER */}
       <section
         id="for-agencies"
         className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09] scroll-mt-16"
       >
-        <div className="max-w-6xl mx-auto px-6">
+        <div className="max-w-6xl mx-auto px-6 space-y-8">
+          {/* Best Fit / Not a Fit Qualification Box */}
           <ScrollReveal>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-white border border-[#2e6f40]/25 rounded-2xl p-7 shadow-[0_4px_16px_rgba(20,20,19,0.03)]">
+                <div className="inline-block text-xs font-medium text-[#2e6f40] bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-1 rounded-md mb-4">
+                  Best Fit for Sales Autonomy
+                </div>
+                <ul className="space-y-3 text-sm text-[#141413]">
+                  {[
+                    'B2B teams selling into specialized niches (clinics, K-12, trades, fleets, franchises)',
+                    'RevOps and sales leaders tired of duplicate branch rows and guessed industry tags',
+                    'Clay operators and outbound agencies needing clean vertical account universes',
+                    'Teams with a $10K+ average deal size where precision matters more than mass blasts',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5 leading-relaxed">
+                      <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="bg-[#f5f2ea] border border-black/[0.09] rounded-2xl p-7">
+                <div className="inline-block text-xs font-medium text-[#6b665e] bg-white border border-black/8 px-2.5 py-1 rounded-md mb-4">
+                  Not a Fit
+                </div>
+                <ul className="space-y-3 text-sm text-[#5c5852]">
+                  {[
+                    'Teams looking for a $99 broad spray-and-pray list of 100,000 random contacts',
+                    'Consumer (B2C) lists or bulk personal-email reselling',
+                    'Teams looking to outsource cold email copywriting and inbox sending',
+                    'Markets where standard LinkedIn filters already work cleanly on Day 1',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5 leading-relaxed">
+                      <X className="w-4 h-4 text-[#b91c1c] shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </ScrollReveal>
+
+          {/* Pure Data Partner Card */}
+          <ScrollReveal delay={0.08}>
             <div className="bg-white border border-black/[0.11] rounded-3xl p-8 sm:p-11 shadow-[0_12px_36px_rgba(20,20,19,0.04)]">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-9 items-start">
                 <div className="lg:col-span-5">
@@ -661,17 +709,17 @@ export default function HomePage() {
                     A pure data partner&mdash;never an agency competing for your clients.
                   </h2>
                   <p className="text-sm text-[#5c5852] leading-relaxed">
-                    We do not write cold emails, run outbound campaigns, or pitch your clients. You
-                    keep full ownership of the workflow, messaging, and relationship. We build the
-                    hard-to-find account database underneath it.
+                    We do not write cold emails, run outbound campaigns, or resell personal contact
+                    databases. You keep full ownership of your enrichment waterfall, messaging, and
+                    client relationships.
                   </p>
                 </div>
 
                 <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {[
                     {
-                      title: 'Drops right into Clay & CRMs',
-                      desc: 'Clean rows with stable account IDs, source URLs, and checked dates ready for your waterfalls.',
+                      title: 'Enrichment-ready for Clay & CRMs',
+                      desc: 'Clean parent records, verified domains, and buyer-title maps ready for your own email tool.',
                     },
                     {
                       title: 'Zero client overlap',
@@ -682,8 +730,8 @@ export default function HomePage() {
                       desc: 'Every build includes a scoped API key so your team or Claude/ChatGPT can query your database in plain English.',
                     },
                     {
-                      title: 'Delivered in your exact format',
-                      desc: 'HubSpot, Salesforce, Clay webhook, REST API, private MCP, or clean CSV spreadsheets—your choice.',
+                      title: 'Bring-your-own-key setup',
+                      desc: 'Not using Clay yet? We connect your own email-finder key inside your CRM so reps still get turnkey contacts.',
                     },
                   ].map((card) => (
                     <TiltSurface key={card.title} className="rounded-2xl">
@@ -731,8 +779,8 @@ export default function HomePage() {
                       Custom Vertical Database
                     </h3>
                     <p className="text-sm text-[#5c5852] leading-relaxed mb-6">
-                      Complete, clean buyer database built strictly to your fit rules and delivered
-                      in 14 days.
+                      Complete, enrichment-ready account database built strictly to your fit rules
+                      and delivered in 14 days.
                     </p>
 
                     <div className="pb-6 mb-6 border-b border-black/[0.08]">
@@ -749,10 +797,10 @@ export default function HomePage() {
 
                     <ul className="space-y-3 mb-8 text-sm text-[#141413]">
                       {[
-                        'Full account database researched strictly for your exact niche',
-                        'Local branches matched cleanly to real parent companies',
-                        'Up to 5 custom-researched fit columns with plain-English notes and source links',
-                        'Verified decision-makers on your launch batch (<2% bounce target)',
+                        'Clean account database researched strictly for your exact niche',
+                        'Local branches rolled up cleanly under true parent companies',
+                        'Up to 5 custom-researched fit columns with plain-English notes and proof links',
+                        'Verified domains, leadership URLs, and buyer-title mapping ready for your email tool',
                         'HubSpot, Salesforce, Clay, CSV, plus private REST API & MCP key included',
                       ].map((item) => (
                         <li key={item} className="flex items-start gap-2.5">
@@ -764,7 +812,7 @@ export default function HomePage() {
                   </div>
 
                   <Link
-                    href="/pilot"
+                    href="/pilot?plan=one-time"
                     className="w-full py-3.5 px-5 rounded-xl bg-[#faf9f5] border border-black/15 hover:bg-[#f0eee6] text-[#141413] text-sm font-medium text-center transition-colors inline-flex items-center justify-center gap-2"
                   >
                     <span>Get 50 Free Sample Accounts</span>
@@ -790,8 +838,8 @@ export default function HomePage() {
                       Custom Database + Weekly Sync
                     </h3>
                     <p className="text-sm text-white/75 leading-relaxed mb-6">
-                      Keep your database alive every Monday with new buyers, fresh niche signals,
-                      and automatic CRM cleanup.
+                      Keep your database alive every Monday with new companies, expansions, permits,
+                      tech changes, and automatic CRM cleanup.
                     </p>
 
                     <div className="pb-6 mb-6 border-b border-white/12">
@@ -810,9 +858,9 @@ export default function HomePage() {
                     <ul className="space-y-3 mb-8 text-sm text-white/90">
                       {[
                         'Everything in the Custom Vertical Database build included',
-                        'Every Monday: new companies, new locations, permits, and licenses added',
-                        'Ownership shifts, closures, and out-of-fit accounts flagged automatically',
-                        'Fresh verified decision-makers pushed straight to HubSpot, Salesforce, or Clay',
+                        'Every Monday: new companies, new locations, metro permits, and tech shifts added',
+                        'Acquisitions, closures, and out-of-fit accounts flagged automatically',
+                        'Delta rows pushed straight to HubSpot, Salesforce, Clay webhook, or private MCP',
                         'Plain-English weekly change log showing exactly what moved in your market',
                       ].map((item) => (
                         <li key={item} className="flex items-start gap-2.5">
@@ -824,7 +872,7 @@ export default function HomePage() {
                   </div>
 
                   <Link
-                    href="/pilot"
+                    href="/pilot?plan=live-sync"
                     className="w-full py-3.5 px-5 rounded-xl bg-[#faf9f5] hover:bg-white text-[#141413] text-sm font-medium text-center transition-colors inline-flex items-center justify-center gap-2"
                   >
                     <span>Get 50 Free Sample Accounts</span>
@@ -893,8 +941,8 @@ export default function HomePage() {
               See 50 real accounts from your market before spending a dollar.
             </h2>
             <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed mb-9 max-w-xl mx-auto">
-              Tell us who qualifies in 60 seconds. We will pull 50 clean, verified accounts with
-              live source links and email them to you within 48 hours.
+              Tell us who qualifies in 60 seconds. We will pull 50 clean, source-linked sample
+              accounts and email them to you within 48 hours.
             </p>
             <Link
               href="/pilot"

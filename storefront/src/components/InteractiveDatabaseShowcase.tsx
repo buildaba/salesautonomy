@@ -38,7 +38,7 @@ const TABS = [
     windowTitle: 'Direct Delivery (No New Dashboard)',
     title: 'Live CRM, Clay & MCP',
     description:
-      'Fresh Monday changes push straight to HubSpot, Salesforce, or Clay—plus query your market privately in Claude or ChatGPT.',
+      'Fresh Monday changes push straight to HubSpot, Salesforce, or Clay—plus query your account universe privately in Claude or ChatGPT.',
     icon: RefreshCw,
   },
 ];
@@ -159,9 +159,9 @@ export function InteractiveDatabaseShowcase() {
                   <div className="space-y-5 max-w-lg mx-auto">
                     <div className="grid grid-cols-3 gap-2.5">
                       {[
-                        { label: 'Columbus East Clinic', sub: 'State license #4182' },
-                        { label: 'Dublin Care LLC', sub: 'Registry filing #9014' },
-                        { label: 'Westerville Site #4', sub: 'New building permit' },
+                        { label: 'Columbus East Clinic', sub: 'Registry ID #4182' },
+                        { label: 'Dublin Care LLC', sub: 'State license #9014' },
+                        { label: 'Westerville Site #4', sub: 'Locations page match' },
                       ].map((raw, i) => (
                         <motion.div
                           key={raw.label}
@@ -212,15 +212,15 @@ export function InteractiveDatabaseShowcase() {
 
                       <div className="grid grid-cols-2 gap-3 text-xs pt-3 border-t border-black/8">
                         <div>
-                          <span className="text-[#6b665e] block">Ownership</span>
+                          <span className="text-[#6b665e] block">Verified Domain</span>
                           <span className="font-medium text-[#141413]">
-                            Independent · No National Parent
+                            midwestdentalpartners.com
                           </span>
                         </div>
                         <div>
-                          <span className="text-[#6b665e] block">Primary Operator</span>
+                          <span className="text-[#6b665e] block">Target Buyer Titles</span>
                           <span className="font-medium text-[#141413]">
-                            Practice Director (Verified)
+                            Practice Admin · Managing Partner
                           </span>
                         </div>
                       </div>
@@ -251,7 +251,7 @@ export function InteractiveDatabaseShowcase() {
                         { col: '01 · Independent Owned', val: 'Yes (Family-Owned)' },
                         { col: '02 · Multi-Site Footprint', val: 'Yes — 6 Warehouses' },
                         { col: '03 · Active Expansion', val: 'New 45K sq ft Permit' },
-                        { col: '04 · Fleet / Cold Chain', val: 'Yes — 42 Reefer Units' },
+                        { col: '04 · Fleet / Cold Chain', val: 'Yes — 42 Active Units' },
                       ].map((field, i) => (
                         <motion.div
                           key={field.col}
@@ -280,8 +280,8 @@ export function InteractiveDatabaseShowcase() {
                         <span>Checked Monday</span>
                       </div>
                       <p className="text-xs sm:text-sm text-[#141413] leading-relaxed">
-                        Filed commercial cold-storage expansion permit in Columbus, OH while hiring
-                        a Regional Operations Director.
+                        Filed commercial cold-storage expansion permit in Columbus, OH with 6 active
+                        regional facilities and verified leadership page ready for enrichment.
                       </p>
                       <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40]">
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -339,13 +339,13 @@ export function InteractiveDatabaseShowcase() {
                       <div className="space-y-1.5 text-xs text-white/80">
                         <div className="flex items-center gap-2 text-[#86efac] font-medium">
                           <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                          <span>Found 6 verified parent accounts · 12 direct emails unlocked</span>
+                          <span>Found 6 verified parent accounts · domains &amp; proof links ready</span>
                         </div>
                         <div className="text-white/70 pl-5">
-                          1. Midwest Dental Partners (7 sites · +2 Columbus · verified)
+                          1. Midwest Dental Partners (7 sites · +2 Columbus · source verified)
                         </div>
                         <div className="text-white/70 pl-5">
-                          2. Oakridge Physical Therapy (5 sites · new Ops Director · verified)
+                          2. Oakridge Physical Therapy (5 sites · independent · source verified)
                         </div>
                       </div>
                     </motion.div>

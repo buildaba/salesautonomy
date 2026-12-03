@@ -22,6 +22,7 @@ export const metadata: Metadata = {
 const PLAYBOOKS = [
   {
     icon: ScanSearch,
+    nicheParam: "tech-stack",
     badge: "Live Web & Tech-Stack Scans",
     title: "Detect exact software across K-12 districts and niche employers",
     whoBuys: "For vertical SaaS teams, HR/recruiting platforms, and RevOps teams",
@@ -32,13 +33,14 @@ const PLAYBOOKS = [
       "Confidence rating + exact careers URL where it was verified",
       "Active vs. closed status checked before delivery",
       "Enrollment, staff band, or active open-role count",
-      "Verified Superintendent, HR Director, and Ops emails",
+      "Clean domains, leadership page links, and target buyer titles",
     ],
     mondayTrigger:
-      "District drops legacy ATS or posts 15+ new roles — pushed straight to HubSpot or Clay every Monday.",
+      "District switches live career portal to a new ATS or opens a surge of roles — pushed straight to HubSpot or Clay every Monday.",
   },
   {
     icon: Building2,
+    nicheParam: "healthcare",
     badge: "Multi-Location Healthcare",
     title: "Roll up independent medical, dental, and therapy groups",
     whoBuys: "For healthcare SaaS, billing, compliance, and medical supply teams",
@@ -46,33 +48,35 @@ const PLAYBOOKS = [
       "Generic lead exports list one 8-clinic practice 8 separate times under local LLC names and mix independent groups with national hospital chains.",
     customColumns: [
       "Every local clinic rolled cleanly under its true parent group",
-      "Exact verified clinic count and operating states",
+      "Verified clinic count and operating states",
       "Independent vs. private-equity or national-chain ownership",
       "Specialty mix (dental, dermatology, ortho, outpatient therapy)",
-      "Verified Practice Administrators, Owners, and Ops Directors",
+      "Verified operating domain, team page URL, and target buyer titles",
     ],
     mondayTrigger:
-      "Independent group opens 2 new sites or hires a new Practice Director — added to active rep queues.",
+      "Independent group registers a new clinic site or changes ownership — updated automatically in your CRM or Clay table.",
   },
   {
     icon: Wrench,
+    nicheParam: "trades",
     badge: "Commercial Trades & Permits",
     title: "Catch commercial contractors and active expansion permits",
     whoBuys: "For construction tech, equipment, insurance, and commercial service teams",
     whatToolsMiss:
       "Standard contact tools lump solo residential handymen together with 80-truck commercial HVAC, roofing, and electrical contractors.",
     customColumns: [
-      "Verified state license class and active status",
+      "Active state license class verified against state boards",
       "Commercial vs. residential focus checked on live websites",
-      "Active commercial building or renovation permits in target metros",
-      "Multi-branch footprint and service radius",
-      "Verified Owners, Operations Leads, and Chief Estimators",
+      "Active commercial building permits across major U.S. metros",
+      "Multi-branch footprint and operating service territory",
+      "Clean domains, leadership page URLs, and target buyer titles",
     ],
     mondayTrigger:
-      "Commercial facility files a major buildout permit or contractor expands into a new state.",
+      "Major-metro commercial facility files a buildout permit or licensed contractor expands into a new territory.",
   },
   {
     icon: Truck,
+    nicheParam: "fleets",
     badge: "Fleets, Warehouses & Franchises",
     title: "Map active operating units and ownership shifts",
     whoBuys: "For logistics software, commercial brokers, fintech, and B2B agencies",
@@ -81,9 +85,9 @@ const PLAYBOOKS = [
     customColumns: [
       "Active fleet power units, cold-storage sites, or franchise unit count",
       "Franchisee vs. corporate-owned parent rollup",
-      "Active operating status and safety/compliance registry links",
-      "Recent acquisition, new facility opening, or leadership change",
-      "Verified Fleet Directors, Regional Managers, and Owners",
+      "Active operating status and official safety/registry proof links",
+      "Recent acquisition, new facility opening, or fleet expansion",
+      "Clean domains, parent hierarchy, and target buyer-title map",
     ],
     mondayTrigger:
       "Regional operator adds new units or gets acquired — CRM updates automatically so reps never pitch out-of-fit accounts.",
@@ -107,9 +111,9 @@ export default function UseCasesPage() {
               How teams map markets standard databases miss.
             </h1>
             <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed">
-              Every build is scoped strictly around your exact buyers. Below are four real ways
-              sales teams, RevOps leaders, and outbound agencies turn messy markets into clean,
-              self-updating account databases.
+              Every build is scoped strictly around your exact target companies. Below are four real
+              ways sales teams, RevOps leaders, and outbound agencies turn messy markets into clean,
+              enrichment-ready account databases.
             </p>
           </div>
         </ScrollReveal>
@@ -174,7 +178,7 @@ export default function UseCasesPage() {
                         </ul>
 
                         <Link
-                          href="/pilot"
+                          href={`/pilot?niche=${item.nicheParam}`}
                           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#141413] hover:text-[#2e6f40] transition-colors"
                         >
                           <span>Get 50 free sample accounts like this</span>
@@ -221,8 +225,8 @@ export default function UseCasesPage() {
                   desc: "Direct URL and last-checked date so any rep or agent can verify the proof in one click.",
                 },
                 {
-                  title: "4. Verified Contacts Only",
-                  desc: "Direct work emails checked live before delivery—unconfirmed addresses are held back.",
+                  title: "4. Enrichment-Ready",
+                  desc: "Verified domains, leadership page URLs, and buyer-title maps ready for your own email tool.",
                 },
               ].map((box) => (
                 <div

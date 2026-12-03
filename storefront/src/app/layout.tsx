@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { NavWrapper } from "@/components/NavWrapper";
-import { Header, IsometricCubesLogo } from "@/components/Header";
+import { Header } from "@/components/Header";
+import { AutonomyWingLogo } from "@/components/AutonomyWingLogo";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -52,7 +53,7 @@ export default function RootLayout({
                     href="/"
                     className="inline-flex items-center gap-2.5 mb-4 hover:opacity-85 transition-opacity"
                   >
-                    <IsometricCubesLogo className="w-7 h-7 shrink-0" />
+                    <AutonomyWingLogo className="w-7 h-7 shrink-0 text-[#141413]" />
                     <span className="text-[17px] font-medium tracking-[-0.015em] text-[#141413]">
                       salesautonomy.com
                     </span>

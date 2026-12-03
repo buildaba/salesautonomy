@@ -1,33 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  getAllCanonicalVaultSignals,
-  type CanonicalSignalDelta,
-} from '../../../../services/compliance-engine';
-import {
-  resolveTenantContext,
-  logTenantApiUsage,
-  maskEmail,
-  maskPhone,
-  isVerticalAllowed,
-  isStateAllowed,
-  type TenantContext,
-} from '@/lib/tenant-auth';
+import { resolveTenantContext, logTenantApiUsage } from '@/lib/tenant-auth';
+import { fetchTenantAccounts, fetchTenantWeeklyDeltas } from '@/lib/client-accounts';
 
 export const dynamic = 'force-dynamic';
 
 const MCP_SERVER_INFO = {
   name: 'salesautonomy-mcp',
-  version: '2026.12.0',
+  version: '2026.12.1',
   protocolVersion: '2025-06-18',
   description:
-    'Sales Autonomy shared multi-tenant MCP server for Custom Vertical Account Databases. Authenticate with your private client API key to query your scoped accounts, custom fit notes, source links, and weekly Monday changes.',
+    'Sales Autonomy shared multi-tenant MCP server for Pure Corporate Vertical Account Databases (zero personal PII). Authenticate with your private client key to query parent-matched companies, custom fit columns, live source links, enrichment-ready domains, and Monday change logs.',
 };
 
 const MCP_TOOLS = [
   {
     name: 'list_my_workspace',
     description:
-      'Inspect your active Sales Autonomy workspace: scoped verticals, allowed states, custom fit fields, and whether contacts are unmasked.',
+      'Inspect your active Sales Autonomy workspace: scoped verticals, allowed states, custom fit fields, and data source status.',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -36,7 +25,7 @@ const MCP_TOOLS = [
   {
     name: 'search_accounts',
     description:
-      'Search your custom vertical account database by state, keyword, vertical, or priority score. Returns parent-matched accounts, custom fit notes, live source URLs, and verified decision-makers.',
+      'Search your private vertical account database by state, keyword, vertical, or priority score. Returns parent-matched corporate accounts, custom fit fields, separated raw facts and fit rules, source links, and enrichment-ready domains.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -46,7 +35,7 @@ const MCP_TOOLS = [
         },
         query: {
           type: 'string',
-          description: 'Optional keyword match across company name, city, category, or fit note',
+          description: 'Optional keyword match across company name, domain, city, or fit notes',
         },
         vertical: {
           type: 'string',
@@ -68,7 +57,7 @@ const MCP_TOOLS = [
   {
     name: 'get_account_dossier',
     description:
-      'Fetch the complete record for one account by Account ID, company name, or domain—including parent rollup details, why they qualify, source URL, last-checked date, and verified contacts.',
+      'Fetch the complete entity record for one account by Account ID, domain, or company name—including parent rollup details, custom fit columns, raw fact vs. qualification rule, source URL, and target buyer-title mapping.',
     inputSchema: {
       type: 'object',
       required: ['identifier'],
@@ -83,7 +72,7 @@ const MCP_TOOLS = [
   {
     name: 'get_weekly_changes',
     description:
-      'Pull the latest weekly Monday change log for your database: newly added companies, expansions, fresh permits/licenses, and decision-maker updates.',
+      'Pull the latest weekly Monday change log for your database: newly added companies, expansions, metro permits, live tech-stack changes, and ownership shifts.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -93,7 +82,7 @@ const MCP_TOOLS = [
         },
         since: {
           type: 'string',
-          description: 'Optional ISO date filter (YYYY-MM-DD) to return changes on or after that date',
+          description: 'Optional ISO date filter (YYYY-MM-DD) for changes on or after that date',
         },
         limit: {
           type: 'number',
@@ -109,58 +98,16 @@ const MCP_RESOURCES = [
   {
     uri: 'salesautonomy://workspace/summary',
     name: 'Client Workspace Summary',
-    description: 'Active tenant scope, allowed territories, custom fit fields, and delivery formats.',
+    description: 'Active tenant scope, territories, custom fit columns, and entity-only privacy posture.',
     mimeType: 'application/json',
   },
   {
     uri: 'salesautonomy://schema/account-record',
-    name: 'Account Record Field Dictionary',
-    description: 'Exact field definitions returned by REST API and MCP tools for HubSpot, Salesforce, and Clay.',
+    name: 'Pure Entity Account Field Dictionary',
+    description: 'Exact entity fields returned by REST API and MCP tools for HubSpot, Salesforce, and Clay.',
     mimeType: 'application/json',
   },
 ];
-
-function formatAccountRecord(signal: CanonicalSignalDelta, tenant: TenantContext) {
-  const canUnmask = tenant.canUnmaskContacts;
-  const buyers = signal.buying_committee
-    .filter((c) => !c.is_third_party_preparer && !c.suppressed_opt_out)
-    .map((c) => ({
-      full_name: c.full_name,
-      job_title: c.job_title,
-      buying_role: c.buying_role,
-      work_email: canUnmask ? c.work_email : maskEmail(c.work_email),
-      direct_phone: canUnmask ? c.direct_phone : maskPhone(c.direct_phone),
-      email_status: c.email_verification_status,
-      is_unmasked: canUnmask,
-    }));
-
-  return {
-    account_id: signal.id,
-    company_name: signal.entity.canonical_name,
-    domain: signal.entity.primary_domain,
-    vertical: signal.vertical_engine,
-    hq_location: `${signal.facility.city}, ${signal.facility.state}`,
-    state: signal.facility.state,
-    employee_count: signal.entity.employee_count_exact,
-    priority_score: signal.urgency.urgency_score,
-    change_type: signal.signal_category,
-    change_summary: signal.signal_title,
-    why_they_qualify: signal.signal_summary,
-    source_url: signal.provenance.source_url,
-    source_system: signal.provenance.source_system,
-    last_checked_at: signal.provenance.extract_date,
-    decision_makers: buyers,
-  };
-}
-
-function getScopedSignals(tenant: TenantContext): CanonicalSignalDelta[] {
-  const all = getAllCanonicalVaultSignals().filter(
-    (s) =>
-      isVerticalAllowed(tenant, s.vertical_engine) &&
-      (isStateAllowed(tenant, s.facility.state) || isStateAllowed(tenant, s.entity.hq_state)),
-  );
-  return tenant.isSandbox ? all.slice(0, 15) : all;
-}
 
 /**
  * GET /api/mcp
@@ -172,11 +119,12 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     status: 'ok',
     server: MCP_SERVER_INFO,
+    data_posture: 'Pure corporate/entity intelligence only (zero personal PII stored or served)',
     transport: 'Streamable HTTP (JSON-RPC 2.0 via POST /api/mcp)',
     auth: {
       header: 'x-api-key (or Authorization: Bearer <key>)',
-      sandbox_mode: 'Omit key or pass x-api-key: sa_demo_preview for masked sample preview.',
-      live_mode: 'Pass your private client key (sa_live_...) to access your scoped vertical database.',
+      sandbox_mode: 'Omit key or pass x-api-key: sa_demo_preview for sandbox sample preview.',
+      live_mode: 'Pass your private client key (sa_live_...) to query your scoped Supabase workspace.',
     },
     endpoints: {
       mcp: `${origin}/api/mcp`,
@@ -200,7 +148,7 @@ export async function GET(req: NextRequest) {
 
 /**
  * POST /api/mcp
- * Multi-tenant JSON-RPC 2.0 MCP Server handler.
+ * Multi-tenant JSON-RPC 2.0 MCP Server handler backed by live Supabase `client_accounts`.
  */
 export async function POST(req: NextRequest) {
   const startedAt = Date.now();
@@ -212,7 +160,6 @@ export async function POST(req: NextRequest) {
     const method = String(body.method || '');
     const params = (body.params as Record<string, unknown>) || {};
 
-    // Handshake & metadata methods work prior to tool execution
     if (method === 'initialize') {
       return NextResponse.json({
         jsonrpc: '2.0',
@@ -251,7 +198,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Authenticate & resolve tenant scope for data-access methods
     const auth = await resolveTenantContext(req);
     if (!auth.ok) {
       return NextResponse.json(
@@ -265,18 +211,18 @@ export async function POST(req: NextRequest) {
     }
 
     const { tenant } = auth;
-    const scopedSignals = getScopedSignals(tenant);
 
     if (method === 'resources/read') {
       const uri = String(params.uri || '');
       if (uri === 'salesautonomy://workspace/summary') {
+        const { source, accounts } = await fetchTenantAccounts(tenant, { limit: 100 });
         void logTenantApiUsage({
           tenant,
           endpoint: '/api/mcp',
           method: 'resources/read',
           statusCode: 200,
           responseMs: Date.now() - startedAt,
-          metadata: { uri },
+          metadata: { uri, source },
         });
         return NextResponse.json({
           jsonrpc: '2.0',
@@ -291,11 +237,12 @@ export async function POST(req: NextRequest) {
                     organization: tenant.organizationName,
                     tenant_id: tenant.tenantId,
                     mode: tenant.isSandbox ? 'SANDBOX_PREVIEW' : 'LIVE_CLIENT',
+                    data_source: source,
+                    data_posture: 'pure_corporate_entity_only',
                     plan_tier: tenant.planTier,
                     allowed_verticals: tenant.allowedVerticals,
                     allowed_states: tenant.allowedStates,
-                    contacts_unmasked: tenant.canUnmaskContacts,
-                    available_accounts: scopedSignals.length,
+                    available_accounts_preview_count: accounts.length,
                     custom_fit_fields: tenant.customFitFields,
                   },
                   null,
@@ -318,14 +265,16 @@ export async function POST(req: NextRequest) {
                 mimeType: 'application/json',
                 text: JSON.stringify(
                   {
-                    account_id: 'Stable immutable external ID for clean CRM upserts',
-                    company_name: 'Parent-matched operating company name',
-                    domain: 'Verified primary website domain',
-                    why_they_qualify: 'Plain-English qualification reason based on your fit rules',
+                    account_id: 'Stable external ID for idempotent HubSpot/Salesforce/Clay upserts',
+                    parent_company: 'Parent-matched corporate operating name',
+                    domain: 'Verified primary corporate website domain',
+                    enrichment_ready: 'Corporate domain, public leadership page URL, and target buyer titles (zero personal PII)',
+                    custom_fit_fields: 'Up to 5 custom-researched vertical qualification columns',
+                    raw_fact: 'Observed public fact separated cleanly from qualification judgment',
+                    fit_rule_passed: 'Plain-English qualification rule the account matched',
                     source_url: 'Direct public proof URL',
-                    last_checked_at: 'ISO date when this record was last verified',
-                    change_type: 'Weekly delta category (expansion, permit, license, hire, etc.)',
-                    decision_makers: 'Verified operator names, titles, direct work emails, and phones',
+                    confidence_status: 'verified | partial | not_verified',
+                    last_checked_at: 'ISO date when this account was last verified',
                   },
                   null,
                   2,
@@ -344,15 +293,17 @@ export async function POST(req: NextRequest) {
       let payload: Record<string, unknown>;
 
       if (toolName === 'list_my_workspace') {
+        const { source, accounts } = await fetchTenantAccounts(tenant, { limit: 100 });
         payload = {
           organization: tenant.organizationName,
           tenant_id: tenant.tenantId,
           mode: tenant.isSandbox ? 'SANDBOX_PREVIEW' : 'LIVE_CLIENT',
+          data_source: source,
+          data_posture: 'pure_corporate_entity_only',
           plan_tier: tenant.planTier,
           allowed_verticals: tenant.allowedVerticals,
           allowed_states: tenant.allowedStates,
-          contacts_unmasked: tenant.canUnmaskContacts,
-          total_scoped_accounts: scopedSignals.length,
+          accounts_loaded: accounts.length,
           custom_fit_fields: tenant.customFitFields,
         };
       } else if (toolName === 'search_accounts') {
@@ -361,9 +312,7 @@ export async function POST(req: NextRequest) {
             ? args.state.trim().toUpperCase()
             : null;
         const query =
-          typeof args.query === 'string' && args.query.trim()
-            ? args.query.trim().toLowerCase()
-            : null;
+          typeof args.query === 'string' && args.query.trim() ? args.query.trim() : null;
         const vertical =
           typeof args.vertical === 'string' && args.vertical.trim()
             ? args.vertical.trim().toUpperCase()
@@ -371,57 +320,43 @@ export async function POST(req: NextRequest) {
         const minScore = Number(args.min_score ?? 0);
         const limit = Math.min(tenant.isSandbox ? 10 : 50, Math.max(1, Number(args.limit ?? 10)));
 
-        const matches = scopedSignals
-          .filter((s) => (!vertical || s.vertical_engine.toUpperCase().includes(vertical)))
-          .filter(
-            (s) =>
-              !state ||
-              state === 'ALL' ||
-              s.facility.state.toUpperCase() === state ||
-              s.entity.hq_state?.toUpperCase() === state,
-          )
-          .filter((s) => !Number.isFinite(minScore) || s.urgency.urgency_score >= minScore)
-          .filter((s) => {
-            if (!query) return true;
-            const hay = [
-              s.entity.canonical_name,
-              s.entity.primary_domain,
-              s.facility.city,
-              s.facility.state,
-              s.signal_title,
-              s.signal_summary,
-              s.signal_category,
-            ]
-              .filter(Boolean)
-              .join(' ')
-              .toLowerCase();
-            return hay.includes(query);
-          })
-          .slice(0, limit)
-          .map((s) => formatAccountRecord(s, tenant));
+        const { source, accounts } = await fetchTenantAccounts(tenant, {
+          state,
+          query,
+          vertical,
+          minScore: Number.isFinite(minScore) ? minScore : 0,
+          limit,
+        });
 
         payload = {
           workspace: tenant.organizationName,
           mode: tenant.isSandbox ? 'SANDBOX_PREVIEW' : 'LIVE_CLIENT',
-          total_returned: matches.length,
-          accounts: matches,
+          data_source: source,
+          data_posture: 'pure_corporate_entity_only',
+          total_returned: accounts.length,
+          accounts,
         };
       } else if (toolName === 'get_account_dossier') {
         const needle = String(args.identifier || '').trim().toLowerCase();
-        const match = scopedSignals.find(
-          (s) =>
-            s.id.toLowerCase() === needle ||
-            s.entity.id.toLowerCase() === needle ||
-            (s.entity.primary_domain && s.entity.primary_domain.toLowerCase().includes(needle)) ||
-            s.entity.canonical_name.toLowerCase().includes(needle),
-        );
+        const { source, accounts } = await fetchTenantAccounts(tenant, {
+          query: needle,
+          limit: 50,
+        });
+        const match =
+          accounts.find(
+            (a) =>
+              a.account_id.toLowerCase() === needle ||
+              (a.domain && a.domain.toLowerCase().includes(needle)) ||
+              a.parent_company.toLowerCase().includes(needle),
+          ) || accounts[0];
 
         payload = match
           ? {
               found: true,
               workspace: tenant.organizationName,
               mode: tenant.isSandbox ? 'SANDBOX_PREVIEW' : 'LIVE_CLIENT',
-              account: formatAccountRecord(match, tenant),
+              data_source: source,
+              account: match,
             }
           : {
               found: false,
@@ -435,32 +370,16 @@ export async function POST(req: NextRequest) {
         const since = typeof args.since === 'string' && args.since.trim() ? args.since.trim() : null;
         const limit = Math.min(tenant.isSandbox ? 10 : 50, Math.max(1, Number(args.limit ?? 15)));
 
-        const changes = scopedSignals
-          .filter(
-            (s) =>
-              !state ||
-              state === 'ALL' ||
-              s.facility.state.toUpperCase() === state ||
-              s.entity.hq_state?.toUpperCase() === state,
-          )
-          .filter((s) => !since || s.provenance.extract_date >= since)
-          .slice(0, limit)
-          .map((s) => ({
-            account_id: s.id,
-            company_name: s.entity.canonical_name,
-            domain: s.entity.primary_domain,
-            location: `${s.facility.city}, ${s.facility.state}`,
-            change_type: s.signal_category,
-            change_summary: s.signal_title,
-            why_it_matters: s.signal_summary,
-            source_url: s.provenance.source_url,
-            detected_on: s.provenance.extract_date,
-            primary_contact: formatAccountRecord(s, tenant).decision_makers[0] || null,
-          }));
+        const { source, changes } = await fetchTenantWeeklyDeltas(tenant, {
+          state,
+          since,
+          limit,
+        });
 
         payload = {
           workspace: tenant.organizationName,
           mode: tenant.isSandbox ? 'SANDBOX_PREVIEW' : 'LIVE_CLIENT',
+          data_source: source,
           since: since || 'latest_monday_cycle',
           total_changes: changes.length,
           changes,

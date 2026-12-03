@@ -1,52 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveTenantContext, logTenantApiUsage } from '@/lib/tenant-auth';
 import {
-  getAllCanonicalVaultSignals,
-  type CanonicalSignalDelta,
-} from '../../../../../services/compliance-engine';
-import {
-  resolveTenantContext,
-  logTenantApiUsage,
-  maskEmail,
-  maskPhone,
-  isVerticalAllowed,
-  isStateAllowed,
-  type TenantContext,
-} from '@/lib/tenant-auth';
+  fetchTenantAccounts,
+  type EntityAccountRecord,
+} from '@/lib/client-accounts';
 
 export const dynamic = 'force-dynamic';
-
-function formatApiAccount(signal: CanonicalSignalDelta, tenant: TenantContext) {
-  const canUnmask = tenant.canUnmaskContacts;
-  const buyers = signal.buying_committee
-    .filter((c) => !c.is_third_party_preparer && !c.suppressed_opt_out)
-    .map((c) => ({
-      full_name: c.full_name,
-      job_title: c.job_title,
-      buying_role: c.buying_role,
-      work_email: canUnmask ? c.work_email : maskEmail(c.work_email),
-      direct_phone: canUnmask ? c.direct_phone : maskPhone(c.direct_phone),
-      email_verification_status: c.email_verification_status,
-      is_unmasked: canUnmask,
-    }));
-
-  return {
-    account_id: signal.id,
-    vertical: signal.vertical_engine,
-    company_name: signal.entity.canonical_name,
-    domain: signal.entity.primary_domain,
-    city: signal.facility.city,
-    state: signal.facility.state,
-    employee_count: signal.entity.employee_count_exact,
-    priority_score: signal.urgency.urgency_score,
-    change_type: signal.signal_category,
-    change_summary: signal.signal_title,
-    why_they_qualify: signal.signal_summary,
-    source_url: signal.provenance.source_url,
-    source_system: signal.provenance.source_system,
-    last_checked_at: signal.provenance.extract_date,
-    decision_makers: buyers,
-  };
-}
 
 function escapeCsvCell(value: unknown): string {
   const str = value == null ? '' : String(value);
@@ -56,45 +15,46 @@ function escapeCsvCell(value: unknown): string {
   return str;
 }
 
-function toAccountsCsv(rows: ReturnType<typeof formatApiAccount>[]): string {
+function toAccountsCsv(rows: EntityAccountRecord[]): string {
   const headers = [
     'account_id',
-    'company_name',
+    'parent_company',
     'domain',
-    'city',
-    'state',
+    'hq_city',
+    'hq_state',
+    'location_count',
     'vertical',
     'priority_score',
-    'change_type',
-    'why_they_qualify',
+    'raw_fact',
+    'fit_rule_passed',
     'source_url',
+    'confidence_status',
     'last_checked_at',
-    'primary_contact_name',
-    'primary_contact_title',
-    'primary_contact_email',
-    'primary_contact_phone',
+    'team_page_url',
+    'target_buyer_titles',
+    'custom_fit_fields_json',
   ];
 
   const lines = [headers.join(',')];
   for (const r of rows) {
-    const primary = r.decision_makers[0];
     lines.push(
       [
         r.account_id,
-        r.company_name,
+        r.parent_company,
         r.domain,
-        r.city,
-        r.state,
+        r.hq_city,
+        r.hq_state,
+        r.location_count,
         r.vertical,
         r.priority_score,
-        r.change_type,
-        r.why_they_qualify,
+        r.raw_fact,
+        r.fit_rule_passed,
         r.source_url,
+        r.confidence_status,
         r.last_checked_at,
-        primary?.full_name ?? '',
-        primary?.job_title ?? '',
-        primary?.work_email ?? '',
-        primary?.direct_phone ?? '',
+        r.enrichment_ready.team_page_url,
+        r.enrichment_ready.target_buyer_titles.join(' | '),
+        JSON.stringify(r.custom_fit_fields),
       ]
         .map(escapeCsvCell)
         .join(','),
@@ -103,57 +63,9 @@ function toAccountsCsv(rows: ReturnType<typeof formatApiAccount>[]): string {
   return lines.join('\n');
 }
 
-function filterTenantSignals(
-  tenant: TenantContext,
-  filters: {
-    vertical: string | null;
-    state: string | null;
-    minScore: number;
-    query: string | null;
-    since: string | null;
-    limit: number;
-  },
-) {
-  const all = getAllCanonicalVaultSignals()
-    .filter(
-      (s) =>
-        isVerticalAllowed(tenant, s.vertical_engine) &&
-        (isStateAllowed(tenant, s.facility.state) || isStateAllowed(tenant, s.entity.hq_state)),
-    )
-    .filter((s) => !filters.vertical || s.vertical_engine.toUpperCase().includes(filters.vertical))
-    .filter(
-      (s) =>
-        !filters.state ||
-        filters.state === 'ALL' ||
-        s.facility.state.toUpperCase() === filters.state ||
-        s.entity.hq_state?.toUpperCase() === filters.state,
-    )
-    .filter((s) => !Number.isFinite(filters.minScore) || s.urgency.urgency_score >= filters.minScore)
-    .filter((s) => !filters.since || s.provenance.extract_date >= filters.since)
-    .filter((s) => {
-      if (!filters.query) return true;
-      const hay = [
-        s.entity.canonical_name,
-        s.entity.primary_domain,
-        s.facility.city,
-        s.facility.state,
-        s.signal_title,
-        s.signal_summary,
-        s.signal_category,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      return hay.includes(filters.query);
-    });
-
-  const cap = tenant.isSandbox ? Math.min(filters.limit, 10) : Math.min(filters.limit, 100);
-  return all.slice(0, cap);
-}
-
 /**
  * GET /api/v1/accounts (and /api/v1/signals)
- * Multi-tenant REST API scoped by client API key (`x-api-key` or `Authorization: Bearer`).
+ * Pure corporate entity intelligence REST API scoped by client API key.
  */
 export async function GET(req: NextRequest) {
   const startedAt = Date.now();
@@ -169,21 +81,19 @@ export async function GET(req: NextRequest) {
     (searchParams.get('vertical') || searchParams.get('engine'))?.trim().toUpperCase() || null;
   const state = searchParams.get('state')?.trim().toUpperCase() || null;
   const minScore = Number(searchParams.get('min_score') ?? searchParams.get('min_urgency') ?? '0');
-  const query = searchParams.get('q')?.trim().toLowerCase() || null;
+  const query = searchParams.get('q')?.trim() || null;
   const since = searchParams.get('since')?.trim() || null;
   const limit = Math.max(1, Number(searchParams.get('limit') ?? '25'));
   const format = searchParams.get('format')?.trim().toLowerCase() || 'json';
 
-  const matched = filterTenantSignals(tenant, {
+  const { source, accounts } = await fetchTenantAccounts(tenant, {
     vertical,
     state,
-    minScore,
+    minScore: Number.isFinite(minScore) ? minScore : 0,
     query,
     since,
     limit,
   });
-
-  const accounts = matched.map((s) => formatApiAccount(s, tenant));
 
   void logTenantApiUsage({
     tenant,
@@ -191,7 +101,7 @@ export async function GET(req: NextRequest) {
     method: 'GET',
     statusCode: 200,
     responseMs: Date.now() - startedAt,
-    metadata: { returned: accounts.length, format, state, vertical },
+    metadata: { returned: accounts.length, format, source, state, vertical },
   });
 
   if (format === 'csv') {
@@ -202,7 +112,7 @@ export async function GET(req: NextRequest) {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': 'attachment; filename="salesautonomy_accounts.csv"',
         'X-SalesAutonomy-Tenant': tenant.tenantId,
-        'X-SalesAutonomy-Mode': tenant.isSandbox ? 'sandbox_preview' : 'live_client',
+        'X-SalesAutonomy-Data-Source': source,
       },
     });
   }
@@ -211,25 +121,25 @@ export async function GET(req: NextRequest) {
     {
       status: 'ok',
       api_version: '2026.12-v1',
+      data_posture: 'pure_corporate_entity_only',
       workspace: {
         tenant_id: tenant.tenantId,
         organization: tenant.organizationName,
         mode: tenant.isSandbox ? 'SANDBOX_PREVIEW' : 'LIVE_CLIENT',
+        data_source: source,
         plan_tier: tenant.planTier,
-        contacts_unmasked: tenant.canUnmaskContacts,
         allowed_verticals: tenant.allowedVerticals,
         allowed_states: tenant.allowedStates,
       },
       filters: { vertical: vertical ?? 'ALL', state: state ?? 'ALL', since, q: query, limit },
       total_returned: accounts.length,
       accounts,
-      // Backwards-compatible alias for any callers reading `signals`
       signals: accounts,
     },
     {
       headers: {
         'X-SalesAutonomy-Tenant': tenant.tenantId,
-        'X-SalesAutonomy-Mode': tenant.isSandbox ? 'sandbox_preview' : 'live_client',
+        'X-SalesAutonomy-Data-Source': source,
       },
     },
   );
@@ -259,21 +169,19 @@ export async function POST(req: NextRequest) {
       typeof body.state === 'string' && body.state.trim()
         ? body.state.trim().toUpperCase()
         : null;
-    const query =
-      typeof body.q === 'string' && body.q.trim() ? body.q.trim().toLowerCase() : null;
+    const query = typeof body.q === 'string' && body.q.trim() ? body.q.trim() : null;
     const since = typeof body.since === 'string' && body.since.trim() ? body.since.trim() : null;
     const minScore = Number(body.min_score ?? 0);
     const limit = Math.max(1, Number(body.limit ?? 25));
 
-    const matched = filterTenantSignals(tenant, {
+    const { source, accounts } = await fetchTenantAccounts(tenant, {
       vertical,
       state,
-      minScore,
+      minScore: Number.isFinite(minScore) ? minScore : 0,
       query,
       since,
       limit,
     });
-    const accounts = matched.map((s) => formatApiAccount(s, tenant));
 
     void logTenantApiUsage({
       tenant,
@@ -281,16 +189,17 @@ export async function POST(req: NextRequest) {
       method: 'POST',
       statusCode: 200,
       responseMs: Date.now() - startedAt,
-      metadata: { returned: accounts.length, action: body.action || 'query_accounts' },
+      metadata: { returned: accounts.length, source, action: body.action || 'query_accounts' },
     });
 
     return NextResponse.json({
       status: 'ok',
+      data_posture: 'pure_corporate_entity_only',
       workspace: {
         tenant_id: tenant.tenantId,
         organization: tenant.organizationName,
         mode: tenant.isSandbox ? 'SANDBOX_PREVIEW' : 'LIVE_CLIENT',
-        contacts_unmasked: tenant.canUnmaskContacts,
+        data_source: source,
       },
       total_returned: accounts.length,
       accounts,

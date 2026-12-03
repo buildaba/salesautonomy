@@ -8,11 +8,12 @@ import { TiltSurface } from "@/components/ui/TiltSurface";
 export const metadata: Metadata = {
   title: "Simple, Transparent Pricing",
   description:
-    "One clear build price ($4,500) for a Custom Vertical Account Database, plus optional Weekly Sync ($1,500/mo). Start with 50 free verified sample accounts.",
+    "One clear build price ($4,500) for a Custom Vertical Account Database, plus optional Weekly Sync ($1,500/mo). Start with 50 free source-linked sample accounts.",
 };
 
 const PLANS = [
   {
+    planParam: "one-time",
     option: "Core Build",
     badge: "One-Time Delivery",
     name: "Custom Vertical Database",
@@ -21,19 +22,20 @@ const PLANS = [
     optionalMonthly: "$0/mo",
     optionalMeta: "Keep 100% of every record forever",
     summary:
-      "Best for sales teams, RevOps leaders, and agencies that want a clean, complete vertical buyer database delivered ready to work.",
+      "Best for sales teams, RevOps leaders, and agencies that want a clean, enrichment-ready vertical account database delivered ready to work.",
     featured: false,
     features: [
       "Complete account database researched strictly for your exact niche",
       "Local branches rolled up cleanly to true parent companies",
-      "Up to 5 custom-researched fit columns built around how you qualify buyers",
-      "Plain-English fit notes, source URLs, and last-checked dates on every row",
-      "Verified decision-makers on your launch batch (<2% bounce target)",
+      "Up to 5 custom-researched fit columns built around how you qualify accounts",
+      "Raw facts separated from fit notes, with live source URLs and checked dates",
+      "Verified domains, public leadership URLs, and buyer-title mapping",
       "HubSpot, Salesforce, Clay, CSV, plus private REST API & MCP key included",
     ],
     ctaLabel: "Get 50 Free Sample Accounts",
   },
   {
+    planParam: "live-sync",
     option: "Live Market Monitoring",
     badge: "Most Popular",
     name: "Custom Database + Weekly Sync",
@@ -42,14 +44,14 @@ const PLANS = [
     optionalMonthly: "+ $1,500/mo",
     optionalMeta: "Weekly Monday updates · Cancel anytime",
     summary:
-      "Best for teams that want fresh buyers, new locations, permits, licenses, and ownership changes pushed into their stack every Monday.",
+      "Best for teams that want newly opened companies, new locations, metro permits, tech shifts, and ownership changes pushed into their stack every Monday.",
     featured: true,
     features: [
       "Everything in the Custom Vertical Database build included",
-      "Every Monday: newly opened companies, branches, permits, and licenses",
+      "Every Monday: newly opened companies, branches, permits, and live tech shifts",
       "Acquisitions, closures, and out-of-fit accounts flagged automatically",
-      "Fresh verified decision-makers synced straight to HubSpot, Salesforce, or Clay",
-      "Plain-English weekly change log showing what moved in your market",
+      "Delta rows synced straight to HubSpot, Salesforce, Clay webhook, or private MCP",
+      "Plain-English weekly change log showing exactly what moved in your market",
       "Cancel monthly sync anytime and keep 100% of every delivered record",
     ],
     ctaLabel: "Get 50 Free Sample Accounts",
@@ -89,11 +91,12 @@ export default function PricingPage() {
                   <span>Approve Before Scale · Delivered in 48 Hours</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413]">
-                  Start with 50 free verified sample accounts.
+                  Start with 50 free source-linked sample accounts.
                 </h2>
                 <p className="text-sm sm:text-base text-[#5c5852] mt-2 leading-relaxed">
                   Send your market rules in 60 seconds. We research 50 real accounts with parent
-                  rollups, custom fit columns, and source links so you judge our exact quality first.
+                  rollups, custom fit columns, and live source links so you judge our exact quality
+                  first.
                 </p>
               </div>
 
@@ -103,7 +106,7 @@ export default function PricingPage() {
                   <div className="text-xs text-[#6b665e] mt-0.5">50 Real Accounts · 48 Hours</div>
                 </div>
                 <Link
-                  href="/pilot"
+                  href="/pilot?plan=sample-only"
                   className="min-h-[46px] px-6 py-3 rounded-xl bg-[#141413] text-[#faf9f5] text-sm font-medium hover:bg-[#2a2927] transition-all hover:-translate-y-0.5 inline-flex items-center justify-center gap-2 shadow-sm"
                 >
                   <span>Get 50 Free Accounts</span>
@@ -248,7 +251,7 @@ export default function PricingPage() {
                   </div>
 
                   <Link
-                    href="/pilot"
+                    href={`/pilot?plan=${plan.planParam}`}
                     className={`w-full min-h-[46px] py-3.5 px-5 rounded-xl text-sm font-medium text-center transition-colors flex items-center justify-center gap-2 ${
                       plan.featured
                         ? "bg-[#faf9f5] text-[#141413] hover:bg-white"
@@ -296,9 +299,9 @@ export default function PricingPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {[
             {
-              code: "01 · Proof on Every Row",
-              title: "Zero Black-Box Guessing",
-              body: 'Every key field includes a plain-English qualification reason, source URL, and last-checked date—or a clear "not verified" tag.',
+              code: "01 · Pure Corporate Data",
+              title: "Enrichment-Ready by Design",
+              body: "We deliver verified domains, leadership URLs, and buyer-title maps ready for your own email tool—or connect your key inside your CRM during setup.",
             },
             {
               code: "02 · Pure Data Partner",

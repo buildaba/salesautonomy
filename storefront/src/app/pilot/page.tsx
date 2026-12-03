@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { PremiumPill } from "@/components/ui/PremiumPill";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
@@ -11,7 +12,7 @@ const PROJECT_OPTIONS = [
     id: "live-sync",
     label: "Custom Database + Weekly Sync",
     priceHint: "$4,500 build + $1,500/mo · Most Popular",
-    desc: "Full vertical database plus automated Monday updates for new locations, permits, licenses, and hires.",
+    desc: "Full vertical account database plus automated Monday updates for new locations, metro permits, tech shifts, and ownership changes.",
   },
   {
     id: "one-time",
@@ -23,7 +24,7 @@ const PROJECT_OPTIONS = [
     id: "sample-only",
     label: "Just show me 50 free sample accounts first",
     priceHint: "$0 · Delivered in 48 hours",
-    desc: "Test our accuracy, source links, and custom fit columns before deciding on a full build.",
+    desc: "Test our accuracy, live source links, and custom fit columns before deciding on a full build.",
   },
 ];
 
@@ -35,7 +36,19 @@ const DELIVERY_OPTIONS = [
   "API / Private MCP",
 ];
 
-export default function FreeSamplePage() {
+const NICHE_PRESETS: Record<string, string> = {
+  "tech-stack":
+    "K-12 school districts or specialized organizations in our target states, scanned live to detect their exact current ATS / HR platform with confidence scores and clean domains.",
+  healthcare:
+    "Independent medical, dental, or therapy groups with 4+ clinics (no national chains), rolled cleanly under parent companies with verified domains and clinic counts.",
+  trades:
+    "Licensed commercial HVAC, roofing, or electrical contractors and major-metro commercial buildout permits in our target regions.",
+  fleets:
+    "Active regional truck fleets (15–250 power units), cold-storage warehouses, or multi-unit franchise operators with parent rollups and clean domains.",
+};
+
+function FreeSampleFormInner() {
+  const searchParams = useSearchParams();
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -48,6 +61,17 @@ export default function FreeSamplePage() {
   const [projectId, setProjectId] = useState("live-sync");
   const [targetBuyers, setTargetBuyers] = useState("");
   const [deliveryMethod, setDeliveryMethod] = useState("Clay");
+
+  useEffect(() => {
+    const planParam = searchParams.get("plan");
+    if (planParam && PROJECT_OPTIONS.some((p) => p.id === planParam)) {
+      setProjectId(planParam);
+    }
+    const nicheParam = searchParams.get("niche");
+    if (nicheParam && NICHE_PRESETS[nicheParam]) {
+      setTargetBuyers((prev) => (prev.trim() ? prev : NICHE_PRESETS[nicheParam]));
+    }
+  }, [searchParams]);
 
   const activeProject =
     PROJECT_OPTIONS.find((item) => item.id === projectId) || PROJECT_OPTIONS[0];
@@ -115,9 +139,9 @@ export default function FreeSamplePage() {
               Get 50 free sample accounts built for your niche.
             </h1>
             <p className="text-base sm:text-lg text-[#5c5852] mt-3 leading-relaxed">
-              Tell us who qualifies as a real buyer in 60 seconds. We will research 50 real
-              companies with parent rollups, custom fit columns, source links, and verified
-              contacts&mdash;then email them within 48 hours.
+              Tell us which companies qualify in 60 seconds. We will research 50 real accounts with
+              parent rollups, custom fit columns, verified domains, and live proof links&mdash;then
+              email them within 48 hours.
             </p>
           </div>
         </ScrollReveal>
@@ -149,9 +173,9 @@ export default function FreeSamplePage() {
                 <li className="flex items-start gap-2.5">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                   <span>
-                    <strong className="text-[#141413]">50 Real Verified Accounts (48 Hours):</strong>{" "}
-                    Every row includes parent-company matching, custom fit notes, live source URLs,
-                    and last-checked dates.
+                    <strong className="text-[#141413]">50 Real Accounts (48 Hours):</strong> Every
+                    row includes parent-company matching, custom fit columns, verified domains, live
+                    source URLs, and checked dates.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -322,7 +346,7 @@ export default function FreeSamplePage() {
                 <div>
                   <div className="text-xs font-medium text-[#2e6f40] mb-1">Step 3 of 3</div>
                   <h2 className="text-xl font-serif font-medium text-[#141413]">
-                    Who qualifies as a real buyer in your market?
+                    Which companies qualify in your market?
                   </h2>
                 </div>
 
@@ -331,7 +355,7 @@ export default function FreeSamplePage() {
                     htmlFor="target-buyers"
                     className="block text-xs font-medium text-[#5c5852] mb-1.5"
                   >
-                    Vertical, Geography, Location Count, Custom Fit Columns, or Buyer Titles *
+                    Vertical, Geography, Location Count, Custom Fit Columns, or Target Titles *
                   </label>
                   <textarea
                     id="target-buyers"
@@ -339,7 +363,7 @@ export default function FreeSamplePage() {
                     required
                     value={targetBuyers}
                     onChange={(e) => setTargetBuyers(e.target.value)}
-                    placeholder="Example: Independent dental or dermatology groups in TX and FL with 4+ locations, no national parent, plus Practice Administrator or Owner emails."
+                    placeholder="Example: Independent dental or dermatology groups in TX and FL with 4+ locations, no national parent, verified domains, and leadership page links."
                     className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] resize-y transition-colors"
                   />
                 </div>
@@ -388,7 +412,7 @@ export default function FreeSamplePage() {
               </button>
             </form>
 
-            {/* RIGHT COLUMN: Clear Summary */}
+            {/* RIGHT COLUMN: Clear Summary + Best Fit */}
             <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
               <div className="bg-[#f0eee6] border border-black/[0.11] rounded-3xl p-7 space-y-6 shadow-[0_8px_24px_rgba(20,20,19,0.04)]">
                 <div>
@@ -405,10 +429,10 @@ export default function FreeSamplePage() {
 
                 <ul className="space-y-3 text-sm text-[#141413]">
                   {[
-                    "50 real target accounts matched strictly to your fit rules",
+                    "50 real target companies matched strictly to your fit rules",
                     "Parent-company rollups, exact location counts, and duplicates cleaned",
-                    "Up to 5 custom fit columns, live source URLs, and last-checked dates",
-                    "Verified decision-makers formatted straight for your CRM, Clay, or MCP",
+                    "Up to 5 custom fit columns, live source URLs, and checked dates",
+                    "Verified domains and buyer-title maps ready for your CRM, Clay, or MCP",
                   ].map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
@@ -438,10 +462,10 @@ export default function FreeSamplePage() {
                 <ShieldCheck className="w-5 h-5 text-[#2e6f40] shrink-0 mt-0.5" />
                 <div className="text-xs text-[#3d3a34] leading-relaxed">
                   <strong className="text-[#141413] block mb-0.5">
-                    Approve First · 14-Day Live Guarantee
+                    Pure Corporate Account Intelligence
                   </strong>
-                  Only move forward if you love the 50 free accounts. Full builds launch in 14
-                  days&mdash;or we waive the second payment and finish free.
+                  We build clean company datasets with verified domains so they plug right into your
+                  own email tool. No personal email reselling and no new dashboard to manage.
                 </div>
               </div>
             </div>
@@ -449,5 +473,19 @@ export default function FreeSamplePage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function FreeSamplePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-32 pb-28 px-6">
+          <div className="max-w-5xl mx-auto text-sm text-[#5c5852]">Loading sample form...</div>
+        </div>
+      }
+    >
+      <FreeSampleFormInner />
+    </Suspense>
   );
 }
