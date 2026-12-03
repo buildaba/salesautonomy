@@ -6,6 +6,10 @@ import { useSearchParams } from "next/navigation";
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { PremiumPill } from "@/components/ui/PremiumPill";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import {
+  getVerticalBySlug,
+  VERIFIED_COLUMNS_BY_ID,
+} from "@/lib/vertical-catalog";
 
 const PROJECT_OPTIONS = [
   {
@@ -36,17 +40,6 @@ const DELIVERY_OPTIONS = [
   "API / Private MCP",
 ];
 
-const NICHE_PRESETS: Record<string, string> = {
-  "tech-stack":
-    "K-12 school districts or specialized organizations in our target states, scanned live to detect their exact current ATS / HR platform with confidence scores and clean domains.",
-  healthcare:
-    "Independent medical, dental, or therapy groups with 4+ clinics (no national chains), rolled cleanly under parent companies with verified domains and clinic counts.",
-  trades:
-    "Licensed commercial HVAC, roofing, or electrical contractors and major-metro commercial buildout permits in our target regions.",
-  fleets:
-    "Active regional truck fleets (15–250 power units), cold-storage warehouses, or multi-unit franchise operators grouped by parent company with clean domains.",
-};
-
 function FreeSampleFormInner() {
   const searchParams = useSearchParams();
   const [submitted, setSubmitted] = useState(false);
@@ -61,15 +54,41 @@ function FreeSampleFormInner() {
   const [projectId, setProjectId] = useState("live-sync");
   const [targetBuyers, setTargetBuyers] = useState("");
   const [deliveryMethod, setDeliveryMethod] = useState("Clay");
+  const [selectedVerticalName, setSelectedVerticalName] = useState<string | null>(null);
+  const [selectedColLabels, setSelectedColLabels] = useState<string[]>([]);
 
   useEffect(() => {
     const planParam = searchParams.get("plan");
     if (planParam && PROJECT_OPTIONS.some((p) => p.id === planParam)) {
       setProjectId(planParam);
     }
+
     const nicheParam = searchParams.get("niche");
-    if (nicheParam && NICHE_PRESETS[nicheParam]) {
-      setTargetBuyers((prev) => (prev.trim() ? prev : NICHE_PRESETS[nicheParam]));
+    const vertical = getVerticalBySlug(nicheParam);
+    const colsParam = searchParams.get("cols");
+    const parsedCols = colsParam
+      ? colsParam
+          .split(",")
+          .map((id) => VERIFIED_COLUMNS_BY_ID[id.trim()]?.label)
+          .filter((lbl): lbl is string => Boolean(lbl))
+          .slice(0, 5)
+      : [];
+
+    if (vertical) {
+      setSelectedVerticalName(vertical.badge);
+    }
+    if (parsedCols.length > 0) {
+      setSelectedColLabels(parsedCols);
+    }
+
+    if (vertical || parsedCols.length > 0) {
+      const parts: string[] = [];
+      if (vertical) parts.push(vertical.starterPrompt);
+      if (parsedCols.length > 0) {
+        parts.push(`Requested verified columns: ${parsedCols.join(" · ")}.`);
+      }
+      const prefill = parts.join("\n\n");
+      setTargetBuyers((prev) => (prev.trim() ? prev : prefill));
     }
   }, [searchParams]);
 
@@ -349,6 +368,36 @@ function FreeSampleFormInner() {
                     Which companies qualify in your market?
                   </h2>
                 </div>
+
+                {(selectedVerticalName || selectedColLabels.length > 0) && (
+                  <div className="p-4 rounded-xl bg-[#faf9f5] border border-black/[0.09] space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-[#141413]">
+                        Pre-Selected From Catalog
+                        {selectedVerticalName ? ` · ${selectedVerticalName}` : ""}
+                      </span>
+                      <Link
+                        href="/use-cases#column-builder"
+                        className="text-[11px] font-medium text-[#2e6f40] hover:text-[#141413] transition-colors"
+                      >
+                        Change columns &rarr;
+                      </Link>
+                    </div>
+                    {selectedColLabels.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedColLabels.map((lbl) => (
+                          <span
+                            key={lbl}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.08] text-[11px] font-medium text-[#141413]"
+                          >
+                            <Check className="w-3 h-3 text-[#2e6f40]" />
+                            <span>{lbl}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div>
                   <label
