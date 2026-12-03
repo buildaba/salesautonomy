@@ -6,6 +6,7 @@ import {
   getRestrictedCorsHeaders,
   sanitizeSafeHttpUrl,
   shortSha256,
+  verifyTurnstileRequest,
 } from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
@@ -108,7 +109,7 @@ async function sendResendPartnerAlert(payload: {
 
 export async function POST(req: NextRequest) {
   const cors = getRestrictedCorsHeaders(req);
-  const rl = enforcePublicRateLimit(req, 'partners_apply', 5, 15 * 60_000);
+  const rl = await enforcePublicRateLimit(req, 'partners_apply', 5, 15 * 60_000, undefined, cors);
   if (!rl.ok) return rl.response;
 
   let rawBody: unknown;
@@ -138,6 +139,14 @@ export async function POST(req: NextRequest) {
       { status: 400, headers: cors },
     );
   }
+
+  const turnstile = await verifyTurnstileRequest({
+    req,
+    body: rawBody as Record<string, unknown>,
+    expectedAction: 'partner_apply',
+    headers: cors,
+  });
+  if (!turnstile.ok) return turnstile.response;
   const normalizedEmail = data.email.toLowerCase();
   const companyOrHandle = data.company_or_handle?.trim() || null;
   const workflowUrl = normalizeOptionalUrl(data.workflow_url);

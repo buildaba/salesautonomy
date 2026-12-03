@@ -211,7 +211,7 @@ export async function OPTIONS() {
  * Discovery endpoint for Claude, ChatGPT, Cursor, Clay, and internal AI agents.
  */
 export async function GET(req: NextRequest) {
-  const rl = enforcePublicRateLimit(req, 'mcp_public', 30, 60_000);
+  const rl = await enforcePublicRateLimit(req, 'mcp_public', 30, 60_000);
   if (!rl.ok) return rl.response;
 
   const origin = resolvePublicOrigin(req);
@@ -276,7 +276,7 @@ export async function POST(req: NextRequest) {
       method === 'tools/list' ||
       method === 'resources/list'
     ) {
-      const rl = enforcePublicRateLimit(req, 'mcp_public', 30, 60_000);
+      const rl = await enforcePublicRateLimit(req, 'mcp_public', 30, 60_000);
       if (!rl.ok) return rl.response;
     }
 

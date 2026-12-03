@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ShieldCheck, Check, Mail, AlertCircle } from "lucide-react";
+import { TurnstileWidget, isTurnstileClientEnabled } from "@/components/TurnstileWidget";
 
 const REQUEST_TYPES = [
   "Remove or suppress my company domain",
@@ -25,6 +26,8 @@ export default function PrivacyPage() {
   const [autoSuppressed, setAutoSuppressed] = useState(false);
   const [confirmedDomain, setConfirmedDomain] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const requiresDomain =
     requestType === REQUEST_TYPES[0] || requestType === REQUEST_TYPES[1];
@@ -44,6 +47,7 @@ export default function PrivacyPage() {
           companyWebsite: companyWebsite.trim(),
           requestType,
           details: details.trim(),
+          "cf-turnstile-response": turnstileToken,
         }),
       });
 
@@ -73,6 +77,7 @@ export default function PrivacyPage() {
       );
     } finally {
       setSubmitting(false);
+      setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -250,6 +255,12 @@ export default function PrivacyPage() {
                 </div>
               )}
 
+              <TurnstileWidget
+                action="privacy_request"
+                onTokenChange={setTurnstileToken}
+                resetCounter={turnstileReset}
+              />
+
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                 <p className="text-xs text-[#6b665e]">
                   Prefer email? Write directly to{" "}
@@ -263,7 +274,7 @@ export default function PrivacyPage() {
                 </p>
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || (isTurnstileClientEnabled && !turnstileToken)}
                   className="min-h-[42px] rounded-xl bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] text-xs sm:text-sm font-medium px-5 py-2.5 transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shrink-0"
                 >
                   <Mail className="w-3.5 h-3.5" />

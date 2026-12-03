@@ -159,6 +159,47 @@ test('container runs non-root, CSP narrows connect-src, legacy /room is retired,
   }
 });
 
+test('distributed Supabase rate limits and Cloudflare Turnstile Siteverify are wired fail-closed', () => {
+  const migration = readRepoFile('supabase/migrations/20261205020000_shared_distributed_rate_limits.sql');
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.api_rate_limits/);
+  assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /REVOKE ALL ON TABLE public\.api_rate_limits FROM PUBLIC, anon, authenticated/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.consume_rate_limit/);
+  assert.match(migration, /SET search_path = public/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.consume_rate_limit.*FROM PUBLIC, anon, authenticated/);
+
+  const guard = readRepoFile('storefront/src/lib/security-guard.ts');
+  assert.match(guard, /consume_rate_limit/);
+  assert.match(guard, /localDenyUntil/);
+  assert.match(guard, /https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/siteverify/);
+  assert.match(guard, /TURNSTILE_HOSTNAMES/);
+  assert.match(guard, /result\.action !== params\.expectedAction/);
+
+  const pairs = [
+    ['storefront/src/app/api/sample-request/route.ts', 'storefront/src/app/pilot/page.tsx', 'sample_request'],
+    ['storefront/src/app/api/kickoff/route.ts', 'storefront/src/app/kickoff/page.tsx', 'kickoff'],
+    ['storefront/src/app/api/partners/apply/route.ts', 'storefront/src/components/PartnerProgramClient.tsx', 'partner_apply'],
+    ['storefront/src/app/api/privacy/request/route.ts', 'storefront/src/app/privacy/page.tsx', 'privacy_request'],
+    ['storefront/src/app/api/v1/sandbox-keys/route.ts', 'storefront/src/app/dashboard/page.tsx', 'sandbox_key'],
+  ];
+  for (const [apiRel, uiRel, action] of pairs) {
+    const apiSrc = readRepoFile(apiRel);
+    const uiSrc = readRepoFile(uiRel);
+    assert.match(apiSrc, /verifyTurnstileRequest/, `Missing Turnstile verify in ${apiRel}`);
+    assert.ok(apiSrc.includes(`'${action}'`), `Missing action '${action}' in ${apiRel}`);
+    assert.match(uiSrc, /TurnstileWidget/, `Missing TurnstileWidget in ${uiRel}`);
+    assert.ok(uiSrc.includes(`"${action}"`), `Missing action "${action}" in ${uiRel}`);
+  }
+
+  const dockerfile = readRepoFile('storefront/Dockerfile');
+  assert.match(dockerfile, /ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY/);
+  assert.equal(dockerfile.includes('TURNSTILE_SECRET'), false, 'Dockerfile must NEVER expose TURNSTILE_SECRET as a build ARG');
+
+  const layout = readRepoFile('storefront/src/app/layout.tsx');
+  assert.match(layout, /challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit/);
+  assert.match(layout, /nonce=\{nonce\}/);
+});
+
 test('live HTTP anti-scraping and abuse probes pass when SA_LIVE_BASE_URL is provided', async (t) => {
   const baseUrl = process.env.SA_LIVE_BASE_URL?.replace(/\/+$/, '');
   if (!baseUrl) {

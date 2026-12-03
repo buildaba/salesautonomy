@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { PremiumPill } from "@/components/ui/PremiumPill";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { TurnstileWidget, isTurnstileClientEnabled } from "@/components/TurnstileWidget";
 import {
   getVerticalBySlug,
   VERIFIED_COLUMNS_BY_ID,
@@ -69,6 +70,8 @@ function FreeSampleFormInner() {
   const [deliveryMethod, setDeliveryMethod] = useState("CSV Spreadsheet");
   const [selectedVerticalName, setSelectedVerticalName] = useState<string | null>(null);
   const [selectedColLabels, setSelectedColLabels] = useState<string[]>([]);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   useEffect(() => {
     try {
@@ -143,6 +146,7 @@ function FreeSampleFormInner() {
           projectOption: selectedPlanLabel || PLAN_LABELS["sample-only"],
           targetBuyers,
           deliveryMethod,
+          "cf-turnstile-response": turnstileToken,
         }),
       });
 
@@ -168,6 +172,7 @@ function FreeSampleFormInner() {
       );
     } finally {
       setSubmitting(false);
+      setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -441,9 +446,15 @@ function FreeSampleFormInner() {
                 </div>
               )}
 
+              <TurnstileWidget
+                action="sample_request"
+                onTokenChange={setTurnstileToken}
+                resetCounter={turnstileReset}
+              />
+
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || (isTurnstileClientEnabled && !turnstileToken)}
                 className="w-full min-h-[52px] bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] font-medium py-3.5 px-6 rounded-xl transition-all hover:-translate-y-0.5 text-sm cursor-pointer flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(20,20,19,0.16)]"
               >
                 <span>

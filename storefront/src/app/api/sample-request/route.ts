@@ -6,6 +6,7 @@ import {
   sanitizeAlertText,
   sanitizeSafeHttpUrl,
   shortSha256,
+  verifyTurnstileRequest,
 } from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
@@ -136,7 +137,7 @@ async function sendFounderAlertEmail(payload: {
 }
 
 export async function POST(req: NextRequest) {
-  const rl = enforcePublicRateLimit(req, 'sample_request', 6, 15 * 60_000);
+  const rl = await enforcePublicRateLimit(req, 'sample_request', 6, 15 * 60_000);
   if (!rl.ok) return rl.response;
 
   try {
@@ -147,6 +148,13 @@ export async function POST(req: NextRequest) {
       const message = parsed.error.issues[0]?.message || 'Please check the required fields.';
       return NextResponse.json({ ok: false, error: message }, { status: 400 });
     }
+
+    const turnstile = await verifyTurnstileRequest({
+      req,
+      body: rawBody as Record<string, unknown>,
+      expectedAction: 'sample_request',
+    });
+    if (!turnstile.ok) return turnstile.response;
 
     const data = parsed.data;
     const rawSite = data.companyWebsite || deriveWebsiteFromEmail(data.contactEmail) || 'direct-request';

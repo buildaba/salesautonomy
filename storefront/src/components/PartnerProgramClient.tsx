@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Sparkles,
 } from "lucide-react";
+import { TurnstileWidget, isTurnstileClientEnabled } from "@/components/TurnstileWidget";
 
 type PartnerTrack = "builder_bounty" | "agency_partner" | "tech_partner";
 
@@ -99,6 +100,8 @@ export function PartnerProgramClient() {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [successData, setSuccessData] = useState<{
     application_id: string;
     track: PartnerTrack;
@@ -134,6 +137,7 @@ export function PartnerProgramClient() {
           company_or_handle: companyOrHandle.trim() || undefined,
           workflow_url: workflowUrl.trim() || undefined,
           notes: notes.trim() || undefined,
+          "cf-turnstile-response": turnstileToken,
         }),
       });
 
@@ -163,6 +167,7 @@ export function PartnerProgramClient() {
       setErrorMessage("Your connection dropped before the form finished sending. Try again.");
     } finally {
       setSubmitting(false);
+      setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -452,9 +457,15 @@ export function PartnerProgramClient() {
                 </div>
               )}
 
+              <TurnstileWidget
+                action="partner_apply"
+                onTokenChange={setTurnstileToken}
+                resetCounter={turnstileReset}
+              />
+
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || (isTurnstileClientEnabled && !turnstileToken)}
                 className="w-full min-h-[50px] bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] font-medium py-3 px-6 rounded-xl transition-colors text-sm cursor-pointer inline-flex items-center justify-center gap-2 shadow-sm"
               >
                 <span>

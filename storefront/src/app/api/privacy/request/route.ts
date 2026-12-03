@@ -3,7 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { normalizeRootDomain } from '@/lib/crypto-vault';
 import { getSupabaseAdmin } from '@/lib/tenant-auth';
-import { enforcePublicRateLimit } from '@/lib/security-guard';
+import {
+  enforcePublicRateLimit,
+  verifyTurnstileRequest,
+} from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
 
@@ -111,7 +114,7 @@ async function sendPrivacyAlertEmail(payload: {
 }
 
 export async function POST(req: NextRequest) {
-  const rl = enforcePublicRateLimit(req, 'privacy_request', 5, 15 * 60_000);
+  const rl = await enforcePublicRateLimit(req, 'privacy_request', 5, 15 * 60_000);
   if (!rl.ok) return rl.response;
 
   let rawBody: unknown;
@@ -150,9 +153,16 @@ export async function POST(req: NextRequest) {
   }
 
   if (rootDomain) {
-    const domRl = enforcePublicRateLimit(req, 'privacy_domain', 2, 60 * 60_000, rootDomain);
+    const domRl = await enforcePublicRateLimit(req, 'privacy_domain', 2, 60 * 60_000, rootDomain);
     if (!domRl.ok) return domRl.response;
   }
+
+  const turnstile = await verifyTurnstileRequest({
+    req,
+    body: rawBody as Record<string, unknown>,
+    expectedAction: 'privacy_request',
+  });
+  if (!turnstile.ok) return turnstile.response;
 
   const emailSha256 = hashEmailSha256(data.contactEmail);
   const receivedAt = new Date().toISOString();

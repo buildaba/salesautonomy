@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { PremiumPill } from "@/components/ui/PremiumPill";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { TurnstileWidget, isTurnstileClientEnabled } from "@/components/TurnstileWidget";
 
 const VERTICAL_OPTIONS = [
   "Healthcare Multi-Site Groups",
@@ -89,6 +90,8 @@ function KickoffFormInner() {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [result, setResult] = useState<{
     kickoffId: string;
     excludedDomainsCount: number;
@@ -194,6 +197,7 @@ function KickoffFormInner() {
           customExclusionNote,
           excludedDomains: parsedExcludedDomains,
           deliveryStack,
+          "cf-turnstile-response": turnstileToken,
         }),
       });
       const data = await res.json();
@@ -211,6 +215,7 @@ function KickoffFormInner() {
       setErrorMessage("Your connection dropped before saving. Please try again.");
     } finally {
       setSubmitting(false);
+      setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -535,6 +540,12 @@ function KickoffFormInner() {
               </div>
             )}
 
+            <TurnstileWidget
+              action="kickoff"
+              onTokenChange={setTurnstileToken}
+              resetCounter={turnstileReset}
+            />
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
               <div className="flex items-center gap-2 text-xs text-[#5c5852]">
                 <ShieldCheck className="w-4 h-4 text-[#2e6f40] shrink-0" />
@@ -542,7 +553,7 @@ function KickoffFormInner() {
               </div>
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || (isTurnstileClientEnabled && !turnstileToken)}
                 className="min-h-[52px] px-7 py-3.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-[0_10px_28px_rgba(20,20,19,0.16)]"
               >
                 <span>{submitting ? "Locking build spec..." : "Lock Build Spec & Start"}</span>

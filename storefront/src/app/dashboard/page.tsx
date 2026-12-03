@@ -18,6 +18,7 @@ import {
   Sparkles,
   Award,
 } from "lucide-react";
+import { TurnstileWidget, isTurnstileClientEnabled } from "@/components/TurnstileWidget";
 
 interface WorkspaceSummary {
   tenant_id: string;
@@ -86,6 +87,8 @@ export default function ClientAccessPage() {
   const [sandboxError, setSandboxError] = useState<string | null>(null);
   const [issuedSandbox, setIssuedSandbox] = useState<SandboxKeyResponse | null>(null);
   const [activeSnippetTab, setActiveSnippetTab] = useState<SnippetTabId>("clay");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   // Live API Key Connection Tester
   const [apiKey, setApiKey] = useState("");
@@ -287,6 +290,7 @@ curl -s "${origin}/api/v1/usage" \\
         body: JSON.stringify({
           email: sandboxEmail.trim(),
           company_name: sandboxCompany.trim() || undefined,
+          "cf-turnstile-response": turnstileToken,
         }),
       });
 
@@ -311,6 +315,7 @@ curl -s "${origin}/api/v1/usage" \\
       setSandboxError("We could not connect to the sandbox key service. Check your connection and try again.");
     } finally {
       setIssuingKey(false);
+      setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -446,12 +451,18 @@ curl -s "${origin}/api/v1/usage" \\
             />
             <button
               type="submit"
-              disabled={issuingKey}
+              disabled={issuingKey || (isTurnstileClientEnabled && !turnstileToken)}
               className="sm:col-span-3 min-h-[44px] px-5 py-2.5 rounded-xl bg-[#2e6f40] hover:bg-[#245833] disabled:opacity-60 text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <KeyRound className="w-4 h-4" />
               <span>{issuingKey ? "Issuing..." : "Generate Key"}</span>
             </button>
+            <TurnstileWidget
+              action="sandbox_key"
+              onTokenChange={setTurnstileToken}
+              resetCounter={turnstileReset}
+              className="sm:col-span-12"
+            />
           </form>
 
           {sandboxError && (

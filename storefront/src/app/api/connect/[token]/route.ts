@@ -386,7 +386,7 @@ export async function GET(
   req: NextRequest,
   context: { params: Promise<{ token: string }> },
 ) {
-  const rl = enforcePublicRateLimit(req, 'connect_token_get', 25, 15 * 60_000);
+  const rl = await enforcePublicRateLimit(req, 'connect_token_get', 25, 15 * 60_000);
   if (!rl.ok) return rl.response;
 
   const { token } = await context.params;
@@ -433,7 +433,7 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ token: string }> },
 ) {
-  const rl = enforcePublicRateLimit(req, 'connect_token_post', 20, 15 * 60_000);
+  const rl = await enforcePublicRateLimit(req, 'connect_token_post', 20, 15 * 60_000);
   if (!rl.ok) return rl.response;
 
   const { token } = await context.params;

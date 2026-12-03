@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
 import { sanitizeHeaderPrefix } from '@/lib/crypto-vault';
 import {
-  checkBoundedRateLimit,
+  checkDistributedRateLimit,
   getTrustedClientIp,
 } from '@/lib/security-guard';
 
@@ -191,12 +191,12 @@ function getClientBucketSuffix(req: NextRequest): string {
   return getTrustedClientIp(req);
 }
 
-function checkSlidingWindowRateLimit(
+async function checkSlidingWindowRateLimit(
   bucketKey: string,
   limit: number,
   nowMs = Date.now(),
-): { allowed: boolean; rateLimit: RateLimitInfo; retryAfterSeconds: number } {
-  const res = checkBoundedRateLimit({
+): Promise<{ allowed: boolean; rateLimit: RateLimitInfo; retryAfterSeconds: number }> {
+  const res = await checkDistributedRateLimit({
     key: `api:${bucketKey}`,
     limit,
     windowMs: RATE_LIMIT_WINDOW_MS,
@@ -440,7 +440,7 @@ export async function resolveTenantContext(
 
   if (!rawKey || SANDBOX_KEYS.has(rawKey)) {
     const bucketKey = `sandbox:${getClientBucketSuffix(req)}`;
-    const rl = checkSlidingWindowRateLimit(bucketKey, ANON_SANDBOX_RPM_LIMIT);
+    const rl = await checkSlidingWindowRateLimit(bucketKey, ANON_SANDBOX_RPM_LIMIT);
     if (!rl.allowed) {
       return {
         ok: false,
@@ -525,7 +525,7 @@ export async function resolveTenantContext(
     Number.isFinite(configuredRpm) && configuredRpm >= 5
       ? Math.min(600, Math.floor(configuredRpm))
       : defaultRpm;
-  const rl = checkSlidingWindowRateLimit(`key:${keyRow.id}`, rpmLimit);
+  const rl = await checkSlidingWindowRateLimit(`key:${keyRow.id}`, rpmLimit);
   if (!rl.allowed) {
     return {
       ok: false,

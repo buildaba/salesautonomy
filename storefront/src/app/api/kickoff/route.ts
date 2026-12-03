@@ -5,6 +5,7 @@ import {
   enforcePublicRateLimit,
   sanitizeAlertText,
   shortSha256,
+  verifyTurnstileRequest,
 } from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
@@ -62,7 +63,7 @@ function inferIngestorName(vertical: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  const rl = enforcePublicRateLimit(req, 'kickoff', 5, 15 * 60_000);
+  const rl = await enforcePublicRateLimit(req, 'kickoff', 5, 15 * 60_000);
   if (!rl.ok) return rl.response;
 
   try {
@@ -74,6 +75,13 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
+
+    const turnstile = await verifyTurnstileRequest({
+      req,
+      body: body as Record<string, unknown>,
+      expectedAction: 'kickoff',
+    });
+    if (!turnstile.ok) return turnstile.response;
 
     const d = parsed.data;
     const tenantSlug = slugifyTenant(d.companyName);

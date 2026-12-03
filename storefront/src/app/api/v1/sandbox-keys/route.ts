@@ -7,10 +7,11 @@ import {
   resolvePublicOrigin,
 } from '@/lib/tenant-auth';
 import {
-  checkBoundedRateLimit,
+  checkDistributedRateLimit,
   getRestrictedCorsHeaders,
   getTrustedClientIp,
   shortSha256,
+  verifyTurnstileRequest,
 } from '@/lib/security-guard';
 
 export const dynamic = 'force-dynamic';
@@ -40,13 +41,13 @@ function getClientIp(req: NextRequest): string {
   return getTrustedClientIp(req);
 }
 
-function checkRateLimit(
+async function checkRateLimit(
   namespace: string,
   key: string,
   limit: number,
   nowMs = Date.now(),
-): { allowed: boolean; retryAfterSeconds: number } {
-  const res = checkBoundedRateLimit({
+): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  const res = await checkDistributedRateLimit({
     key: `${namespace}:${key}`,
     limit,
     windowMs: RATE_LIMIT_WINDOW_MS,
@@ -169,9 +170,9 @@ export async function POST(req: NextRequest) {
   const companyLabel = deriveCompanyLabel(normalizedEmail, companyName);
   const origin = resolvePublicOrigin(req);
 
-  // Bounded rate limiting per trusted client IP and per normalized email
+  // Shared Supabase distributed rate limiting per trusted client IP and per normalized email
   const clientIp = getClientIp(req);
-  const ipLimit = checkRateLimit('sandbox_key_ip', clientIp, MAX_KEYS_PER_IP);
+  const ipLimit = await checkRateLimit('sandbox_key_ip', clientIp, MAX_KEYS_PER_IP);
   if (!ipLimit.allowed) {
     return NextResponse.json(
       {
@@ -188,7 +189,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const emailLimit = checkRateLimit(
+  const emailLimit = await checkRateLimit(
     'sandbox_key_email',
     normalizedEmail,
     MAX_KEYS_PER_EMAIL,
@@ -208,6 +209,14 @@ export async function POST(req: NextRequest) {
       },
     );
   }
+
+  const turnstile = await verifyTurnstileRequest({
+    req,
+    body: rawBody as Record<string, unknown>,
+    expectedAction: 'sandbox_key',
+    headers: corsHeaders,
+  });
+  if (!turnstile.ok) return turnstile.response;
 
   const buildLocalPreviewResponse = () => {
     const previewKey = 'sa_sandbox_preview_local';
