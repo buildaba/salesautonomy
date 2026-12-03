@@ -26,6 +26,11 @@ const PLAYBOOKS = [
     badge: "Live Web & Tech-Stack Scans",
     title: "Detect exact software across K-12 districts and niche employers",
     whoBuys: "For vertical SaaS teams, HR/recruiting platforms, and RevOps teams",
+    vitals: {
+      marketScale: "13,000+ districts & niche orgs",
+      verifiedScope: "Live software · Active status · Careers link",
+      delivery: "14 days · Synced every Monday",
+    },
     whatToolsMiss:
       "Standard databases mislabel public districts, include closed organizations, and guess outdated HR or ATS tools from stale tags.",
     customColumns: [
@@ -42,12 +47,17 @@ const PLAYBOOKS = [
     icon: Building2,
     nicheParam: "healthcare",
     badge: "Multi-Location Healthcare",
-    title: "Roll up independent medical, dental, and therapy groups",
+    title: "Group independent medical, dental, and therapy clinics cleanly",
     whoBuys: "For healthcare SaaS, billing, compliance, and medical supply teams",
+    vitals: {
+      marketScale: "18,000+ independent multi-site groups",
+      verifiedScope: "Parent group · Site count · Ownership",
+      delivery: "14 days · Synced every Monday",
+    },
     whatToolsMiss:
       "Generic lead exports list one 8-clinic practice 8 separate times under local LLC names and mix independent groups with national hospital chains.",
     customColumns: [
-      "Every local clinic rolled cleanly under its true parent group",
+      "Every local clinic grouped cleanly under its true parent company",
       "Verified clinic count and operating states",
       "Independent vs. private-equity or national-chain ownership",
       "Specialty mix (dental, dermatology, ortho, outpatient therapy)",
@@ -62,10 +72,15 @@ const PLAYBOOKS = [
     badge: "Commercial Trades & Permits",
     title: "Catch commercial contractors and active expansion permits",
     whoBuys: "For construction tech, equipment, insurance, and commercial service teams",
+    vitals: {
+      marketScale: "45,000+ commercial operators",
+      verifiedScope: "License class · Commercial focus · Permits",
+      delivery: "14 days · Synced every Monday",
+    },
     whatToolsMiss:
       "Standard contact tools lump solo residential handymen together with 80-truck commercial HVAC, roofing, and electrical contractors.",
     customColumns: [
-      "Active state license class verified against state boards",
+      "Active state license class verified against official records",
       "Commercial vs. residential focus checked on live websites",
       "Active commercial building permits across major U.S. metros",
       "Multi-branch footprint and operating service territory",
@@ -78,14 +93,19 @@ const PLAYBOOKS = [
     icon: Truck,
     nicheParam: "fleets",
     badge: "Fleets, Warehouses & Franchises",
-    title: "Map active operating units and ownership shifts",
+    title: "Track active operating units and ownership shifts",
     whoBuys: "For logistics software, commercial brokers, fintech, and B2B agencies",
+    vitals: {
+      marketScale: "25,000+ regional & multi-unit operators",
+      verifiedScope: "Unit count · Ownership · Active status",
+      delivery: "14 days · Synced every Monday",
+    },
     whatToolsMiss:
       "Broad directories confuse franchisors with franchisees, miss regional fleet sizes, and fail to catch acquisitions until months later.",
     customColumns: [
       "Active fleet power units, cold-storage sites, or franchise unit count",
-      "Franchisee vs. corporate-owned parent rollup",
-      "Active operating status and official safety/registry proof links",
+      "Franchisee vs. corporate-owned parent grouping",
+      "Active operating status and official public proof links",
       "Recent acquisition, new facility opening, or fleet expansion",
       "Clean domains, parent structure, and target buyer titles",
     ],
@@ -141,6 +161,34 @@ export default function UseCasesPage() {
                       </div>
                     </div>
 
+                    {/* Compact 3-Stat Market Vitals Strip (Outcome-Focused, Zero Source Recipes) */}
+                    <div className="mb-7 rounded-2xl bg-[#faf9f5] border border-black/[0.08] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.08]">
+                      <div className="px-4 py-3.5">
+                        <div className="text-[11px] font-medium text-[#6b665e]">
+                          Typical U.S. Market
+                        </div>
+                        <div className="text-sm font-medium text-[#141413] mt-0.5">
+                          {item.vitals.marketScale}
+                        </div>
+                      </div>
+                      <div className="px-4 py-3.5">
+                        <div className="text-[11px] font-medium text-[#6b665e]">
+                          Verified Per Account
+                        </div>
+                        <div className="text-sm font-medium text-[#141413] mt-0.5">
+                          {item.vitals.verifiedScope}
+                        </div>
+                      </div>
+                      <div className="px-4 py-3.5">
+                        <div className="text-[11px] font-medium text-[#6b665e]">
+                          Delivery &amp; Refresh
+                        </div>
+                        <div className="text-sm font-medium text-[#141413] mt-0.5">
+                          {item.vitals.delivery}
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
                       {/* Left: Problem + Monday Trigger */}
                       <div className="lg:col-span-5 space-y-5">
@@ -166,7 +214,7 @@ export default function UseCasesPage() {
                       {/* Right: 5 Custom Researched Columns */}
                       <div className="lg:col-span-7 lg:border-l lg:border-black/[0.08] lg:pl-7">
                         <div className="text-xs font-medium text-[#141413] mb-3">
-                          Custom fit columns included in this build
+                          Custom fields included in this build
                         </div>
                         <ul className="space-y-2.5 text-sm text-[#141413] mb-6">
                           {item.customColumns.map((col) => (
