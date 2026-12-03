@@ -8,6 +8,7 @@ const SampleRequestSchema = z.object({
   contactName: z.string().trim().min(1, 'Please enter your name.').max(120),
   contactEmail: z.string().trim().email('Please enter a valid work email.').max(200),
   companyWebsite: z.string().trim().max(200).optional().default(''),
+  dreamCustomers: z.string().trim().max(600).optional().default(''),
   isAgency: z.boolean().optional().default(false),
   projectOption: z.string().trim().min(1).max(160).optional().default('Free 50-Account Sample ($0 · 48 Hours)'),
   targetBuyers: z
@@ -62,6 +63,7 @@ async function sendFounderAlertEmail(payload: {
   contactName: string;
   contactEmail: string;
   companyWebsite: string;
+  dreamCustomers: string;
   isAgency: boolean;
   projectOption: string;
   targetBuyers: string;
@@ -72,9 +74,9 @@ async function sendFounderAlertEmail(payload: {
     return { sent: false, detail: 'RESEND_API_KEY not configured' };
   }
 
-  const toEmail = process.env.FOUNDER_ALERT_EMAIL || 'ryandeniswalker@gmail.com';
+  const toEmail = process.env.FOUNDER_ALERT_EMAIL || 'ops@salesautonomy.com';
   const fromEmail =
-    process.env.RESEND_FROM_EMAIL || 'Sales Autonomy <onboarding@resend.dev>';
+    process.env.RESEND_FROM_EMAIL || 'Sales Autonomy <alerts@salesautonomy.com>';
   const badge = payload.isAgency ? 'Agency Partner' : 'Direct Buyer';
   const subject = `[50 Free Accounts · ${badge}] ${extractCompanyLabel(payload.companyWebsite)}`;
 
@@ -88,6 +90,7 @@ async function sendFounderAlertEmail(payload: {
         <tr><td style="padding: 6px 0; color: #5c5852;">Buyer Type</td><td style="padding: 6px 0;"><strong>${badge}</strong></td></tr>
         <tr><td style="padding: 6px 0; color: #5c5852;">Option</td><td style="padding: 6px 0;">${escapeHtml(payload.projectOption)}</td></tr>
         <tr><td style="padding: 6px 0; color: #5c5852;">Delivery Stack</td><td style="padding: 6px 0;">${escapeHtml(payload.deliveryMethod)}</td></tr>
+        ${payload.dreamCustomers ? `<tr><td style="padding: 6px 0; color: #5c5852;">Dream Customers</td><td style="padding: 6px 0;"><strong>${escapeHtml(payload.dreamCustomers)}</strong></td></tr>` : ''}
         <tr><td style="padding: 6px 0; color: #5c5852;">Supabase Lead ID</td><td style="padding: 6px 0; font-family: monospace;">${escapeHtml(payload.leadId || 'logged-only')}</td></tr>
       </table>
       <div style="background: #faf9f5; border: 1px solid #e5e2d9; border-radius: 10px; padding: 14px; margin-bottom: 18px;">
@@ -164,12 +167,16 @@ export async function POST(req: NextRequest) {
               `Type: ${data.isAgency ? 'Agency / GTM Consultant' : 'Direct Buyer'}`,
               `Option: ${data.projectOption}`,
               `Delivery: ${data.deliveryMethod}`,
+              data.dreamCustomers ? `Dream Customers: ${data.dreamCustomers}` : null,
               `Target Market: ${data.targetBuyers}`,
-            ].join('\n'),
+            ]
+              .filter(Boolean)
+              .join('\n'),
             metadata: {
               contact_name: data.contactName,
               is_agency: data.isAgency,
               project_option: data.projectOption,
+              dream_customers: data.dreamCustomers || null,
               target_buyers: data.targetBuyers,
               delivery_method: data.deliveryMethod,
               submitted_at: submittedAt,
@@ -187,14 +194,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Always emit structured stdout log so Railway deploy logs preserve every lead
+    // Emit structured non-PII operational log (never print personal names or emails to stdout)
     console.log(
       JSON.stringify({
         event: 'free_sample_request',
         lead_id: leadId,
         saved_to_db: savedToDb,
-        contact_name: data.contactName,
-        contact_email: data.contactEmail,
         company_website: websiteUrl,
         is_agency: data.isAgency,
         project_option: data.projectOption,

@@ -17,6 +17,34 @@ const PLAN_LABELS: Record<string, string> = {
   "sample-only": "50 Free Sample Accounts ($0 · 48 hours)",
 };
 
+const STARTER_CHIPS = [
+  {
+    label: "Healthcare Clinics",
+    prompt:
+      "Multi-location outpatient clinics (ABA, PT, dental, or urgent care) with 3+ sites in target states. Verify ownership (independent vs. PE), verified domain, specialty, and active hiring.",
+  },
+  {
+    label: "Trucking Fleets",
+    prompt:
+      "Active commercial motor carriers with 20–250 trucks in target states. Verify freight niche, operating footprint, hazmat status, and driver hiring portal.",
+  },
+  {
+    label: "Commercial Contractors",
+    prompt:
+      "Commercial general contractors and trades pulling $250K+ building permits across major U.S. metros. Verify commercial focus, project valuation, and active website.",
+  },
+  {
+    label: "K-12 Schools",
+    prompt:
+      "Public K-12 school districts with 500+ staff. Verify live applicant tracking software (Frontline, PowerSchool, Workday, etc.) with clickable careers proof links.",
+  },
+  {
+    label: "Federal Contractors",
+    prompt:
+      "Active federal contractors holding $500K+ awards in target NAICS codes. Verify lead agency, contract end dates, verified corporate domain, and core services.",
+  },
+];
+
 const DELIVERY_OPTIONS = [
   "CSV Spreadsheet",
   "Clay",
@@ -34,6 +62,7 @@ function FreeSampleFormInner() {
 
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
+  const [dreamCustomers, setDreamCustomers] = useState("");
   const [isAgency, setIsAgency] = useState(false);
   const [selectedPlanLabel, setSelectedPlanLabel] = useState<string | null>(null);
   const [targetBuyers, setTargetBuyers] = useState("");
@@ -42,6 +71,16 @@ function FreeSampleFormInner() {
   const [selectedColLabels, setSelectedColLabels] = useState<string[]>([]);
 
   useEffect(() => {
+    try {
+      const storedEmail = window.sessionStorage.getItem("sa_pilot_prefill_email_v1");
+      if (storedEmail && storedEmail.includes("@")) {
+        setContactEmail((prev) => (prev.trim() ? prev : storedEmail.trim()));
+        window.sessionStorage.removeItem("sa_pilot_prefill_email_v1");
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     const emailParam = searchParams.get("email");
     if (emailParam && emailParam.includes("@")) {
       setContactEmail((prev) => (prev.trim() ? prev : emailParam.trim()));
@@ -99,6 +138,7 @@ function FreeSampleFormInner() {
         body: JSON.stringify({
           contactName,
           contactEmail,
+          dreamCustomers,
           isAgency,
           projectOption: selectedPlanLabel || PLAN_LABELS["sample-only"],
           targetBuyers,
@@ -194,10 +234,10 @@ function FreeSampleFormInner() {
 
             <div className="flex flex-col sm:flex-row gap-3">
               <Link
-                href="/"
+                href="/sample"
                 className="flex-1 min-h-[48px] bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] font-medium py-3 px-5 rounded-xl text-center transition-colors text-sm flex items-center justify-center gap-2"
               >
-                <span>Back to Homepage</span>
+                <span>Inspect Our Live Healthcare Sample While You Wait</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <button
@@ -214,7 +254,7 @@ function FreeSampleFormInner() {
             {/* LEFT COLUMN: Single Clean 30-Second Form Card */}
             <form
               onSubmit={handleSubmit}
-              className="lg:col-span-7 bg-white border border-black/[0.11] rounded-3xl p-7 sm:p-8 space-y-6 shadow-[0_10px_32px_rgba(20,20,19,0.04)]"
+              className="lg:col-span-7 bg-white border border-black/[0.11] rounded-3xl p-7 sm:p-8 space-y-5 shadow-[0_10px_32px_rgba(20,20,19,0.04)]"
             >
               {/* Quiet pre-selected context pill (only shown when arriving from /pricing or /use-cases) */}
               {(selectedPlanLabel || selectedVerticalName || selectedColLabels.length > 0) && (
@@ -303,17 +343,29 @@ function FreeSampleFormInner() {
                 </div>
               </div>
 
-              {/* Field 3: Who Do You Sell To? */}
-              <div>
+              {/* Field 3: 1-Click Starter Chips + Target Market Brief */}
+              <div className="space-y-2">
                 <label
                   htmlFor="target-buyers"
-                  className="block text-xs font-medium text-[#5c5852] mb-1.5"
+                  className="block text-xs font-medium text-[#5c5852]"
                 >
-                  Who do you sell to? (Market, states, size, and up to 5 custom columns) *
+                  Who do you sell to? (Pick a starter or describe your market) *
                 </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {STARTER_CHIPS.map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() => setTargetBuyers(chip.prompt)}
+                      className="px-2.5 py-1 rounded-lg bg-[#f0eee6] hover:bg-[#e5e2d9] border border-black/[0.07] text-[11px] font-medium text-[#141413] transition-colors cursor-pointer"
+                    >
+                      + {chip.label}
+                    </button>
+                  ))}
+                </div>
                 <textarea
                   id="target-buyers"
-                  rows={4}
+                  rows={3}
                   required
                   value={targetBuyers}
                   onChange={(e) => setTargetBuyers(e.target.value)}
@@ -322,7 +374,28 @@ function FreeSampleFormInner() {
                 />
               </div>
 
-              {/* Field 4: Preferred Delivery Format */}
+              {/* Field 4: 2–3 Dream Customer Websites (Highest-Signal Optional Input) */}
+              <div>
+                <label
+                  htmlFor="dream-customers"
+                  className="block text-xs font-medium text-[#5c5852] mb-1.5"
+                >
+                  2&ndash;3 Dream Customer Websites{" "}
+                  <span className="text-[#6b665e] font-normal">
+                    (Optional &mdash; fastest way for us to match your exact fit)
+                  </span>
+                </label>
+                <input
+                  id="dream-customers"
+                  type="text"
+                  value={dreamCustomers}
+                  onChange={(e) => setDreamCustomers(e.target.value)}
+                  placeholder="e.g. architechsports.com, hopebridge.com, benchmarkpt.com"
+                  className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] transition-colors"
+                />
+              </div>
+
+              {/* Field 5: Preferred Delivery Format */}
               <div>
                 <div className="block text-xs font-medium text-[#5c5852] mb-2">
                   Where should we deliver your 50 sample accounts?

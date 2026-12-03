@@ -311,6 +311,21 @@ async function runSingleClientPipeline(cfg, args, { perTenantOutDir = null } = {
   if (previousSnapshot) {
     factoryArgs.push('--previous', previousSnapshot);
   }
+  let resolvedExcludePath = null;
+  if (args['exclude-domains']) {
+    resolvedExcludePath = path.resolve(String(args['exclude-domains']));
+  } else if (cfg.exclude_domains_file) {
+    const candidate = path.resolve(process.cwd(), String(cfg.exclude_domains_file));
+    if (fs.existsSync(candidate)) {
+      resolvedExcludePath = candidate;
+    }
+  } else if (Array.isArray(cfg.excluded_domains) && cfg.excluded_domains.length > 0) {
+    resolvedExcludePath = path.join(runDir, 'excluded_domains.txt');
+    fs.writeFileSync(resolvedExcludePath, `${cfg.excluded_domains.join('\n')}\n`);
+  }
+  if (resolvedExcludePath) {
+    factoryArgs.push('--exclude-domains', resolvedExcludePath);
+  }
   if (cfg.resolve_domains !== false) {
     factoryArgs.push('--resolve-domains');
   }

@@ -20,6 +20,7 @@
  *     --fit-rules "Independent multi-location clinics with 2+ sites" \
  *     --titles "Practice Administrator,Director of Operations,Managing Partner" \
  *     [--previous ./out/run_00/accounts.json] \
+ *     [--exclude-domains ./clients/exclude_domains.txt] \
  *     [--check-web] \
  *     [--openrouter]
  */
@@ -217,6 +218,53 @@ function readInputFile(inputPath) {
 
 function normalizeDomain(raw) {
   return cleanRootDomain(raw);
+}
+
+function loadExcludedDomains(filePath) {
+  const excluded = new Set();
+  if (!filePath) return excluded;
+  const resolved = path.resolve(filePath);
+  if (!fs.existsSync(resolved)) {
+    throw new Error(`Exclude domains file not found: ${resolved}`);
+  }
+  const raw = fs.readFileSync(resolved, 'utf8');
+  if (resolved.toLowerCase().endsWith('.json')) {
+    const parsed = JSON.parse(raw);
+    const items = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray(parsed.excluded_domains)
+        ? parsed.excluded_domains
+        : Array.isArray(parsed.domains)
+          ? parsed.domains
+          : [];
+    for (const item of items) {
+      const val = typeof item === 'string' ? item : item?.domain || item?.website || item?.url || '';
+      const d = normalizeDomain(val);
+      if (d) excluded.add(d);
+    }
+    return excluded;
+  }
+
+  // Supports plain text (one domain/URL per line or comma/semicolon-separated) and CSV exports
+  const tokens = raw.split(/[\r\n,;\t]+/);
+  for (const token of tokens) {
+    const cleaned = token.replace(/^["'\s]+|["'\s]+$/g, '');
+    if (!cleaned || cleaned.startsWith('#') || !cleaned.includes('.')) continue;
+    const d = normalizeDomain(cleaned);
+    if (d) excluded.add(d);
+  }
+  return excluded;
+}
+
+function isDomainSuppressed(domain, excludedSet) {
+  if (!domain || !excludedSet || excludedSet.size === 0) return false;
+  const norm = normalizeDomain(domain);
+  if (!norm) return false;
+  if (excludedSet.has(norm)) return true;
+  for (const suppressed of excludedSet) {
+    if (norm.endsWith(`.${suppressed}`)) return true;
+  }
+  return false;
 }
 
 function canonicalCompanyKey(name) {
@@ -645,7 +693,7 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
   return deltas;
 }
 
-function buildMondaySummary(vertical, accounts, deltas, todayIso) {
+function buildMondaySummary(vertical, accounts, deltas, todayIso, suppressedExcludedCount = 0) {
   const counts = {
     new_account: 0,
     expansion: 0,
@@ -662,6 +710,9 @@ function buildMondaySummary(vertical, accounts, deltas, todayIso) {
     '',
     `- **Run date:** ${todayIso}`,
     `- **Total deduplicated parent accounts:** ${accounts.length}`,
+    ...(suppressedExcludedCount > 0
+      ? [`- **Suppressed existing-customer / excluded accounts removed:** ${suppressedExcludedCount}`]
+      : []),
     `- **Total changes since last snapshot:** ${deltas.length}`,
     `  - New accounts: ${counts.new_account}`,
     `  - Expansions: ${counts.expansion}`,
@@ -697,7 +748,7 @@ async function main() {
 
   if (!args.input || !args['out-dir']) {
     console.error(
-      'Usage: node pipelines/vertical_factory.mjs --input <seed.csv|json> --out-dir <dir> [--vertical NAME] [--fit-rules TEXT] [--titles "Title 1,Title 2"] [--columns "col1,col2"] [--previous prev/accounts.json] [--resolve-domains] [--check-web] [--research] [--limit N] [--concurrency 3]',
+      'Usage: node pipelines/vertical_factory.mjs --input <seed.csv|json> --out-dir <dir> [--vertical NAME] [--fit-rules TEXT] [--titles "Title 1,Title 2"] [--columns "col1,col2"] [--previous prev/accounts.json] [--exclude-domains exclude.txt|csv] [--resolve-domains] [--check-web] [--research] [--limit N] [--concurrency 3]',
     );
     process.exit(1);
   }
@@ -706,6 +757,7 @@ async function main() {
   const outDir = path.resolve(args['out-dir']);
   const vertical = String(args.vertical || 'CUSTOM_VERTICAL').toUpperCase();
   const fitRules = String(args['fit-rules'] || 'Matches active vertical buyer profile');
+  const excludedDomains = loadExcludedDomains(args['exclude-domains']);
   const requestedColumns = args.columns
     ? String(args.columns)
         .split(',')
@@ -928,6 +980,12 @@ async function main() {
   }
 
   let accounts = Array.from(grouped.values());
+  let suppressedExcludedCount = 0;
+  if (excludedDomains.size > 0) {
+    const beforeCount = accounts.length;
+    accounts = accounts.filter((acct) => !isDomainSuppressed(acct.domain, excludedDomains));
+    suppressedExcludedCount += beforeCount - accounts.length;
+  }
   accounts.sort((a, b) => b.priority_score - a.priority_score || b.location_count - a.location_count || a.parent_company.localeCompare(b.parent_company));
   if (limit > 0) {
     accounts = accounts.slice(0, limit);
@@ -986,6 +1044,13 @@ async function main() {
 
     // Second-pass parent rollup: merge any separate legal entities that resolved to the same corporate domain
     accounts = mergeAccountsByResolvedDomain(accounts, vertical);
+
+    // Strip any newly resolved corporate domains matching the client's existing-customer suppression list
+    if (excludedDomains.size > 0) {
+      const beforeResolvedCount = accounts.length;
+      accounts = accounts.filter((acct) => !isDomainSuppressed(acct.domain, excludedDomains));
+      suppressedExcludedCount += beforeResolvedCount - accounts.length;
+    }
 
     if (shouldResearch) {
       await runWithConcurrency(accounts, concurrency, async (acct) => {
@@ -1092,7 +1157,7 @@ async function main() {
   fs.writeFileSync(path.join(outDir, 'weekly_deltas.csv'), deltasToCsv(deltas));
   fs.writeFileSync(
     path.join(outDir, 'monday_summary.md'),
-    buildMondaySummary(vertical, accounts, deltas, todayIso),
+    buildMondaySummary(vertical, accounts, deltas, todayIso, suppressedExcludedCount),
   );
 
   console.log(
@@ -1102,6 +1167,7 @@ async function main() {
         vertical,
         input_rows: rawRows.length,
         deduplicated_parent_accounts: accounts.length,
+        suppressed_excluded_count: suppressedExcludedCount,
         weekly_deltas_detected: deltas.length,
         outputs: {
           accounts_json: path.join(outDir, 'accounts.json'),
