@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCorsHeaders, createCorsPreflightResponse } from '@/lib/tenant-auth';
+import {
+  getCorsHeaders,
+  createCorsPreflightResponse,
+  resolvePublicOrigin,
+} from '@/lib/tenant-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +17,7 @@ export async function OPTIONS() {
  * Claude agents, and RevOps pipelines. Strictly corporate entity data (zero personal PII).
  */
 export async function GET(req: NextRequest) {
-  const origin = new URL(req.url).origin;
+  const origin = resolvePublicOrigin(req);
 
   const spec = {
     openapi: '3.1.0',

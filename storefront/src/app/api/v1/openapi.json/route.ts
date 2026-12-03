@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createCorsPreflightResponse, getCorsHeaders } from '@/lib/tenant-auth';
+import {
+  createCorsPreflightResponse,
+  getCorsHeaders,
+  resolvePublicOrigin,
+} from '@/lib/tenant-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +17,7 @@ export async function OPTIONS() {
  * authentication schemes, webhook HMAC-SHA256 verification, and pure corporate entity schemas.
  */
 export async function GET(req: NextRequest) {
-  const origin = new URL(req.url).origin;
+  const origin = resolvePublicOrigin(req);
 
   const spec = {
     openapi: '3.1.0',

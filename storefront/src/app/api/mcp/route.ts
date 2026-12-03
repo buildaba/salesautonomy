@@ -4,6 +4,7 @@ import {
   createCorsPreflightResponse,
   getCorsHeaders,
   logTenantApiUsage,
+  resolvePublicOrigin,
   resolveTenantContext,
 } from '@/lib/tenant-auth';
 import {
@@ -209,7 +210,7 @@ export async function OPTIONS() {
  * Discovery endpoint for Claude, ChatGPT, Cursor, Clay, and internal AI agents.
  */
 export async function GET(req: NextRequest) {
-  const origin = new URL(req.url).origin;
+  const origin = resolvePublicOrigin(req);
 
   return NextResponse.json(
     {
@@ -255,7 +256,7 @@ export async function GET(req: NextRequest) {
  */
 export async function POST(req: NextRequest) {
   const startedAt = Date.now();
-  const origin = new URL(req.url).origin;
+  const origin = resolvePublicOrigin(req);
   let rpcId: unknown = null;
 
   try {

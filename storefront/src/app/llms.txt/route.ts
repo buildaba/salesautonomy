@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCorsHeaders } from '@/lib/tenant-auth';
+import { getCorsHeaders, resolvePublicOrigin } from '@/lib/tenant-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
  * Machine-readable guide for AI assistants, GTM engineers, and Clay operators.
  */
 export async function GET(req: NextRequest) {
-  const origin = new URL(req.url).origin;
+  const origin = resolvePublicOrigin(req);
 
   const content = `# Sales Autonomy — Custom Vertical Account Databases
 

@@ -769,3 +769,52 @@ export function isStateAllowed(tenant: TenantContext, state: string | null | und
   if (!state) return false;
   return tenant.allowedStates.includes(state.trim().toUpperCase());
 }
+
+const DEFAULT_PUBLIC_ORIGIN = 'https://www.salesautonomy.com';
+
+function isInternalBindHost(host: string): boolean {
+  const lower = host.toLowerCase();
+  return (
+    lower.startsWith('0.0.0.0') ||
+    lower.startsWith('127.0.0.1') ||
+    lower.startsWith('[::]') ||
+    lower.startsWith('[::1]')
+  );
+}
+
+/**
+ * Resolves the public-facing HTTPS origin behind reverse proxies (Railway, Cloudflare, Vercel).
+ * Never emits internal container bind addresses such as `https://0.0.0.0:8080`.
+ */
+export function resolvePublicOrigin(req: NextRequest): string {
+  const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const hostHeader = req.headers.get('host')?.split(',')[0]?.trim();
+  const rawHost = forwardedHost || hostHeader || '';
+
+  if (rawHost && !isInternalBindHost(rawHost)) {
+    const isLocalhost = rawHost.toLowerCase().startsWith('localhost');
+    const forwardedProto = req.headers
+      .get('x-forwarded-proto')
+      ?.split(',')[0]
+      ?.trim()
+      .toLowerCase();
+    const proto =
+      forwardedProto === 'http' || forwardedProto === 'https'
+        ? forwardedProto
+        : isLocalhost
+          ? 'http'
+          : 'https';
+    return `${proto}://${rawHost}`;
+  }
+
+  try {
+    const parsed = new URL(req.url);
+    if (parsed.host && !isInternalBindHost(parsed.host)) {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall through to env / canonical origin
+  }
+
+  return (process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_PUBLIC_ORIGIN).replace(/\/+$/, '');
+}

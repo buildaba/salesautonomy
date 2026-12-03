@@ -6,6 +6,7 @@ import {
   getCorsHeaders,
   getSupabaseAdmin,
   hashApiKey,
+  resolvePublicOrigin,
 } from '@/lib/tenant-auth';
 
 export const dynamic = 'force-dynamic';
@@ -189,7 +190,7 @@ export async function POST(req: NextRequest) {
   const companyName = parsed.data.company_name || parsed.data.companyName || '';
   const useCase = parsed.data.use_case || parsed.data.useCase || null;
   const companyLabel = deriveCompanyLabel(normalizedEmail, companyName);
-  const origin = new URL(req.url).origin;
+  const origin = resolvePublicOrigin(req);
 
   // In-memory rate limiting per IP and per normalized email
   const clientIp = getClientIp(req);
