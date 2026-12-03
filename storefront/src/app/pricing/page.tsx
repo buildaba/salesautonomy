@@ -4,12 +4,49 @@ import { ShieldCheck } from "lucide-react";
 import { PremiumPill } from "@/components/ui/PremiumPill";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { PricingTierCards } from "@/components/PricingTierCards";
+import { FAQAccordion, type FAQItem } from "@/components/FAQAccordion";
 
 export const metadata: Metadata = {
   title: "Simple, Transparent Pricing",
   description:
     "Start from a proven vertical ($3,500 in 5–7 days) or build any custom niche from scratch ($4,500 in 14 days), plus optional Weekly Sync ($1,500/mo). Start with 50 free verified sample accounts.",
 };
+
+const COST_COMPARISONS = [
+  {
+    name: "Generic Data Tools",
+    price: "$15,000–$30,000/yr",
+    body: "Shared lists, annual lock-in, duplicate LLCs, and stale guesses reps still clean by hand.",
+    highlight: false,
+  },
+  {
+    name: "Building In-House",
+    price: "$10,000+/mo",
+    body: "Weeks of RevOps time, brittle scrapers, credit burn, and spreadsheets that break when sites change.",
+    highlight: false,
+  },
+  {
+    name: "Sales Autonomy",
+    price: "$3,500–$4,500 once",
+    body: "Built fresh to your exact rules, verified with proof links, live in 5–14 days, and 100% yours to keep.",
+    highlight: true,
+  },
+];
+
+const PRICING_FAQS: FAQItem[] = [
+  {
+    q: "How many accounts are included in one build?",
+    a: "Your full verified target territory—typically 500 to 10,000+ parent companies—with zero per-row fees. We scope nationwide territories over 15,000 accounts upfront after your free sample.",
+  },
+  {
+    q: "How do I know if my market is $3,500 or $4,500?",
+    a: "If your buyers match one of our 8 ready verticals, your build is $3,500 in 5–7 days. If we wire new public records from scratch, it is $4,500 in 14 days. We confirm the exact price alongside your 50 free sample accounts.",
+  },
+  {
+    q: "What happens if I don't approve the 50 free sample accounts?",
+    a: "You pay $0 and walk away. You only pay the first 50% after you inspect your sample and approve the exact columns and accuracy.",
+  },
+];
 
 export default function PricingPage() {
   return (
@@ -37,9 +74,53 @@ export default function PricingPage() {
         </ScrollReveal>
 
         {/* Option 1C Build Cards + Integrated Weekly Sync Toggle */}
-        <div className="mb-9">
+        <div className="mb-12">
           <PricingTierCards />
         </div>
+
+        {/* Compact 3-Column Cost Anchor */}
+        <ScrollReveal delay={0.1}>
+          <section className="mb-10">
+            <div className="mb-5 max-w-2xl">
+              <div className="text-xs font-medium text-[#2e6f40] mb-1.5">Cost Comparison</div>
+              <h2 className="text-2xl sm:text-3xl font-serif font-medium tracking-[-0.02em] text-[#141413]">
+                Why teams pay once instead of renting stale lists.
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {COST_COMPARISONS.map((item) => (
+                <div
+                  key={item.name}
+                  className={`rounded-2xl p-6 flex flex-col justify-between ${
+                    item.highlight
+                      ? "bg-white border border-[#2e6f40]/35 shadow-[0_6px_20px_rgba(46,111,64,0.06)]"
+                      : "bg-white border border-black/[0.1] shadow-[0_4px_14px_rgba(20,20,19,0.03)]"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-xs font-medium text-[#5c5852]">{item.name}</span>
+                      {item.highlight && (
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#ecfdf5] text-[#2e6f40] border border-[#a7f3d0]">
+                          Pay Once
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className={`text-2xl font-serif font-medium mb-2.5 ${
+                        item.highlight ? "text-[#2e6f40]" : "text-[#141413]"
+                      }`}
+                    >
+                      {item.price}
+                    </div>
+                    <p className="text-sm text-[#5c5852] leading-relaxed">{item.body}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </ScrollReveal>
 
         {/* Single Clean Guarantee Strip */}
         <ScrollReveal delay={0.12}>
@@ -69,7 +150,7 @@ export default function PricingPage() {
         </ScrollReveal>
 
         {/* 3 Plain-English Promises */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-14">
           {[
             {
               code: "01 · Company Data Only",
@@ -98,6 +179,19 @@ export default function PricingPage() {
             </ScrollReveal>
           ))}
         </div>
+
+        {/* Compact 3-Item Pricing FAQ */}
+        <section>
+          <ScrollReveal>
+            <div className="mb-5 max-w-2xl">
+              <div className="text-xs font-medium text-[#2e6f40] mb-1.5">Pricing FAQ</div>
+              <h2 className="text-2xl sm:text-3xl font-serif font-medium tracking-[-0.02em] text-[#141413]">
+                Straight answers before you start.
+              </h2>
+            </div>
+          </ScrollReveal>
+          <FAQAccordion items={PRICING_FAQS} />
+        </section>
       </div>
     </div>
   );

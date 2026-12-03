@@ -11,6 +11,7 @@ import {
   ExternalLink,
   Search,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { PremiumPill } from "@/components/ui/PremiumPill";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
@@ -20,7 +21,27 @@ import {
   type LiveSampleAccount,
 } from "@/lib/live-healthcare-sample";
 
-type FilterMode = "all" | "with_domain" | "pe_or_chain" | "ten_plus";
+type FilterMode = "all" | "with_domain" | "hiring_active" | "pe_or_chain" | "ten_plus";
+
+function hasActiveHiringSignal(row: LiveSampleAccount): boolean {
+  return Boolean(row.hiringSignal && row.hiringSignal !== "not_verified");
+}
+
+function getSamplePriority(row: LiveSampleAccount): number {
+  if (!row.domain) return 5;
+  if (row.ownership === "public_entity") return 4;
+  if (row.ownership === "pe_or_chain") return 3;
+  if (hasActiveHiringSignal(row)) return 1;
+  return 2;
+}
+
+const SORTED_SAMPLE: LiveSampleAccount[] = [...LIVE_HEALTHCARE_SAMPLE].sort((a, b) => {
+  const priorityDiff = getSamplePriority(a) - getSamplePriority(b);
+  if (priorityDiff !== 0) return priorityDiff;
+  const countDiff = b.locationCount - a.locationCount;
+  if (countDiff !== 0) return countDiff;
+  return a.parentCompany.localeCompare(b.parentCompany);
+});
 
 function formatOwnership(raw: string): string {
   if (raw === "pe_or_chain") return "PE / Chain";
@@ -83,21 +104,31 @@ export default function LiveSamplePage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterMode>("all");
   const [expandedId, setExpandedId] = useState<string | null>(
-    LIVE_HEALTHCARE_SAMPLE[0]?.id ?? null,
+    SORTED_SAMPLE[0]?.id ?? null,
   );
+  const [csvDownloadedCount, setCsvDownloadedCount] = useState<number | null>(null);
 
   const counts = useMemo(() => {
-    const withDomain = LIVE_HEALTHCARE_SAMPLE.filter((a) => Boolean(a.domain)).length;
-    const peOrChain = LIVE_HEALTHCARE_SAMPLE.filter((a) => a.ownership === "pe_or_chain").length;
-    const tenPlus = LIVE_HEALTHCARE_SAMPLE.filter((a) => a.locationCount >= 10).length;
-    const totalSites = LIVE_HEALTHCARE_SAMPLE.reduce((sum, a) => sum + a.locationCount, 0);
-    return { total: LIVE_HEALTHCARE_SAMPLE.length, withDomain, peOrChain, tenPlus, totalSites };
+    const withDomain = SORTED_SAMPLE.filter((a) => Boolean(a.domain)).length;
+    const hiringActive = SORTED_SAMPLE.filter(hasActiveHiringSignal).length;
+    const peOrChain = SORTED_SAMPLE.filter((a) => a.ownership === "pe_or_chain").length;
+    const tenPlus = SORTED_SAMPLE.filter((a) => a.locationCount >= 10).length;
+    const totalSites = SORTED_SAMPLE.reduce((sum, a) => sum + a.locationCount, 0);
+    return {
+      total: SORTED_SAMPLE.length,
+      withDomain,
+      hiringActive,
+      peOrChain,
+      tenPlus,
+      totalSites,
+    };
   }, []);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return LIVE_HEALTHCARE_SAMPLE.filter((row) => {
+    return SORTED_SAMPLE.filter((row) => {
       if (filter === "with_domain" && !row.domain) return false;
+      if (filter === "hiring_active" && !hasActiveHiringSignal(row)) return false;
       if (filter === "pe_or_chain" && row.ownership !== "pe_or_chain") return false;
       if (filter === "ten_plus" && row.locationCount < 10) return false;
       if (!needle) return true;
@@ -116,6 +147,11 @@ export default function LiveSamplePage() {
       return hay.includes(needle);
     });
   }, [query, filter]);
+
+  const handleDownloadCsv = () => {
+    downloadCsv(filtered);
+    setCsvDownloadedCount(filtered.length);
+  };
 
   return (
     <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-28 pb-24 relative overflow-hidden paper-grain">
@@ -145,7 +181,7 @@ export default function LiveSamplePage() {
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <button
                 type="button"
-                onClick={() => downloadCsv(filtered)}
+                onClick={handleDownloadCsv}
                 className="min-h-[46px] px-5 py-2.5 rounded-xl bg-white border border-black/15 hover:bg-[#f0eee6] text-[#141413] text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4 text-[#2e6f40]" />
@@ -161,6 +197,40 @@ export default function LiveSamplePage() {
             </div>
           </div>
         </ScrollReveal>
+
+        {/* Calm Post-CSV-Download Conversion Banner */}
+        {csvDownloadedCount !== null && (
+          <div
+            role="status"
+            className="bg-[#ecfdf5]/80 border border-[#a7f3d0] rounded-2xl px-5 py-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="flex items-start sm:items-center gap-2.5 text-sm text-[#141413]">
+              <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5 sm:mt-0" />
+              <span>
+                Downloaded {csvDownloadedCount} verified sample{" "}
+                {csvDownloadedCount === 1 ? "row" : "rows"}. Want 50 accounts like this built for
+                your exact market in 48 hours?
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <Link
+                href="/pilot"
+                className="px-4 py-2 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              >
+                <span>Request 50 Free Accounts</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setCsvDownloadedCount(null)}
+                aria-label="Dismiss download banner"
+                className="p-1.5 rounded-lg text-[#5c5852] hover:text-[#141413] hover:bg-black/[0.05] transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* 4 Clean Proof Metrics */}
         <ScrollReveal delay={0.04}>
@@ -201,6 +271,22 @@ export default function LiveSamplePage() {
           </div>
         </ScrollReveal>
 
+        {/* Subtle 1-Line Cross-Vertical Strip */}
+        <ScrollReveal delay={0.06}>
+          <div className="bg-[#f5f2ea] border border-black/[0.08] rounded-2xl px-4 py-3 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm text-[#5c5852]">
+            <span>
+              Not in Healthcare? Every build follows this exact format across Fleets, Trades, K-12,
+              GovCon, Benefits, Industrial, Franchises, or any custom market.
+            </span>
+            <Link
+              href="/use-cases"
+              className="text-[#2e6f40] hover:text-[#141413] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <span>Pick your market &amp; 5 custom columns &rarr;</span>
+            </Link>
+          </div>
+        </ScrollReveal>
+
         {/* Interactive Filter + Search Bar */}
         <ScrollReveal delay={0.07}>
           <div className="bg-white border border-black/[0.11] rounded-3xl overflow-hidden shadow-[0_12px_36px_rgba(20,20,19,0.04)] mb-12">
@@ -221,6 +307,7 @@ export default function LiveSamplePage() {
                   [
                     { id: "all", label: `All (${counts.total})` },
                     { id: "with_domain", label: `Live Domain (${counts.withDomain})` },
+                    { id: "hiring_active", label: `Hiring Active (${counts.hiringActive})` },
                     { id: "pe_or_chain", label: `PE / Chain (${counts.peOrChain})` },
                     { id: "ten_plus", label: `10+ Sites (${counts.tenPlus})` },
                   ] as const

@@ -8,14 +8,14 @@ import { TiltSurface } from "@/components/ui/TiltSurface";
 
 const PROVEN_FEATURES = [
   "Pick from 8 ready verticals (Healthcare, Fleets, K-12, Permits, GovCon, Benefits, and more)",
-  "Built fresh for your exact states, company size, and exclusions—never a shared list",
+  "Full verified territory (typically 500–10,000+ parent companies) with zero per-row fees",
   "Local branches and LLCs rolled up cleanly under true parent companies",
   "Up to 5 custom columns showing why each company fits, with source links",
   "HubSpot, Salesforce, Clay, CSV, plus private REST API & MCP key included",
 ];
 
 const CUSTOM_FEATURES = [
-  "Everything in Proven Vertical Build, engineered from scratch for any niche",
+  "Complete custom database for your niche — flat build price with zero per-row fees",
   "Brand-new public records, trade directories, and custom website checks wired for you",
   "Up to 5 custom columns verified directly on each company's live website",
   "Verified domains, leadership pages, and target buyer titles ready for your email tool",
@@ -29,7 +29,7 @@ const SYNC_HIGHLIGHTS = [
 ];
 
 export function PricingTierCards() {
-  const [weeklySync, setWeeklySync] = useState(true);
+  const [weeklySync, setWeeklySync] = useState(false);
 
   const syncSuffix = weeklySync ? "&sync=weekly" : "";
 
@@ -49,8 +49,8 @@ export function PricingTierCards() {
                   <span className="text-[#2e6f40] font-semibold">+$1,500/mo</span>
                 </div>
                 <p className="text-xs text-[#5c5852] mt-0.5 leading-relaxed">
-                  Keep either build fresh every Monday (includes up to 5,000 monthly API/MCP
-                  lookups). Cancel anytime and keep 100% of delivered records.
+                  Keep your database fresh every Monday with new openings, expansions, and up to
+                  5,000 monthly API/MCP lookups. Cancel anytime and keep 100% of delivered records.
                 </p>
               </div>
             </div>
@@ -136,6 +136,9 @@ export function PricingTierCards() {
                       ? "Half upfront after sample approval · Cancel sync anytime"
                       : "Half upfront after sample approval · Half on Day 7 delivery"}
                   </div>
+                  <div className="text-xs font-medium text-[#2e6f40] mt-2">
+                    Best if your buyers fit one of our 8 ready markets.
+                  </div>
                 </div>
 
                 <ul className="space-y-3 mb-8 text-sm text-[#141413]">
@@ -207,6 +210,9 @@ export function PricingTierCards() {
                     {weeklySync
                       ? "Half upfront after sample approval · Cancel sync anytime"
                       : "Half upfront after sample approval · Half on Day 14 delivery"}
+                  </div>
+                  <div className="text-xs font-medium text-[#86efac] mt-2">
+                    Best if we need to wire new public registries from scratch.
                   </div>
                 </div>
 

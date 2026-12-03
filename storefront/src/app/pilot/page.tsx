@@ -9,7 +9,9 @@ import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { TurnstileWidget, isTurnstileClientEnabled } from "@/components/TurnstileWidget";
 import {
   getVerticalBySlug,
+  VERTICAL_CATALOG,
   VERIFIED_COLUMNS_BY_ID,
+  type VerticalBlueprint,
 } from "@/lib/vertical-catalog";
 
 const PLAN_LABELS: Record<string, string> = {
@@ -18,33 +20,16 @@ const PLAN_LABELS: Record<string, string> = {
   "sample-only": "50 Free Sample Accounts ($0 · 48 hours)",
 };
 
-const STARTER_CHIPS = [
-  {
-    label: "Healthcare Clinics",
-    prompt:
-      "Multi-location outpatient clinics (ABA, PT, dental, or urgent care) with 3+ sites in target states. Verify ownership (independent vs. PE), verified domain, specialty, and active hiring.",
-  },
-  {
-    label: "Trucking Fleets",
-    prompt:
-      "Active commercial motor carriers with 20–250 trucks in target states. Verify freight niche, operating footprint, hazmat status, and driver hiring portal.",
-  },
-  {
-    label: "Commercial Contractors",
-    prompt:
-      "Commercial general contractors and trades pulling $250K+ building permits across major U.S. metros. Verify commercial focus, project valuation, and active website.",
-  },
-  {
-    label: "K-12 Schools",
-    prompt:
-      "Public K-12 school districts with 500+ staff. Verify live applicant tracking software (Frontline, PowerSchool, Workday, etc.) with clickable careers proof links.",
-  },
-  {
-    label: "Federal Contractors",
-    prompt:
-      "Active federal contractors holding $500K+ awards in target NAICS codes. Verify lead agency, contract end dates, verified corporate domain, and core services.",
-  },
-];
+const VERTICAL_CHIP_LABELS: Record<string, string> = {
+  healthcare: "Healthcare Clinics",
+  "tech-stack": "K-12 & Web Tech",
+  trades: "Commercial Trades",
+  fleets: "Trucking Fleets",
+  govcon: "Federal Contractors",
+  "benefits-hr": "Employer Benefits",
+  industrial: "Industrial & Plants",
+  franchises: "Multi-Unit Franchises",
+};
 
 const DELIVERY_OPTIONS = [
   "CSV Spreadsheet",
@@ -122,6 +107,7 @@ function FreeSampleFormInner() {
   const [selectedPlanLabel, setSelectedPlanLabel] = useState<string | null>(null);
   const [targetBuyers, setTargetBuyers] = useState("");
   const [deliveryMethod, setDeliveryMethod] = useState("CSV Spreadsheet");
+  const [selectedVerticalSlug, setSelectedVerticalSlug] = useState<string | null>(null);
   const [selectedVerticalName, setSelectedVerticalName] = useState<string | null>(null);
   const [selectedColLabels, setSelectedColLabels] = useState<string[]>([]);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -164,10 +150,13 @@ function FreeSampleFormInner() {
     const parsedCols = parseCustomColumnsFromSearchParams(searchParams);
 
     if (vertical) {
+      setSelectedVerticalSlug(vertical.slug);
       setSelectedVerticalName(vertical.badge);
     } else if (isCustomNiche && parsedCols.length > 0) {
+      setSelectedVerticalSlug(null);
       setSelectedVerticalName("Custom Market");
     } else {
+      setSelectedVerticalSlug(null);
       setSelectedVerticalName(null);
     }
     setSelectedColLabels(parsedCols);
@@ -194,12 +183,16 @@ function FreeSampleFormInner() {
     setTargetBuyers((prev) => syncColumnsInPrompt(prev, nextCols));
   };
 
-  const handleSelectStarterChip = (starterPrompt: string) => {
+  const handleSelectStarterChip = (vertical: VerticalBlueprint) => {
+    setSelectedVerticalSlug(vertical.slug);
+    setSelectedVerticalName(vertical.badge);
     if (selectedColLabels.length > 0) {
-      setTargetBuyers(`${starterPrompt}\n\n${formatRequestedColumnsLine(selectedColLabels)}`);
+      setTargetBuyers(
+        `${vertical.starterPrompt}\n\n${formatRequestedColumnsLine(selectedColLabels)}`,
+      );
       return;
     }
-    setTargetBuyers(starterPrompt);
+    setTargetBuyers(vertical.starterPrompt);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -293,38 +286,60 @@ function FreeSampleFormInner() {
               </p>
             </div>
 
-            <div className="p-5 bg-[#faf9f5] border border-black/[0.08] rounded-2xl space-y-2.5 text-sm text-[#5c5852]">
-              <div className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                <span>
-                  <strong className="text-[#141413]">50 real companies in 48 hours:</strong> merged
-                  under parent companies with live domains, custom fields, and source links.
-                </span>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                <span>
-                  <strong className="text-[#141413]">Zero pressure:</strong> inspect the exact data
-                  quality yourself before deciding on a full build.
-                </span>
+            <div>
+              <div className="text-xs font-medium text-[#2e6f40] mb-3">What happens next</div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {[
+                  {
+                    step: "Today",
+                    body: "We pull, parent-group, and verify 50 real accounts matching your brief.",
+                  },
+                  {
+                    step: "Within 48 Hours",
+                    body: `Your sample lands at ${contactEmail || "your work email"} formatted for ${deliveryMethod}.`,
+                  },
+                  {
+                    step: "Your Call",
+                    body: "Approve a full build (5–7 or 14 days) or walk away owing $0.",
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.step}
+                    className="p-4 bg-[#faf9f5] border border-black/[0.08] rounded-2xl space-y-1.5"
+                  >
+                    <div className="text-xs font-semibold text-[#141413]">{item.step}</div>
+                    <p className="text-xs text-[#5c5852] leading-relaxed">{item.body}</p>
+                  </div>
+                ))}
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Link
-                href="/sample"
-                className="flex-1 min-h-[48px] bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] font-medium py-3 px-5 rounded-xl text-center transition-colors text-sm flex items-center justify-center gap-2"
-              >
-                <span>Inspect Our Live Healthcare Sample While You Wait</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <button
-                type="button"
-                onClick={() => setSubmitted(false)}
-                className="px-6 py-3 rounded-xl border border-black/14 bg-white hover:bg-[#f0eee6] text-sm font-medium text-[#141413] cursor-pointer"
-              >
-                Edit Request
-              </button>
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Link
+                  href="/sample"
+                  className="flex-1 min-h-[48px] bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] font-medium py-3 px-5 rounded-xl text-center transition-colors text-sm flex items-center justify-center gap-2"
+                >
+                  <span>Inspect 18 Verified Sample Accounts</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  href={`/kickoff?email=${encodeURIComponent(contactEmail)}`}
+                  className="flex-1 min-h-[48px] bg-[#faf9f5] hover:bg-[#f0eee6] border border-black/15 text-[#141413] font-medium py-3 px-5 rounded-xl text-center transition-colors text-sm flex items-center justify-center gap-2"
+                >
+                  <span>Ready to move fast? Lock Kickoff Rules</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setSubmitted(false)}
+                  className="text-xs font-medium text-[#5c5852] hover:text-[#141413] underline decoration-black/20 hover:decoration-[#141413] transition-colors cursor-pointer"
+                >
+                  Edit Request
+                </button>
+              </div>
             </div>
           </div>
         ) : (
@@ -438,16 +453,25 @@ function FreeSampleFormInner() {
                   Who do you sell to? (Pick a starter or describe your market) *
                 </label>
                 <div className="flex flex-wrap gap-1.5">
-                  {STARTER_CHIPS.map((chip) => (
-                    <button
-                      key={chip.label}
-                      type="button"
-                      onClick={() => handleSelectStarterChip(chip.prompt)}
-                      className="px-2.5 py-1 rounded-lg bg-[#f0eee6] hover:bg-[#e5e2d9] border border-black/[0.07] text-[11px] font-medium text-[#141413] transition-colors cursor-pointer"
-                    >
-                      + {chip.label}
-                    </button>
-                  ))}
+                  {VERTICAL_CATALOG.map((vertical) => {
+                    const isActive = selectedVerticalSlug === vertical.slug;
+                    const chipLabel = VERTICAL_CHIP_LABELS[vertical.slug] || vertical.badge;
+                    return (
+                      <button
+                        key={vertical.slug}
+                        type="button"
+                        onClick={() => handleSelectStarterChip(vertical)}
+                        aria-pressed={isActive}
+                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition-colors cursor-pointer ${
+                          isActive
+                            ? "bg-[#141413] text-[#faf9f5] border-[#141413]"
+                            : "bg-[#f0eee6] hover:bg-[#e5e2d9] border-black/[0.07] text-[#141413]"
+                        }`}
+                      >
+                        {isActive ? chipLabel : `+ ${chipLabel}`}
+                      </button>
+                    );
+                  })}
                 </div>
                 <textarea
                   id="target-buyers"
@@ -545,7 +569,7 @@ function FreeSampleFormInner() {
               </button>
             </form>
 
-            {/* RIGHT COLUMN: Crisp Summary */}
+            {/* RIGHT COLUMN: Dynamic Sample Brief Summary */}
             <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
               <div className="bg-[#f0eee6] border border-black/[0.11] rounded-3xl p-7 space-y-5 shadow-[0_8px_24px_rgba(20,20,19,0.04)]">
                 <div>
@@ -553,11 +577,50 @@ function FreeSampleFormInner() {
                     $0 &middot; Ready in 48 Hours
                   </span>
                   <h2 className="text-2xl font-serif font-medium text-[#141413]">
-                    What arrives in your inbox
+                    Your 50-account sample brief
                   </h2>
                   <p className="text-xs sm:text-sm text-[#5c5852] mt-1.5 leading-relaxed">
                     Zero cost and zero sales pressure. Judge real verified accounts first.
                   </p>
+                </div>
+
+                {/* Live-Spec Recap Box */}
+                <div className="bg-white border border-black/[0.08] rounded-2xl p-4 space-y-2.5 text-xs">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-[#6b665e] shrink-0">Market</span>
+                    <span className="font-medium text-[#141413] text-right">
+                      {selectedVerticalName ||
+                        (targetBuyers.trim() ? "Custom market brief" : "Not selected yet")}
+                    </span>
+                  </div>
+                  <div className="border-t border-black/[0.06] pt-2.5 flex items-start justify-between gap-3">
+                    <span className="text-[#6b665e] shrink-0">Delivery Format</span>
+                    <span className="font-medium text-[#141413] text-right">{deliveryMethod}</span>
+                  </div>
+                  <div className="border-t border-black/[0.06] pt-2.5 flex items-start justify-between gap-3">
+                    <span className="text-[#6b665e] shrink-0">Custom Columns</span>
+                    <span className="font-medium text-[#141413] text-right">
+                      {selectedColLabels.length > 0
+                        ? `${selectedColLabels.length} custom ${
+                            selectedColLabels.length === 1 ? "column" : "columns"
+                          } selected`
+                        : "Up to 5 custom columns"}
+                    </span>
+                  </div>
+                  {selectedPlanLabel && (
+                    <div className="border-t border-black/[0.06] pt-2.5 flex items-start justify-between gap-3">
+                      <span className="text-[#6b665e] shrink-0">Selected Path</span>
+                      <span className="font-medium text-[#2e6f40] text-right">
+                        {selectedPlanLabel}
+                      </span>
+                    </div>
+                  )}
+                  <div className="border-t border-black/[0.06] pt-2.5 flex items-start justify-between gap-3">
+                    <span className="text-[#6b665e] shrink-0">Included Free</span>
+                    <span className="font-medium text-[#141413] text-right">
+                      Parent grouping &middot; Verified domains &middot; Proof links
+                    </span>
+                  </div>
                 </div>
 
                 <ul className="space-y-3 text-sm text-[#141413]">
