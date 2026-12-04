@@ -34,10 +34,10 @@ const TABS = [
   {
     id: 'delivery',
     stepLabel: '03 · Automatic Updates',
-    windowTitle: 'Weekly Sync & AI Search',
-    title: 'Synced Weekly Where You Work',
+    windowTitle: 'Your Own Updating Database',
+    title: 'Updated Weekly Inside Your Database',
     description:
-      'Every Monday, new companies and verified changes sync straight into HubSpot, Salesforce, Clay, or your AI tools—zero new dashboards.',
+      'Every Monday, new companies and verified changes sync straight into your own database, CRM, Clay, or AI tools—and stay 100% yours.',
     icon: RefreshCw,
   },
 ];

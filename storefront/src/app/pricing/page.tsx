@@ -28,7 +28,7 @@ const COST_COMPARISONS = [
   {
     name: "Sales Autonomy",
     price: "$3,500–$4,500 once",
-    body: "Built fresh to your exact rules, verified with proof links, live in 5–14 days, and 100% yours to keep.",
+    body: "Enriched account data built to your rules, verified with proof links, live in 5–14 days, and owned forever in your own updating database.",
     highlight: true,
   },
 ];
@@ -67,8 +67,9 @@ export default function PricingPage() {
               Pick a ready vertical or build from scratch.
             </h1>
             <p className="text-base text-[#5c5852] leading-relaxed">
-              Approve 50 real accounts from your target market in 48 hours before paying a dollar.
-              No new dashboard&mdash;every record lands in your stack and stays 100% yours.
+              Approve 50 enriched accounts from your target market in 48 hours before paying a
+              dollar. Stop renting stale lists&mdash;your updating database lands in your own stack
+              and stays 100% yours.
             </p>
           </div>
         </ScrollReveal>
@@ -163,9 +164,9 @@ export default function PricingPage() {
               body: "We never run outbound campaigns or compete for your clients. White-label delivery and written non-solicitation are available.",
             },
             {
-              code: "03 · No New Dashboard",
-              title: "Yours Forever",
-              body: "Delivered straight to HubSpot, Salesforce, Clay, CSV, REST API, or private MCP. Pause weekly sync anytime and keep every record.",
+              code: "03 · Owned Database",
+              title: "Your Own Updating Database",
+              body: "Delivered straight to HubSpot, Salesforce, Postgres/Supabase, Clay, CSV, REST API, or private MCP. Pause weekly updates anytime and keep every record.",
             },
           ].map((card, idx) => (
             <ScrollReveal key={card.title} delay={0.08 + idx * 0.05} className="h-full">

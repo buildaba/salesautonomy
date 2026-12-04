@@ -36,6 +36,7 @@ const DELIVERY_OPTIONS = [
   "Clay",
   "HubSpot",
   "Salesforce",
+  "Postgres / Supabase",
   "API / Private MCP",
 ];
 
@@ -260,8 +261,8 @@ function FreeSampleFormInner() {
               Get 50 real accounts from your market&mdash;free.
             </h1>
             <p className="text-base text-[#5c5852] mt-3 leading-relaxed">
-              Takes 30 seconds. No credit card and no sales call. Inspect 50 verified parent
-              accounts with live proof links before deciding anything.
+              Takes 30 seconds. No credit card and no sales call. Inspect 50 enriched parent
+              accounts with live proof links before we build your own updating database.
             </p>
           </div>
         </ScrollReveal>

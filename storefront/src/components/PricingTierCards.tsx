@@ -11,7 +11,7 @@ const PROVEN_FEATURES = [
   "Full verified territory (typically 500–10,000+ parent companies) with zero per-row fees",
   "Local branches and LLCs rolled up cleanly under true parent companies",
   "Up to 5 custom columns showing why each company fits, with source links",
-  "HubSpot, Salesforce, Clay, CSV, plus private REST API & MCP key included",
+  "HubSpot, Salesforce, Postgres/Supabase, Clay, CSV, plus private REST API & MCP key included",
 ];
 
 const CUSTOM_FEATURES = [
@@ -19,7 +19,7 @@ const CUSTOM_FEATURES = [
   "Brand-new public records, trade directories, and custom website checks wired for you",
   "Up to 5 custom columns verified directly on each company's live website",
   "Verified domains, leadership pages, and target buyer titles ready for your email tool",
-  "HubSpot, Salesforce, Clay, CSV, plus private REST API & MCP key included",
+  "HubSpot, Salesforce, Postgres/Supabase, Clay, CSV, plus private REST API & MCP key included",
 ];
 
 const SYNC_HIGHLIGHTS = [
@@ -49,8 +49,9 @@ export function PricingTierCards() {
                   <span className="text-[#2e6f40] font-semibold">+$1,500/mo</span>
                 </div>
                 <p className="text-xs text-[#5c5852] mt-0.5 leading-relaxed">
-                  Keep your database fresh every Monday with new openings, expansions, and up to
-                  5,000 monthly API/MCP lookups. Cancel anytime and keep 100% of delivered records.
+                  Keep your own database updating automatically every Monday with new openings,
+                  expansions, and up to 5,000 monthly API/MCP lookups. Cancel anytime and keep 100%
+                  of delivered records.
                 </p>
               </div>
             </div>

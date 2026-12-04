@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 
-export const alt = "sales autonomy — Own the custom account data other providers miss.";
+export const alt =
+  "sales autonomy — Enriched account data, owned in your own updating database.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -27,8 +28,8 @@ async function loadOgFonts() {
 const PROMISES = [
   "50 Free Sample Accounts",
   "5 Custom Fit Columns",
-  "No New Dashboard",
-  "CRM · Clay · API · MCP",
+  "100% Owned Database",
+  "Updated Every Monday",
 ];
 
 export default async function Image() {
@@ -158,7 +159,7 @@ export default async function Image() {
               letterSpacing: "0.005em",
             }}
           >
-            Custom Account Databases · Live in 5–7 or 14 Days
+            Enriched Account Databases · Live in 5–7 or 14 Days
           </div>
 
           {/* Primary Hero Headline in Newsreader Display Medium */}
@@ -166,15 +167,15 @@ export default async function Image() {
             style={{
               fontFamily: "Newsreader",
               fontWeight: 500,
-              fontSize: "74px",
-              lineHeight: 1.04,
+              fontSize: "68px",
+              lineHeight: 1.05,
               letterSpacing: "-0.026em",
               color: "#141413",
               maxWidth: "1020px",
               marginBottom: "22px",
             }}
           >
-            Own the custom account data other providers miss.
+            Enriched account data, owned in your own updating database.
           </div>
 
           {/* Hero Subheadline in Inter Regular */}
@@ -182,15 +183,15 @@ export default async function Image() {
             style={{
               fontFamily: "Inter",
               fontWeight: 400,
-              fontSize: "27px",
+              fontSize: "26px",
               lineHeight: 1.42,
               color: "#5c5852",
-              maxWidth: "920px",
+              maxWidth: "940px",
               letterSpacing: "-0.012em",
             }}
           >
-            Built from scratch for your market, continuously enriched, and synced weekly to your
-            source of truth.
+            Built for your market, enriched with the exact facts you sell on, and updated weekly
+            inside your own CRM, database, Clay, or API.
           </div>
         </div>
 

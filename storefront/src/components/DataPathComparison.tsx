@@ -16,8 +16,8 @@ import {
 const OLD_WAY_STEPS = [
   {
     step: '01',
-    title: 'Messy CRM & Generic Lists',
-    desc: 'Broad exports, disconnected spreadsheets, and local sites scattered across duplicate records.',
+    title: 'Rented Lists & Messy CRM',
+    desc: 'Shared vendor exports, annual lock-in, and local sites scattered across duplicate records.',
   },
   {
     step: '02',
@@ -47,8 +47,8 @@ const ENGINE_RULES = [
 
 const DESTINATIONS = [
   { name: 'HubSpot & Salesforce', note: 'Safe CRM updates—never overwrites rep notes' },
-  { name: 'Clay Tables & Webhooks', note: 'Verified domains and facts synced every Monday' },
-  { name: 'REST API & Private MCP', note: 'Live access for ops workflows and AI agents' },
+  { name: 'Your Own DB (Postgres / Supabase)', note: 'Full enriched tables you own with zero lock-in' },
+  { name: 'Clay, Webhooks & REST / MCP', note: 'Live sync for ops workflows and AI agents' },
   { name: 'Monday Digest & CSV', note: 'Clear summary of every weekly market change' },
 ];
 
@@ -66,7 +66,7 @@ export function DataPathComparison() {
         <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <div className="inline-flex items-center gap-2 text-xs font-medium text-[#6b665e]">
             <span className="w-2 h-2 rounded-full bg-[#b91c1c]/65" />
-            <span>The Messy Way Today · Manual &amp; Fragmented</span>
+            <span>The Old Way Today · Rented Lists &amp; Manual Digging</span>
           </div>
           <span className="text-xs text-[#6b665e]">What most sales teams burn hours doing</span>
         </div>
@@ -117,7 +117,7 @@ export function DataPathComparison() {
         <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-black/[0.08]">
           <div className="inline-flex items-center gap-2 text-xs font-medium text-[#141413]">
             <span className="w-2 h-2 rounded-full bg-[#2e6f40]" />
-            <span>With sales autonomy · Dedicated Data Engineering Behind Your CRM</span>
+            <span>With sales autonomy · Your Own Self-Updating Account Database</span>
           </div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.08] text-xs font-medium text-[#141413]">
             <RefreshCw className="w-3.5 h-3.5 text-[#2e6f40]" />
@@ -166,7 +166,7 @@ export function DataPathComparison() {
                 <span>2. Clean, Group &amp; Verify</span>
               </div>
               <h3 className="text-lg font-serif font-medium text-white mb-3 leading-snug">
-                Only qualified accounts get through.
+                Only enriched, qualified accounts get through.
               </h3>
               <ul className="space-y-2.5 text-xs text-[#faf9f5]/90">
                 {ENGINE_RULES.map((rule) => (
@@ -192,12 +192,12 @@ export function DataPathComparison() {
             <ArrowDown className="lg:hidden w-5 h-5" />
           </div>
 
-          {/* STAGE 3: YOUR SOURCE OF TRUTH */}
+          {/* STAGE 3: YOUR OWN UPDATING DATABASE */}
           <div className="rounded-2xl bg-[#faf9f5] border border-black/[0.08] p-5 flex flex-col justify-between">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5c5852] mb-3">
                 <Database className="w-3.5 h-3.5 text-[#141413]" />
-                <span>3. Your Source of Truth</span>
+                <span>3. Your Own Updating Database</span>
               </div>
               <div className="space-y-2">
                 {DESTINATIONS.map((dest) => (
@@ -212,7 +212,7 @@ export function DataPathComparison() {
               </div>
             </div>
             <div className="pt-3 mt-4 border-t border-black/[0.07] text-[11px] text-[#6b665e]">
-              No new dashboard to log into
+              100% owned inside your stack—no new dashboard
             </div>
           </div>
         </div>
@@ -222,12 +222,12 @@ export function DataPathComparison() {
           <div className="flex items-start sm:items-center gap-2">
             <RefreshCw className="w-3.5 h-3.5 text-[#2e6f40] shrink-0 mt-0.5 sm:mt-0" />
             <span>
-              <strong className="text-[#141413] font-medium">Weekly sync loop:</strong> New
-              openings, permits, software changes, and acquisitions refresh automatically every
+              <strong className="text-[#141413] font-medium">Weekly auto-updates:</strong> New
+              openings, permits, software changes, and acquisitions refresh your database every
               Monday.
             </span>
           </div>
-          <span className="text-[#141413] font-medium shrink-0">100% yours to own</span>
+          <span className="text-[#141413] font-medium shrink-0">100% yours to keep</span>
         </div>
       </motion.div>
     </div>

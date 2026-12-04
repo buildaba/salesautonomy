@@ -11,15 +11,15 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.salesautonomy.com"),
   title: {
-    default: "sales autonomy — Custom Account Data",
+    default: "sales autonomy — Enriched Account Data, Owned in Your Own Updating Database",
     template: "%s | sales autonomy",
   },
   description:
-    "Own the custom account data other providers miss. Built from scratch for your market, continuously enriched, and synced weekly to your source of truth.",
+    "Enriched account data, owned in your own updating database. Built from scratch for your market, verified with proof links, and updated weekly inside your own CRM, database, Clay, or API.",
   openGraph: {
-    title: "sales autonomy — Custom Account Data",
+    title: "sales autonomy — Enriched Account Data, Owned in Your Own Updating Database",
     description:
-      "Own the custom account data other providers miss. Built from scratch for your market, continuously enriched, and synced weekly to your source of truth.",
+      "Enriched account data, owned in your own updating database. Built from scratch for your market, verified with proof links, and updated weekly inside your own CRM, database, Clay, or API.",
     url: "https://www.salesautonomy.com",
     siteName: "sales autonomy",
     locale: "en_US",
@@ -27,9 +27,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "sales autonomy — Custom Account Data",
+    title: "sales autonomy — Enriched Account Data, Owned in Your Own Updating Database",
     description:
-      "Own the custom account data other providers miss. Built from scratch for your market, continuously enriched, and synced weekly to your source of truth.",
+      "Enriched account data, owned in your own updating database. Built from scratch for your market, verified with proof links, and updated weekly inside your own CRM, database, Clay, or API.",
   },
 };
 
@@ -79,8 +79,8 @@ export default async function RootLayout({
                     <SalesAutonomyWordmark className="text-[22px]" />
                   </Link>
                   <p className="text-sm text-[#5c5852] leading-relaxed mb-5">
-                    Custom company databases built for your market, verified from public records,
-                    and synced weekly straight into HubSpot, Salesforce, Clay, CSV, or API.
+                    Enriched account databases built for your market, verified from public records,
+                    and updated weekly inside your own database, CRM, Clay, or API.
                   </p>
                   <Link
                     href="/pilot"
@@ -209,7 +209,10 @@ export default async function RootLayout({
                   &copy; {new Date().getFullYear()} sales autonomy &middot; Custom B2B Company Data
                   &middot; B2B Research Only (Non-FCRA).
                 </p>
-                <p>Built to plug straight into HubSpot, Salesforce, Clay, CSV, API, and MCP.</p>
+                <p>
+                  Built to live inside HubSpot, Salesforce, Postgres/Supabase, Clay, CSV, API, and
+                  MCP.
+                </p>
               </div>
             </div>
           </footer>

@@ -91,23 +91,23 @@ const STEPS = [
   {
     step: '02',
     timing: '5–7 or 14 Days · Full Build',
-    title: 'We build your full database',
+    title: 'We build your enriched database',
     body: 'Start from one of our 8 proven verticals (5–7 days) or commission a brand-new niche from scratch (14 days), verified to your 5 custom columns.',
     outcomes: [
-      'Complete custom account database with verified domains',
+      'Complete enriched account database with verified domains',
       'Up to 5 custom-researched fields per company',
-      'Delivered to HubSpot, Salesforce, Clay, CSV, or API',
+      'Delivered to your CRM, Postgres/Supabase, Clay, CSV, or API',
     ],
   },
   {
     step: '03',
     timing: 'Every Monday · Optional',
-    title: 'Fresh updates sync weekly',
-    body: 'New openings, expansions, permits, software shifts, and acquisitions sync straight to your source of truth every Monday morning.',
+    title: 'Your database updates weekly',
+    body: 'New openings, expansions, permits, software shifts, and acquisitions sync straight into your own database or CRM every Monday morning.',
     outcomes: [
       'Only new and changed accounts synced—zero clutter',
       'Closed or acquired companies flagged automatically',
-      'Cancel monthly sync anytime and keep 100% of your data',
+      'Cancel monthly sync anytime and keep 100% of your database',
     ],
   },
 ];
@@ -115,7 +115,7 @@ const STEPS = [
 const FAQS: FAQItem[] = [
   {
     q: 'Do we have to learn or log into another dashboard?',
-    a: 'No. We push clean company records straight into HubSpot, Salesforce, Clay, CSV sheets, REST API, or Claude and ChatGPT.',
+    a: 'No. Your enriched account data lives inside the tools you already own—HubSpot, Salesforce, Postgres/Supabase, Clay, CSV sheets, REST API, or Claude and ChatGPT.',
   },
   {
     q: 'Do you sell personal contact emails, or how do we find contacts?',
@@ -149,20 +149,20 @@ export default function HomePage() {
           <div className="max-w-3xl">
             <ScrollReveal delay={0}>
               <PremiumPill className="mb-7">
-                Custom Account Databases &middot; Live in 5&ndash;7 or 14 Days
+                Enriched Account Databases &middot; Live in 5&ndash;7 or 14 Days
               </PremiumPill>
             </ScrollReveal>
 
             <ScrollReveal delay={0.07}>
               <h1 className="text-4xl sm:text-6xl lg:text-[4.15rem] font-serif font-medium tracking-[-0.024em] leading-[1.05] text-[#141413] mb-6">
-                Own the custom account data other providers miss.
+                Enriched account data, owned in your own updating database.
               </h1>
             </ScrollReveal>
 
             <ScrollReveal delay={0.14}>
               <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed max-w-2xl mb-9">
-                Built from scratch for your market, continuously enriched, and synced weekly to your
-                source of truth.
+                Built from scratch for your market, enriched with the exact facts you sell on, and
+                updated automatically inside your own database or CRM&mdash;100% yours to keep.
               </p>
             </ScrollReveal>
 
@@ -192,7 +192,7 @@ export default function HomePage() {
                 {
                   icon: FileCheck2,
                   title: 'Test 50 Accounts Free',
-                  desc: 'Inspect 50 real accounts from your market in 48 hours before paying a dollar.',
+                  desc: 'Inspect 50 enriched accounts from your market in 48 hours before paying a dollar.',
                 },
                 {
                   icon: Database,
@@ -201,8 +201,8 @@ export default function HomePage() {
                 },
                 {
                   icon: RefreshCw,
-                  title: 'No New Dashboard',
-                  desc: 'Lands straight in HubSpot, Salesforce, Clay, CSV, or API—no new tool to learn.',
+                  title: 'Your Own Updating Database',
+                  desc: 'Lives in your CRM, Postgres/Supabase, Clay, or API. Updates weekly and stays 100% yours.',
                 },
                 {
                   icon: Clock,
@@ -238,10 +238,10 @@ export default function HomePage() {
             <div className="max-w-2xl mb-12">
               <p className="text-xs font-medium text-[#5c5852] mb-2">Real Output</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                See what actually lands in your CRM.
+                See what lands in your database.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Click through real companies pulled, merged, and verified by our pipeline—complete
+                Click through real companies pulled, enriched, and verified by our pipeline—complete
                 with live domains and public source links.
               </p>
             </div>
@@ -260,13 +260,12 @@ export default function HomePage() {
             <div className="max-w-2xl mb-12">
               <p className="text-xs font-medium text-[#5c5852] mb-2">How the Data Flows</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                Stop digging through messy CRM data. Let us run the pipeline.
+                Stop renting stale lists. Own an updating account database.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Think of us as a dedicated data engineering team behind your CRM. We build a custom
-                account database from public records and live websites. We merge duplicates, verify
-                the exact facts that qualify each company, and sync weekly updates straight into
-                your tools.
+                Think of us as a dedicated data engineering team behind your stack. We build your
+                enriched account database from public records and live websites, merge duplicates,
+                and sync weekly updates straight into your own database or CRM.
               </p>
             </div>
           </ScrollReveal>
