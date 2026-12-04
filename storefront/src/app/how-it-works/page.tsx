@@ -11,9 +11,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "How It Works — Your Own Updating Account Database in 5–7 or 14 Days | Sales Autonomy",
+  title: "How It Works — Custom Account Databases in 5–7 or 14 Days | Sales Autonomy",
   description:
-    "Approve 50 free enriched sample accounts in 48 hours. We build your own updating account database in 5–7 or 14 days and sync weekly updates into your CRM, database, or Clay.",
+    "Approve 50 free enriched sample accounts in 48 hours. We build a live account database you own in 5–7 or 14 days and sync fresh updates every Monday.",
 };
 
 const THREE_PHASES = [
@@ -29,8 +29,8 @@ const THREE_PHASES = [
   },
   {
     num: "Step 03 · Every Monday · Optional $1,500/mo",
-    title: "Your database updates automatically",
-    body: "New openings, added locations, major permits, software shifts, and ownership changes sync straight into your own database every Monday. Cancel anytime and keep 100% of every record.",
+    title: "Fresh updates sync automatically",
+    body: "New openings, added locations, major permits, software shifts, and ownership changes sync straight into your database every Monday. Cancel anytime and keep every record forever.",
   },
 ];
 
@@ -110,11 +110,11 @@ export default function HowItWorksPage() {
             How It Works · Proven Verticals in 5–7 Days · Custom Builds in 14 Days
           </p>
           <h1 className="text-4xl sm:text-5xl md:text-[3.5rem] font-serif tracking-tight leading-[1.08] text-[#141413] font-medium mb-5">
-            How we build your own updating account database.
+            How we build a live account database you own.
           </h1>
           <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed mb-8">
             Public records and live websites hold facts generic tools miss. We pull, enrich, and
-            verify every account—then sync weekly updates straight into a database you own.
+            verify every account—then sync Monday updates straight into your database or CRM.
           </p>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <Link
@@ -158,7 +158,7 @@ export default function HowItWorksPage() {
       <section className="py-20 px-6 max-w-6xl mx-auto border-b border-black/10">
         <div className="max-w-2xl mb-12">
           <p className="text-xs font-medium text-[#2e6f40] mb-2">
-            100% Owned Inside Your Stack · Four Delivery Surfaces
+            Yours to Own · Four Delivery Surfaces
           </p>
           <h2 className="text-3xl sm:text-4xl font-serif tracking-tight text-[#141413] font-medium mb-3">
             Your enriched database lands inside the tools you own.

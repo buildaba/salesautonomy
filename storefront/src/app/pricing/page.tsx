@@ -28,7 +28,7 @@ const COST_COMPARISONS = [
   {
     name: "Sales Autonomy",
     price: "$3,500–$4,500 once",
-    body: "Enriched account data built to your rules, verified with proof links, live in 5–14 days, and owned forever in your own updating database.",
+    body: "Enriched account data built to your rules, verified with proof links, live in 5–14 days, and yours to keep forever.",
     highlight: true,
   },
 ];
@@ -67,9 +67,9 @@ export default function PricingPage() {
               Pick a ready vertical or build from scratch.
             </h1>
             <p className="text-base text-[#5c5852] leading-relaxed">
-              Approve 50 enriched accounts from your target market in 48 hours before paying a
-              dollar. Stop renting stale lists&mdash;your updating database lands in your own stack
-              and stays 100% yours.
+              Approve 50 enriched accounts from your market in 48 hours before paying a dollar.
+              Stop renting stale lists&mdash;your live database lands inside your stack and stays
+              yours forever.
             </p>
           </div>
         </ScrollReveal>
@@ -164,8 +164,8 @@ export default function PricingPage() {
               body: "We never run outbound campaigns or compete for your clients. White-label delivery and written non-solicitation are available.",
             },
             {
-              code: "03 · Owned Database",
-              title: "Your Own Updating Database",
+              code: "03 · Live & Owned",
+              title: "Yours to Keep Forever",
               body: "Delivered straight to HubSpot, Salesforce, Postgres/Supabase, Clay, CSV, REST API, or private MCP. Pause weekly updates anytime and keep every record.",
             },
           ].map((card, idx) => (

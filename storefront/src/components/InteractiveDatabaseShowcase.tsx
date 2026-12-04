@@ -34,10 +34,10 @@ const TABS = [
   {
     id: 'delivery',
     stepLabel: '03 · Automatic Updates',
-    windowTitle: 'Your Own Updating Database',
-    title: 'Updated Weekly Inside Your Database',
+    windowTitle: 'Live Database Updates',
+    title: 'Kept Fresh Inside Your Stack',
     description:
-      'Every Monday, new companies and verified changes sync straight into your own database, CRM, Clay, or AI tools—and stay 100% yours.',
+      'Every Monday, new companies and verified changes sync straight into your database, CRM, Clay, or AI tools—and stay yours forever.',
     icon: RefreshCw,
   },
 ];

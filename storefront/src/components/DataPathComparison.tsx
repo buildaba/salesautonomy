@@ -117,7 +117,7 @@ export function DataPathComparison() {
         <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-black/[0.08]">
           <div className="inline-flex items-center gap-2 text-xs font-medium text-[#141413]">
             <span className="w-2 h-2 rounded-full bg-[#2e6f40]" />
-            <span>With sales autonomy · Your Own Self-Updating Account Database</span>
+            <span>With sales autonomy · A Live Account Database You Own</span>
           </div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.08] text-xs font-medium text-[#141413]">
             <RefreshCw className="w-3.5 h-3.5 text-[#2e6f40]" />
@@ -192,12 +192,12 @@ export function DataPathComparison() {
             <ArrowDown className="lg:hidden w-5 h-5" />
           </div>
 
-          {/* STAGE 3: YOUR OWN UPDATING DATABASE */}
+          {/* STAGE 3: YOUR OWN LIVE DATABASE */}
           <div className="rounded-2xl bg-[#faf9f5] border border-black/[0.08] p-5 flex flex-col justify-between">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5c5852] mb-3">
                 <Database className="w-3.5 h-3.5 text-[#141413]" />
-                <span>3. Your Own Updating Database</span>
+                <span>3. Your Own Live Database</span>
               </div>
               <div className="space-y-2">
                 {DESTINATIONS.map((dest) => (
@@ -212,7 +212,7 @@ export function DataPathComparison() {
               </div>
             </div>
             <div className="pt-3 mt-4 border-t border-black/[0.07] text-[11px] text-[#6b665e]">
-              100% owned inside your stack—no new dashboard
+              Yours to keep—no new dashboard to learn
             </div>
           </div>
         </div>

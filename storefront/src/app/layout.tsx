@@ -11,15 +11,15 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.salesautonomy.com"),
   title: {
-    default: "sales autonomy — Enriched Account Data, Owned in Your Own Updating Database",
+    default: "sales autonomy — Custom Account Data You Own",
     template: "%s | sales autonomy",
   },
   description:
-    "Enriched account data, owned in your own updating database. Built from scratch for your market, verified with proof links, and updated weekly inside your own CRM, database, Clay, or API.",
+    "Own the custom account data other providers miss. Enriched with the facts you sell on, kept fresh every Monday, and synced into a database or CRM you own.",
   openGraph: {
-    title: "sales autonomy — Enriched Account Data, Owned in Your Own Updating Database",
+    title: "sales autonomy — Custom Account Data You Own",
     description:
-      "Enriched account data, owned in your own updating database. Built from scratch for your market, verified with proof links, and updated weekly inside your own CRM, database, Clay, or API.",
+      "Own the custom account data other providers miss. Enriched with the facts you sell on, kept fresh every Monday, and synced into a database or CRM you own.",
     url: "https://www.salesautonomy.com",
     siteName: "sales autonomy",
     locale: "en_US",
@@ -27,9 +27,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "sales autonomy — Enriched Account Data, Owned in Your Own Updating Database",
+    title: "sales autonomy — Custom Account Data You Own",
     description:
-      "Enriched account data, owned in your own updating database. Built from scratch for your market, verified with proof links, and updated weekly inside your own CRM, database, Clay, or API.",
+      "Own the custom account data other providers miss. Enriched with the facts you sell on, kept fresh every Monday, and synced into a database or CRM you own.",
   },
 };
 
@@ -79,8 +79,8 @@ export default async function RootLayout({
                     <SalesAutonomyWordmark className="text-[22px]" />
                   </Link>
                   <p className="text-sm text-[#5c5852] leading-relaxed mb-5">
-                    Enriched account databases built for your market, verified from public records,
-                    and updated weekly inside your own database, CRM, Clay, or API.
+                    Custom enriched account databases built for your market, kept fresh every
+                    Monday, and owned inside your database, CRM, Clay, or API.
                   </p>
                   <Link
                     href="/pilot"

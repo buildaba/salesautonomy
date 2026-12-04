@@ -91,23 +91,23 @@ const STEPS = [
   {
     step: '02',
     timing: '5–7 or 14 Days · Full Build',
-    title: 'We build your enriched database',
-    body: 'Start from one of our 8 proven verticals (5–7 days) or commission a brand-new niche from scratch (14 days), verified to your 5 custom columns.',
+    title: 'We build your full database',
+    body: 'Start from one of our 8 proven verticals (5–7 days) or commission a brand-new niche from scratch (14 days), enriched with your 5 custom columns.',
     outcomes: [
       'Complete enriched account database with verified domains',
       'Up to 5 custom-researched fields per company',
-      'Delivered to your CRM, Postgres/Supabase, Clay, CSV, or API',
+      'Delivered to HubSpot, Salesforce, Postgres/Supabase, Clay, CSV, or API',
     ],
   },
   {
     step: '03',
     timing: 'Every Monday · Optional',
-    title: 'Your database updates weekly',
-    body: 'New openings, expansions, permits, software shifts, and acquisitions sync straight into your own database or CRM every Monday morning.',
+    title: 'Fresh updates sync weekly',
+    body: 'New openings, expansions, permits, software shifts, and acquisitions sync straight into your database or CRM every Monday morning.',
     outcomes: [
       'Only new and changed accounts synced—zero clutter',
       'Closed or acquired companies flagged automatically',
-      'Cancel monthly sync anytime and keep 100% of your database',
+      'Cancel monthly sync anytime and keep every record forever',
     ],
   },
 ];
@@ -149,20 +149,20 @@ export default function HomePage() {
           <div className="max-w-3xl">
             <ScrollReveal delay={0}>
               <PremiumPill className="mb-7">
-                Enriched Account Databases &middot; Live in 5&ndash;7 or 14 Days
+                Custom Account Databases &middot; Live in 5&ndash;7 or 14 Days
               </PremiumPill>
             </ScrollReveal>
 
             <ScrollReveal delay={0.07}>
               <h1 className="text-4xl sm:text-6xl lg:text-[4.15rem] font-serif font-medium tracking-[-0.024em] leading-[1.05] text-[#141413] mb-6">
-                Enriched account data, owned in your own updating database.
+                Own the custom account data other providers miss.
               </h1>
             </ScrollReveal>
 
             <ScrollReveal delay={0.14}>
               <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed max-w-2xl mb-9">
-                Built from scratch for your market, enriched with the exact facts you sell on, and
-                updated automatically inside your own database or CRM&mdash;100% yours to keep.
+                Built from scratch for your market. Enriched with the facts you sell on, kept fresh
+                every Monday, and synced into a database or CRM you own.
               </p>
             </ScrollReveal>
 
@@ -201,8 +201,8 @@ export default function HomePage() {
                 },
                 {
                   icon: RefreshCw,
-                  title: 'Your Own Updating Database',
-                  desc: 'Lives in your CRM, Postgres/Supabase, Clay, or API. Updates weekly and stays 100% yours.',
+                  title: 'A Live Database You Own',
+                  desc: 'Lives in HubSpot, Salesforce, Postgres/Supabase, Clay, or API. Updates every Monday and stays yours forever.',
                 },
                 {
                   icon: Clock,
@@ -260,12 +260,12 @@ export default function HomePage() {
             <div className="max-w-2xl mb-12">
               <p className="text-xs font-medium text-[#5c5852] mb-2">How the Data Flows</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                Stop renting stale lists. Own an updating account database.
+                Stop renting stale lists. Own a database that updates itself.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Think of us as a dedicated data engineering team behind your stack. We build your
-                enriched account database from public records and live websites, merge duplicates,
-                and sync weekly updates straight into your own database or CRM.
+                Think of us as a dedicated data engineering team behind your stack. We pull and
+                enrich company records from public filings and live websites, merge duplicates, and
+                sync weekly changes straight into your database or CRM.
               </p>
             </div>
           </ScrollReveal>

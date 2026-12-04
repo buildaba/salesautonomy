@@ -49,9 +49,8 @@ export function PricingTierCards() {
                   <span className="text-[#2e6f40] font-semibold">+$1,500/mo</span>
                 </div>
                 <p className="text-xs text-[#5c5852] mt-0.5 leading-relaxed">
-                  Keep your own database updating automatically every Monday with new openings,
-                  expansions, and up to 5,000 monthly API/MCP lookups. Cancel anytime and keep 100%
-                  of delivered records.
+                  Keep your database fresh every Monday with new openings, expansions, and up to
+                  5,000 monthly API/MCP lookups. Cancel anytime and keep every record forever.
                 </p>
               </div>
             </div>

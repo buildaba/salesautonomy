@@ -10,9 +10,9 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest) {
   const origin = resolvePublicOrigin(req);
 
-  const content = `# Sales Autonomy — Enriched Account Data, Owned in Your Own Updating Database
+  const content = `# Sales Autonomy — Custom Account Data You Own
 
-> Sales Autonomy (${origin}) builds enriched account databases you own inside your own CRM, Postgres/Supabase database, Clay workspace, or API. Every build delivers parent-grouped companies, up to 5 custom-researched columns, live source links, verified domains, optional Monday auto-updates, and private REST + MCP access. Zero personal emails stored or resold.
+> Sales Autonomy (${origin}) builds enriched account databases kept fresh every Monday and delivered straight into a database, CRM, Clay workspace, or API you own. Every build delivers parent-grouped companies, up to 5 custom-researched columns, live source links, verified domains, optional Monday updates, and private REST + MCP access. Zero personal emails stored or resold.
 
 ## Pricing & Offer
 - **Free 50-Account Sample ($0 · 48 Hours):** Check real accuracy and columns before paying anything (${origin}/pilot).

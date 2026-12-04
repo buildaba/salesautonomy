@@ -2,8 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 
-export const alt =
-  "sales autonomy — Enriched account data, owned in your own updating database.";
+export const alt = "sales autonomy — Own the custom account data other providers miss.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -28,7 +27,7 @@ async function loadOgFonts() {
 const PROMISES = [
   "50 Free Sample Accounts",
   "5 Custom Fit Columns",
-  "100% Owned Database",
+  "Yours to Own Forever",
   "Updated Every Monday",
 ];
 
@@ -159,7 +158,7 @@ export default async function Image() {
               letterSpacing: "0.005em",
             }}
           >
-            Enriched Account Databases · Live in 5–7 or 14 Days
+            Custom Account Databases · Live in 5–7 or 14 Days
           </div>
 
           {/* Primary Hero Headline in Newsreader Display Medium */}
@@ -167,15 +166,15 @@ export default async function Image() {
             style={{
               fontFamily: "Newsreader",
               fontWeight: 500,
-              fontSize: "68px",
-              lineHeight: 1.05,
+              fontSize: "74px",
+              lineHeight: 1.04,
               letterSpacing: "-0.026em",
               color: "#141413",
               maxWidth: "1020px",
               marginBottom: "22px",
             }}
           >
-            Enriched account data, owned in your own updating database.
+            Own the custom account data other providers miss.
           </div>
 
           {/* Hero Subheadline in Inter Regular */}
@@ -190,8 +189,8 @@ export default async function Image() {
               letterSpacing: "-0.012em",
             }}
           >
-            Built for your market, enriched with the exact facts you sell on, and updated weekly
-            inside your own CRM, database, Clay, or API.
+            Built from scratch for your market. Enriched with the facts you sell on, kept fresh
+            every Monday, and synced into a database or CRM you own.
           </div>
         </div>
 

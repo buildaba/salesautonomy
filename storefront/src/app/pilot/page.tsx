@@ -262,7 +262,7 @@ function FreeSampleFormInner() {
             </h1>
             <p className="text-base text-[#5c5852] mt-3 leading-relaxed">
               Takes 30 seconds. No credit card and no sales call. Inspect 50 enriched parent
-              accounts with live proof links before we build your own updating database.
+              accounts with live proof links before we build your full database.
             </p>
           </div>
         </ScrollReveal>
