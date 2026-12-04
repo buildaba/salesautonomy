@@ -16,7 +16,7 @@ import {
   Play,
   Download,
   Sparkles,
-  Award,
+  FileText,
 } from "lucide-react";
 import { TurnstileWidget, isTurnstileClientEnabled } from "@/components/TurnstileWidget";
 
@@ -402,7 +402,7 @@ curl -s "${origin}/api/v1/usage" \\
               href="/pilot"
               className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors shrink-0 self-start md:self-auto"
             >
-              <span>Request 50 Free Accounts</span>
+              <span>Start Market Diagnostic</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -445,7 +445,7 @@ curl -s "${origin}/api/v1/usage" \\
               type="text"
               value={sandboxCompany}
               onChange={(e) => setSandboxCompany(e.target.value)}
-              placeholder="Company or agency (optional)"
+              placeholder="Company name (optional)"
               aria-label="Company name"
               className="sm:col-span-4 bg-[#faf9f5] border border-black/14 rounded-xl px-4 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
             />
@@ -909,11 +909,11 @@ curl -s "${origin}/api/v1/usage" \\
               <ul className="space-y-2 text-xs sm:text-sm text-[#141413] mb-6">
                 <li className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                  <span>Need a new API key, key rotation, or a separate agency client workspace?</span>
+                  <span>Need a new API key, key rotation, or a dedicated territory workspace?</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
-                  <span>Want custom CRM field labels for an agency client?</span>
+                  <span>Want custom CRM field labels mapped to your HubSpot or Salesforce schema?</span>
                 </li>
               </ul>
             </div>
@@ -934,29 +934,37 @@ curl -s "${origin}/api/v1/usage" \\
           </div>
         </div>
 
-        {/* Builder Bounty & Partner Strip */}
+        {/* Executive Market Diagnostic Strip */}
         <div className="bg-[#f5f2ea] border border-black/12 rounded-2xl p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5 max-w-2xl">
             <div className="w-9 h-9 rounded-xl bg-white border border-black/10 flex items-center justify-center text-[#2e6f40] shrink-0 mt-0.5">
-              <Award className="w-5 h-5" />
+              <FileText className="w-5 h-5" />
             </div>
             <div>
               <div className="text-sm font-semibold text-[#141413] mb-0.5">
-                Building a Clay table or n8n workflow with your sandbox key?
+                Ready for a complete Market &amp; Signal Diagnostic?
               </div>
               <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed">
-                Earn $250–$500 cash or 1,000 free lookups in our Builder Bounty, or join our Agency
-                Partner track for 20% recurring commission.
+                Start with a $2,500 Executive Diagnostic—100% credited toward a $20,000 90-Day
+                Pilot signed within 30 days—or inspect our live sample readout room first.
               </p>
             </div>
           </div>
-          <Link
-            href="/partners"
-            className="min-h-[42px] px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs font-medium inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
-          >
-            <span>Explore Partner Tracks</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          <div className="flex flex-wrap gap-2.5 shrink-0">
+            <Link
+              href="/brief/demo-healthcare"
+              className="min-h-[42px] px-4 py-2.5 rounded-xl bg-white border border-black/14 hover:bg-[#faf9f5] text-[#141413] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <span>Sample Brief</span>
+            </Link>
+            <Link
+              href="/pilot"
+              className="min-h-[42px] px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <span>Start Diagnostic</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
       </div>
     </div>

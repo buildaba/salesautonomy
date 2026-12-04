@@ -4,22 +4,21 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Award,
+  Briefcase,
   Check,
-  Code2,
+  Compass,
   Handshake,
-  KeyRound,
   AlertCircle,
-  Sparkles,
+  FileText,
 } from "lucide-react";
 import { TurnstileWidget, isTurnstileClientEnabled } from "@/components/TurnstileWidget";
 
-type PartnerTrack = "builder_bounty" | "agency_partner" | "tech_partner";
+type PartnerTrack = "pe_operating_partner" | "cro_advisor" | "gtm_partner";
 
 interface TrackDefinition {
   id: PartnerTrack;
   badge: string;
-  reward: string;
+  highlight: string;
   title: string;
   summary: string;
   bullets: string[];
@@ -27,71 +26,71 @@ interface TrackDefinition {
   urlFieldLabel: string;
   urlPlaceholder: string;
   notesPlaceholder: string;
-  icon: typeof Award;
+  icon: typeof Briefcase;
 }
 
 const PARTNER_TRACKS: TrackDefinition[] = [
   {
-    id: "builder_bounty",
-    badge: "Track 01 · Open to Any GTM Engineer",
-    reward: "$250–$500 Cash or 1,000 Free Lookups",
-    title: "Builder Bounty",
+    id: "pe_operating_partner",
+    badge: "Track 01 · Private Equity & Holding Groups",
+    highlight: "Portfolio-Wide Market Diagnostics",
+    title: "PE Operating Partners",
     summary:
-      "Build a Clay table, n8n workflow, or short demo feeding our company data into LeadMagic, Instantly, or Smartlead.",
+      "Deploy verified parent-company maps and buying signals across B2B portfolio companies without bloating headcount.",
     bullets: [
-      "Earn $250–$500 cash or 1,000 free lookups after review.",
-      "Start right now with a free 50-lookup/month test key on our API Access page.",
-      "Submit a public Clay template, n8n JSON file, or Loom demo link.",
+      "Standardize TAM coverage audits across multiple portfolio companies.",
+      "Deliver private executive readout briefs with clickable public source links.",
+      "Every $2,500 Executive Diagnostic credits 100% toward a $20,000 90-Day Pilot.",
     ],
-    ctaLabel: "Submit a Builder Bounty",
-    urlFieldLabel: "Clay Template, n8n Workflow, or Demo URL (optional)",
-    urlPlaceholder: "https://loom.com/... or https://github.com/...",
+    ctaLabel: "Request Portfolio Scope",
+    urlFieldLabel: "Firm or Portfolio URL (optional)",
+    urlPlaceholder: "https://yourfirm.com",
     notesPlaceholder:
-      "Share your target industry, the tools you connected (LeadMagic, Instantly, Smartlead), and whether you prefer cash or 1,000 free lookups.",
-    icon: Award,
+      "Share your portfolio focus (healthcare, industrial, logistics, field services) and how many portfolio teams need market maps.",
+    icon: Briefcase,
   },
   {
-    id: "agency_partner",
-    badge: "Track 02 · Clay & Outbound Agencies",
-    reward: "20% Recurring ($300/mo per Client)",
-    title: "Clay & Outbound Agency Partners",
+    id: "cro_advisor",
+    badge: "Track 02 · Fractional CROs & Board Advisors",
+    highlight: "Direct Principal Support",
+    title: "CRO & Revenue Advisors",
     summary:
-      "Earn 20% recurring commission ($300/mo per active client) on every $1,500/mo Weekly Sync subscription you refer.",
+      "Introduce revenue leaders tired of dirty CRM lists. We audit their real addressable market and surface missed accounts fast.",
     bullets: [
-      "Keep a public slot in our Agency Directory for buyers needing campaign help.",
-      "Pure data partner: we never run outbound campaigns or compete for your clients.",
-      "Get separate client workspaces, custom CRM field labels, and written non-solicitation.",
+      "Direct principal review within one business day—zero cold-sales handoffs.",
+      "Private Loom walkthrough and scorecard ready for board or CRO review.",
+      "Clean company data delivered directly into client-owned HubSpot, Salesforce, or Clay.",
     ],
-    ctaLabel: "Join Agency Partner Track",
-    urlFieldLabel: "Agency Website or LinkedIn URL (optional)",
-    urlPlaceholder: "https://youragency.com",
+    ctaLabel: "Introduce a Revenue Team",
+    urlFieldLabel: "Firm or LinkedIn URL (optional)",
+    urlPlaceholder: "https://linkedin.com/company/...",
     notesPlaceholder:
-      "Tell us the industries your clients sell into, your main outbound tools (Clay, Smartlead, Instantly, HubSpot), and how many active clients you serve.",
+      "Share the target market, current CRM stack, and the commercial gap your advised company wants to close.",
     icon: Handshake,
   },
   {
-    id: "tech_partner",
-    badge: "Track 03 · Workflow, Sequencer & AI Tools",
-    reward: "REST API + Native MCP",
-    title: "Technology Partners",
+    id: "gtm_partner",
+    badge: "Track 03 · Enterprise GTM & RevOps Leaders",
+    highlight: "CRM, Clay & Private API Delivery",
+    title: "GTM & RevOps Leaders",
     summary:
-      "Build native integrations for workflow tools, email platforms, and AI agents using our REST API and MCP server.",
+      "Co-scope custom signal pipelines, Monday refresh cadences, and client-direct BYOK enrichment architectures.",
     bullets: [
-      "Verified company records only—zero personal emails stored or returned.",
-      "Simple JSON responses charge 1 credit on match and 0 credits on miss.",
-      "Get direct engineering support for our REST API, MCP server, and custom connectors.",
+      "Verified operating-company records only—zero Sales Autonomy-hosted personal contacts.",
+      "Client-direct BYOK workflows covered by CCPA § 1798.140(ag) Service-Provider terms.",
+      "Private REST API, MCP server, and non-destructive HubSpot or Salesforce sync.",
     ],
-    ctaLabel: "Propose a Tech Integration",
-    urlFieldLabel: "Product or Docs URL (optional)",
-    urlPlaceholder: "https://yourproduct.com/integrations",
+    ctaLabel: "Scope a Client Engagement",
+    urlFieldLabel: "Company Website URL (optional)",
+    urlPlaceholder: "https://yourcompany.com",
     notesPlaceholder:
-      "Describe the native integration, trigger, or co-marketing play you want to build with our REST API or MCP server.",
-    icon: Code2,
+      "Describe the vertical, target account criteria, and CRM or Clay workspace architecture.",
+    icon: Compass,
   },
 ];
 
 export function PartnerProgramClient() {
-  const [selectedTrack, setSelectedTrack] = useState<PartnerTrack>("builder_bounty");
+  const [selectedTrack, setSelectedTrack] = useState<PartnerTrack>("pe_operating_partner");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [companyOrHandle, setCompanyOrHandle] = useState("");
@@ -161,7 +160,7 @@ export function PartnerProgramClient() {
         track: payload.track || selectedTrack,
         message:
           payload.message ||
-          "Application received. We review partner submissions within 2 business days.",
+          "Referral note received. A principal replies within one business day.",
       });
     } catch {
       setErrorMessage("Your connection dropped before the form finished sending. Try again.");
@@ -173,7 +172,7 @@ export function PartnerProgramClient() {
 
   return (
     <div className="space-y-14">
-      {/* 3 Partner Track Cards */}
+      {/* 3 Executive Referral Track Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {PARTNER_TRACKS.map((track) => {
           const Icon = track.icon;
@@ -198,7 +197,7 @@ export function PartnerProgramClient() {
                 </div>
 
                 <div className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#ecfdf5] border border-[#a7f3d0] text-xs font-medium text-[#2e6f40] mb-3">
-                  {track.reward}
+                  {track.highlight}
                 </div>
 
                 <h2 className="text-2xl font-serif font-medium text-[#141413] mb-2">
@@ -235,59 +234,58 @@ export function PartnerProgramClient() {
         })}
       </div>
 
-      {/* Quick Sandbox Key Callout */}
+      {/* Private Executive Readout Callout */}
       <div className="bg-[#f0eee6] border border-black/[0.11] rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
         <div className="flex items-start gap-3.5 max-w-2xl">
           <div className="w-10 h-10 rounded-xl bg-white border border-black/10 flex items-center justify-center text-[#2e6f40] shrink-0 mt-0.5">
-            <KeyRound className="w-5 h-5" />
+            <FileText className="w-5 h-5" />
           </div>
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] mb-1">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Start Building Before You Apply</span>
+            <div className="text-xs font-medium text-[#2e6f40] mb-1">
+              See What Portfolio Leadership Receives
             </div>
             <h3 className="text-xl font-serif font-medium text-[#141413] mb-1">
-              Get a free 50-lookup/month test key in 10 seconds.
+              Inspect a sample Executive Diagnostic Readout Room.
             </h3>
             <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed">
-              Test company enrichment in Clay, n8n, Claude, or our REST API right away—no credit
-              card needed.
+              Review our TAM coverage scorecard, verified CMS proof records, and 90-Day Pilot SOW
+              box before making an introduction.
             </p>
           </div>
         </div>
         <Link
-          href="/dashboard"
+          href="/brief/demo-healthcare"
           className="min-h-[46px] px-5 py-3 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
         >
-          <span>Get Free Sandbox Key</span>
+          <span>View Sample Brief</span>
           <ArrowRight className="w-4 h-4" />
         </Link>
       </div>
 
-      {/* Application Form Section */}
+      {/* Referral Form Section */}
       <section
         id="apply"
         className="scroll-mt-28 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
       >
         <div className="lg:col-span-7 bg-white border border-black/[0.11] rounded-3xl p-7 sm:p-9 shadow-[0_8px_28px_rgba(20,20,19,0.04)]">
-          <p className="text-xs font-medium text-[#2e6f40] mb-2">Partner Application</p>
+          <p className="text-xs font-medium text-[#2e6f40] mb-2">Direct Principal Intake</p>
           <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413] mb-2">
-            Apply for a track or submit your bounty.
+            Start a portfolio diagnostic or executive referral.
           </h2>
           <p className="text-sm text-[#5c5852] leading-relaxed mb-6">
-            Pick your track below and send your details. Our team reviews every submission within 2
-            business days.
+            Select your role and share brief context below. A Sales Autonomy principal responds
+            directly within one business day.
           </p>
 
           {successData ? (
             <div className="bg-[#faf9f5] border border-black/10 rounded-2xl p-6 space-y-5">
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#ecfdf5] border border-[#a7f3d0] text-xs font-medium text-[#2e6f40]">
                 <Check className="w-3.5 h-3.5" />
-                <span>Application Received · Ref #{successData.application_id.slice(0, 8)}</span>
+                <span>Note Received · Ref #{successData.application_id.slice(0, 8)}</span>
               </div>
               <div>
                 <h3 className="text-2xl font-serif font-medium text-[#141413] mb-1.5">
-                  We got your {activeTrack.title} submission.
+                  We received your {activeTrack.title} note.
                 </h3>
                 <p className="text-sm text-[#5c5852] leading-relaxed">
                   {successData.message}
@@ -295,10 +293,10 @@ export function PartnerProgramClient() {
               </div>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
-                  href="/dashboard"
+                  href="/brief/demo-healthcare"
                   className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
                 >
-                  <span>Get Free Sandbox Key</span>
+                  <span>View Sample Readout</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <button
@@ -310,7 +308,7 @@ export function PartnerProgramClient() {
                   }}
                   className="min-h-[44px] px-5 py-2.5 rounded-xl bg-white border border-black/14 hover:bg-[#f0eee6] text-[#141413] text-xs sm:text-sm font-medium cursor-pointer"
                 >
-                  Submit Another Entry
+                  Send Another Referral
                 </button>
               </div>
             </div>
@@ -319,7 +317,7 @@ export function PartnerProgramClient() {
               {/* Track Selector */}
               <div>
                 <div className="block text-xs font-medium text-[#5c5852] mb-2">
-                  Select Partner Track *
+                  Select Partner Role *
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {PARTNER_TRACKS.map((track) => {
@@ -341,11 +339,11 @@ export function PartnerProgramClient() {
                             active ? "text-[#86efac]" : "text-[#2e6f40]"
                           }`}
                         >
-                          {track.id === "builder_bounty"
-                            ? "$250–$500 / 1K lookups"
-                            : track.id === "agency_partner"
-                              ? "20% recurring ($300/mo)"
-                              : "REST API + MCP"}
+                          {track.id === "pe_operating_partner"
+                            ? "Portfolio Diagnostics"
+                            : track.id === "cro_advisor"
+                              ? "Executive Referrals"
+                              : "CRM & Clay Delivery"}
                         </div>
                       </button>
                     );
@@ -385,27 +383,27 @@ export function PartnerProgramClient() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="alex@company.com"
+                    placeholder="alex@firm.com"
                     className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
                   />
                 </div>
               </div>
 
-              {/* Company / Handle & URL */}
+              {/* Firm & URL */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label
                     htmlFor="partner-company"
                     className="block text-xs font-medium text-[#5c5852] mb-1.5"
                   >
-                    Company or Social Handle (optional)
+                    Firm or Organization (optional)
                   </label>
                   <input
                     id="partner-company"
                     type="text"
                     value={companyOrHandle}
                     onChange={(e) => setCompanyOrHandle(e.target.value)}
-                    placeholder="Northstar Outbound or @alexgtm"
+                    placeholder="Northstar Capital Partners"
                     className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413]"
                   />
                 </div>
@@ -433,7 +431,7 @@ export function PartnerProgramClient() {
                   htmlFor="partner-notes"
                   className="block text-xs font-medium text-[#5c5852] mb-1.5"
                 >
-                  Details &amp; Notes (optional)
+                  Portfolio or Client Context (optional)
                 </label>
                 <textarea
                   id="partner-notes"
@@ -467,9 +465,7 @@ export function PartnerProgramClient() {
                 className="w-full min-h-[50px] bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] font-medium py-3 px-6 rounded-xl transition-colors text-sm cursor-pointer inline-flex items-center justify-center gap-2 shadow-sm"
               >
                 <span>
-                  {submitting
-                    ? "Sending application..."
-                    : `Submit ${activeTrack.title} Application`}
+                  {submitting ? "Sending inquiry..." : `Send ${activeTrack.title} Note`}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
@@ -477,40 +473,42 @@ export function PartnerProgramClient() {
           )}
         </div>
 
-        {/* Right Side: Payout Math & Pure Corporate Guardrails */}
+        {/* Right Side: Services Ladder & Compliance Guardrails */}
         <div className="lg:col-span-5 space-y-5">
           <div className="bg-[#f5f2ea] border border-black/[0.11] rounded-3xl p-7 space-y-5">
             <div>
               <div className="text-xs font-medium text-[#2e6f40] mb-1">
-                Simple Partner Math
+                Engagement Ladder
               </div>
               <h3 className="text-2xl font-serif font-medium text-[#141413]">
-                How partner payouts work
+                How referred teams start
               </h3>
             </div>
 
             <div className="space-y-3 text-sm">
               <div className="bg-white border border-black/8 rounded-xl p-4">
                 <div className="text-xs font-medium text-[#2e6f40] mb-0.5">
-                  Builder Bounty Payout
+                  Step 01 · 7–10 Business Days
                 </div>
                 <div className="font-semibold text-[#141413]">
-                  $250–$500 cash or 1,000 free lookups
+                  $2,500 Executive Market &amp; Signal Diagnostic
                 </div>
                 <p className="text-xs text-[#5c5852] mt-1 leading-relaxed">
-                  We pay out after verifying your working Clay table, n8n workflow, or demo video.
+                  Full parent-company map, CRM gap audit, and private readout brief—100% credited
+                  toward a 90-Day Pilot signed within 30 days.
                 </p>
               </div>
 
               <div className="bg-white border border-black/8 rounded-xl p-4">
                 <div className="text-xs font-medium text-[#2e6f40] mb-0.5">
-                  Agency Weekly Sync Split
+                  Step 02 · Integrated Services SOW
                 </div>
                 <div className="font-semibold text-[#141413]">
-                  $300/mo recurring per active client (20%)
+                  $20,000 90-Day Pilot &rarr; $96k–$120k/yr Managed
                 </div>
                 <p className="text-xs text-[#5c5852] mt-1 leading-relaxed">
-                  Refer 5 clients on $1,500/mo Weekly Sync and earn $1,500/mo recurring.
+                  Delivered directly into client-owned HubSpot, Salesforce, or Clay workspaces.
+                  Bespoke referral terms arranged by written agreement.
                 </p>
               </div>
             </div>
@@ -518,30 +516,31 @@ export function PartnerProgramClient() {
 
           <div className="bg-white border border-black/[0.1] rounded-2xl p-6 space-y-2.5">
             <div className="text-xs font-semibold text-[#141413]">
-              Why Clay &amp; Outbound Teams Start With Us
+              Built for Board &amp; Legal Sign-Off
             </div>
             <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed">
-              Email finders work best when you start with clean company domains. We supply verified
-              parent-company accounts with live domains and proof links—never personal emails.
+              We deliver verified operating-company data with clickable public source links. Zero
+              personal emails stored on our servers, and clear CCPA § 1798.140(ag) Service-Provider
+              terms for client-direct BYOK workflows.
             </p>
             <div className="pt-2 flex flex-wrap gap-3 text-xs font-medium">
               <Link
-                href="/openapi.json"
+                href="/trust"
                 className="text-[#2e6f40] hover:text-[#141413] underline underline-offset-2"
               >
-                View API Spec (OpenAPI)
+                Trust &amp; Security Center
               </Link>
               <Link
-                href="/llms.txt"
+                href="/legal/dpa"
                 className="text-[#2e6f40] hover:text-[#141413] underline underline-offset-2"
               >
-                Read AI Docs (llms.txt)
+                Standard B2B DPA
               </Link>
               <Link
-                href="/dashboard"
+                href="/pilot"
                 className="text-[#2e6f40] hover:text-[#141413] underline underline-offset-2"
               >
-                Get Free Sandbox Key
+                Start a Diagnostic
               </Link>
             </div>
           </div>

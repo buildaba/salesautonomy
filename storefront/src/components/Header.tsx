@@ -12,8 +12,8 @@ export const IsometricCubesLogo = AutonomyWingLogo;
 const NAV_LINKS = [
   { label: 'Use Cases', href: '/use-cases' },
   { label: 'How It Works', href: '/how-it-works' },
+  { label: 'Live Proof', href: '/sample' },
   { label: 'Trust', href: '/trust' },
-  { label: 'Partners', href: '/partners' },
   { label: 'Pricing', href: '/pricing' },
 ];
 
@@ -51,12 +51,7 @@ export function Header() {
           className="hidden md:flex items-center gap-1 p-1 rounded-full bg-[#f0eee6]/90 border border-black/[0.07]"
         >
           {NAV_LINKS.map((item) => {
-            const isActive =
-              (item.href === '/pricing' && pathname.startsWith('/pricing')) ||
-              (item.href === '/use-cases' && pathname.startsWith('/use-cases')) ||
-              (item.href === '/how-it-works' && pathname.startsWith('/how-it-works')) ||
-              (item.href === '/trust' && pathname.startsWith('/trust')) ||
-              (item.href === '/partners' && pathname.startsWith('/partners'));
+            const isActive = pathname.startsWith(item.href);
             return (
               <Link
                 key={item.label}
@@ -79,7 +74,7 @@ export function Header() {
             href="/pilot"
             className="hidden sm:inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-[13px] font-medium transition-all hover:-translate-y-[1px] shadow-[0_2px_10px_rgba(20,20,19,0.14)]"
           >
-            <span>Get 50 Free Accounts</span>
+            <span>Start Diagnostic</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
 
@@ -116,7 +111,7 @@ export function Header() {
             onClick={() => setIsOpen(false)}
             className="w-full py-3.5 rounded-xl bg-[#141413] text-[#faf9f5] text-sm font-medium flex items-center justify-center gap-2"
           >
-            <span>Get 50 Free Accounts</span>
+            <span>Start Diagnostic</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

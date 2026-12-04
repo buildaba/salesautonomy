@@ -11,11 +11,11 @@ import {
 export const dynamic = 'force-dynamic';
 
 const KickoffSchema = z.object({
-  companyName: z.string().trim().min(1, 'Please enter your company name.').max(140),
-  contactEmail: z.string().trim().email('Please enter a valid work email.').max(200),
-  vertical: z.string().trim().min(1, 'Please choose or name your vertical.').max(100),
-  statesOrGeography: z.string().trim().min(1, 'Please enter your target states or regions.').max(300),
-  sizeRule: z.string().trim().min(1, 'Please enter your minimum size rule.').max(200),
+  companyName: z.string().trim().min(1, 'Enter your company name.').max(140),
+  contactEmail: z.string().trim().email('Enter a valid work email.').max(200),
+  vertical: z.string().trim().min(1, 'Choose or name your vertical.').max(100),
+  statesOrGeography: z.string().trim().min(1, 'Enter your target states or regions.').max(300),
+  sizeRule: z.string().trim().min(1, 'Enter your minimum size rule.').max(200),
   targetBuyerTitles: z.string().trim().max(400).optional().default(''),
   lockedColumns: z.array(z.string().trim().min(1).max(80)).min(1).max(5),
   exclusions: z.array(z.string().trim().max(120)).max(20).optional().default([]),
@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
     const parsed = KickoffSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { ok: false, error: parsed.error.issues[0]?.message || 'Please check the required fields.' },
+        { ok: false, error: parsed.error.issues[0]?.message || 'Check the required fields and try again.' },
         { status: 400 },
       );
     }
@@ -139,20 +139,20 @@ export async function POST(req: NextRequest) {
             company_name: d.companyName,
             contact_email: d.contactEmail,
             website_url: '',
-            source: 'salesautonomy_kickoff_form',
+            source: 'salesautonomy_diagnostic_scope_intake',
             status: 'prospect',
-            next_action: `Verify payment and run build for ${tenantSlug} (${d.lockedColumns.length} columns, ${cleanExcluded.length} suppressed domains)`,
+            next_action: `Verify diagnostic payment and launch scope for ${tenantSlug} (${d.lockedColumns.length} signals/columns, ${cleanExcluded.length} suppressed domains)`,
             notes: [
               `Vertical: ${d.vertical}`,
               `Geography: ${d.statesOrGeography}`,
               `Size Rule: ${d.sizeRule}`,
-              `Locked Columns: ${d.lockedColumns.join(', ')}`,
+              `Locked Signals & Columns: ${d.lockedColumns.join(', ')}`,
               `Exclusions: ${exclusionSummary || 'None specified'}`,
               `Suppressed Customer Domains: ${cleanExcluded.length}`,
-              `Delivery Stack: ${d.deliveryStack}`,
+              `Target Stack: ${d.deliveryStack}`,
             ].join('\n'),
             metadata: {
-              kind: 'kickoff_spec_pending_verification',
+              kind: 'diagnostic_scope_intake_pending_verification',
               tenant_slug: tenantSlug,
               pipeline_manifest: pipelineManifest,
               excluded_domains_count: cleanExcluded.length,
@@ -181,16 +181,16 @@ export async function POST(req: NextRequest) {
 
       const html = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 640px; color: #141413; line-height: 1.55;">
-          <p style="font-size: 12px; color: #2e6f40; font-weight: 600; margin: 0 0 8px;">BUILD KICKOFF SPEC SUBMITTED</p>
+          <p style="font-size: 12px; color: #2e6f40; font-weight: 600; margin: 0 0 8px;">DIAGNOSTIC SCOPE INTAKE SUBMITTED</p>
           <h2 style="margin: 0 0 14px; font-size: 22px;">${escapeHtml(d.companyName)} (${escapeHtml(d.vertical)})</h2>
           <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 16px;">
-            <tr><td style="padding: 5px 0; color: #5c5852; width: 160px;">Client Email</td><td style="padding: 5px 0;"><strong>${escapeHtml(d.contactEmail)}</strong></td></tr>
+            <tr><td style="padding: 5px 0; color: #5c5852; width: 160px;">Sponsor Email</td><td style="padding: 5px 0;"><strong>${escapeHtml(d.contactEmail)}</strong></td></tr>
             <tr><td style="padding: 5px 0; color: #5c5852;">Geography</td><td style="padding: 5px 0;">${escapeHtml(d.statesOrGeography)}</td></tr>
             <tr><td style="padding: 5px 0; color: #5c5852;">Size Rule</td><td style="padding: 5px 0;">${escapeHtml(d.sizeRule)}</td></tr>
-            <tr><td style="padding: 5px 0; color: #5c5852;">Locked 5 Columns</td><td style="padding: 5px 0;"><strong>${escapeHtml(d.lockedColumns.join(' · '))}</strong></td></tr>
+            <tr><td style="padding: 5px 0; color: #5c5852;">Priority Signals / Cols</td><td style="padding: 5px 0;"><strong>${escapeHtml(d.lockedColumns.join(' · '))}</strong></td></tr>
             <tr><td style="padding: 5px 0; color: #5c5852;">Hard Exclusions</td><td style="padding: 5px 0;">${escapeHtml(exclusionSummary || 'None')}</td></tr>
             <tr><td style="padding: 5px 0; color: #5c5852;">Suppressed Domains</td><td style="padding: 5px 0;"><strong>${cleanExcluded.length} existing customer domains</strong></td></tr>
-            <tr><td style="padding: 5px 0; color: #5c5852;">Delivery Stack</td><td style="padding: 5px 0;">${escapeHtml(d.deliveryStack)}</td></tr>
+            <tr><td style="padding: 5px 0; color: #5c5852;">Target Stack</td><td style="padding: 5px 0;">${escapeHtml(d.deliveryStack)}</td></tr>
           </table>
           <div style="background: #141413; color: #faf9f5; border-radius: 10px; padding: 14px; font-family: monospace; font-size: 12px; white-space: pre-wrap; overflow-x: auto;">${escapeHtml(manifestPretty)}</div>
         </div>
@@ -208,7 +208,7 @@ export async function POST(req: NextRequest) {
             from: fromEmail,
             to: [toEmail],
             reply_to: d.contactEmail,
-            subject: `[Kickoff Spec] ${sanitizeAlertText(d.companyName, 80)} — ${sanitizeAlertText(d.vertical, 60)} (${cleanExcluded.length} suppressed)`,
+            subject: `[Diagnostic Scope] ${sanitizeAlertText(d.companyName, 80)} — ${sanitizeAlertText(d.vertical, 60)} (${cleanExcluded.length} suppressed)`,
             html,
           }),
         });
@@ -227,7 +227,7 @@ export async function POST(req: NextRequest) {
           signal: AbortSignal.timeout(4000),
           body: JSON.stringify({
             text: sanitizeAlertText(
-              `Kickoff Spec Submitted: ${d.companyName} (${d.contactEmail}) | ${d.vertical} | ${d.lockedColumns.length} cols | ${cleanExcluded.length} suppressed domains`,
+              `Diagnostic Scope Intake: ${d.companyName} (${d.contactEmail}) | ${d.vertical} | ${d.lockedColumns.length} signals/cols | ${cleanExcluded.length} suppressed domains`,
             ),
             kickoff_id: kickoffId,
           }),
@@ -237,7 +237,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Public build summary returned to the buyer (omits internal ingestor names and file paths)
+    // Public diagnostic scope summary returned to the buyer (omits internal ingestor names and file paths)
     const publicBuildSpec = {
       company_name: d.companyName,
       vertical: d.vertical,
@@ -266,7 +266,7 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error('[kickoff] Unexpected error:', err);
     return NextResponse.json(
-      { ok: false, error: 'We could not save your kickoff spec. Please try again.' },
+      { ok: false, error: 'We could not save your diagnostic scope. Check your connection and try again.' },
       { status: 500 },
     );
   }

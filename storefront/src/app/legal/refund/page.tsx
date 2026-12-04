@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Refund & Delivery Guarantee Policy — Sales Autonomy",
+  title: "Refund, Pilot Credit & Deliverable Guarantee — Sales Autonomy",
   description:
-    "Inspect 50 free sample accounts before paying, backed by our Day-7 and Day-14 delivery guarantee, 30-day free replacements, and cancel-anytime Weekly Sync.",
+    "Clear refund, pilot credit, and milestone billing rules for Diagnostic Lite ($999), Executive Diagnostic ($2,500), 90-Day Pilots ($20,000), and Managed Revenue Intelligence.",
 };
 
 export default function RefundPage() {
@@ -13,73 +13,106 @@ export default function RefundPage() {
       <div className="max-w-4xl mx-auto">
         <div className="pb-10 mb-10 border-b border-black/10">
           <p className="text-xs font-medium text-[#2e6f40] mb-3">
-            50 Free Accounts First · On-Time Delivery Guarantee · Cancel Sync Anytime
+            Day-7 Deliverable Guarantee · 100% Diagnostic Pilot Credit · Clear SOW Milestones
           </p>
           <h1 className="text-4xl sm:text-5xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-            Refund &amp; Delivery Guarantee Policy
+            Refund &amp; Deliverable Guarantee Policy
           </h1>
-          <p className="text-sm text-[#6b665e]">Last Updated: December 3, 2026</p>
+          <p className="text-sm text-[#6b665e]">Last Updated: December 4, 2026</p>
         </div>
 
         <div className="space-y-6">
           <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
             <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              1. Inspect 50 Free Sample Accounts Before Paying ($0)
-            </h2>
-            <p className="text-sm text-[#5c5852] leading-relaxed">
-              You never pay before seeing real data from your market. We deliver 50 verified sample
-              accounts within 48 hours at zero cost. You approve the exact parent grouping, custom
-              fields, domains, and source links before deciding to buy.
-            </p>
-          </div>
-
-          <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
-            <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              2. 50/50 Milestone Billing &amp; On-Time Delivery Guarantee ($3,500 / $4,500 Builds)
+              1. Diagnostic Lite ($999 · 5 Business Days)
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              After approving your 50-account sample, pay 50% upfront to start ($1,750 for a $3,500
-              Proven Vertical Build, or $2,250 for a $4,500 Custom Build). Pay the remaining 50% on
-              delivery (Day 7 for proven verticals, Day 14 for custom builds).
-            </p>
-            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              <strong>On-Time Delivery Guarantee:</strong> If we miss your agreed delivery deadline
-              on our side, we waive the second 50% payment and finish your complete build free.
+              Diagnostic Lite is a fixed-scope, asynchronous market audit delivered within 5
+              business days. Custom engineering begins right after checkout, so the $999 fee is
+              non-refundable once work starts.
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              Because custom research and data engineering begin right after sample approval, the
-              upfront 50% deposit is non-refundable once kickoff starts.
+              This entry tier does not credit toward a 90-Day Pilot. If we miss the 5-business-day
+              delivery window on our side, we refund $999 in full.
             </p>
           </div>
 
           <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
             <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              3. 30-Day Free Record Replacement
-            </h2>
-            <p className="text-sm text-[#5c5852] leading-relaxed">
-              For 30 days after final database delivery, flag any company record that misses your
-              agreed buyer criteria. We audit and replace every qualifying miss at no extra cost.
-            </p>
-          </div>
-
-          <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
-            <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              4. Cancel Weekly Sync Anytime ($1,500/mo)
+              2. Executive Market &amp; Signal Diagnostic ($2,500 · 7–10 Days · 100% Pilot Credit)
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              Optional Weekly Sync bills monthly with zero long-term contracts. Cancel anytime
-              before your next billing cycle to stop future charges.
+              The $2,500 Executive Diagnostic delivers a parent-company market map, signal gap
+              scorecard, verified proof records, and private readout brief.
+            </p>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              <strong>Day-7 Deliverable Guarantee:</strong> If we miss your agreed Day-7 readout
+              milestone on our side, we refund $2,500 in full or finish the work free. The clock
+              pauses only for client scope delays or verified public-registry outages.
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              When you cancel, you keep perpetual rights to every company record already delivered.
-              We do not offer partial-month refunds for cycles already delivered, unless a confirmed
-              outage stops your weekly sync.
+              <strong>100% Pilot Credit:</strong> Sign a $20,000 90-Day Pilot within 30 calendar
+              days of your diagnostic delivery. We apply the entire $2,500 directly to your kickoff
+              invoice ($17,500 net).
             </p>
           </div>
 
           <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
             <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              5. How to Request a Replacement, Cancellation, or Credit
+              3. 90-Day Signal &amp; Targeting Pilot ($20,000 Standard; $18,000–$25,000 by SOW)
+            </h2>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              We bill 90-Day Pilots across three clear milestones: <strong>50% at kickoff</strong>,{" "}
+              <strong>25% on Day 45</strong>, and <strong>25% on Day 75</strong>. Every
+              deliverable ships into your client-owned CRM or Clay workspace.
+            </p>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              Each milestone reserves dedicated research and data engineering capacity, so paid
+              milestone invoices are non-refundable once that phase begins.
+            </p>
+            <p className="text-sm text-[#5c5852] leading-relaxed">
+              <strong>30-Day Free Record Replacement:</strong> For 30 days after delivery, flag any
+              company record that misses your written SOW criteria. We audit and replace every
+              qualifying miss at no extra charge.
+            </p>
+          </div>
+
+          <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
+            <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
+              4. Managed Revenue Intelligence ($96,000–$120,000/yr · $8,000–$10,000/mo)
+            </h2>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              Managed engagements run on a 6-to-12-month written SOW commitment billed monthly. Send
+              30 days&apos; written notice before your term ends to stop renewal.
+            </p>
+            <p className="text-sm text-[#5c5852] leading-relaxed">
+              You keep perpetual internal rights to every company record delivered and paid for. We
+              do not issue partial-month refunds unless a confirmed platform outage stops your
+              weekly sync.
+            </p>
+          </div>
+
+          <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
+            <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
+              5. Transaction Taxes &amp; Client-Direct BYOK Scope
+            </h2>
+            <p className="text-sm text-[#5c5852] leading-relaxed">
+              All SOWs represent integrated professional services, and stated fees exclude
+              applicable sales or use taxes passed through as itemized charges. Any client-direct
+              BYOK contact tools run inside your own CRM or Clay workspace under{" "}
+              <Link
+                href="/legal/dpa"
+                className="text-[#2e6f40] font-medium underline underline-offset-4"
+              >
+                CCPA § 1798.140(ag) Service-Provider terms
+              </Link>
+              . Third-party BYOK vendor fees remain directly between you and your chosen provider.
+            </p>
+          </div>
+
+          <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
+            <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
+              6. How to Request a Credit, Replacement, or Notice
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed">
               Email{" "}
@@ -89,15 +122,14 @@ export default function RefundPage() {
               >
                 billing@salesautonomy.com
               </a>{" "}
-              with your workspace name and request details. We reply within one business day. See
-              our{" "}
+              with your company name and SOW reference. We reply within one business day. Review our{" "}
               <Link
                 href="/terms"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
               >
                 Terms of Service
               </Link>{" "}
-              for full commercial licensing terms.
+              for full commercial terms.
             </p>
           </div>
         </div>

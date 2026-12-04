@@ -18,6 +18,8 @@ const COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 const MIN_DWELL_MS = 20_000; // 20 seconds before arming
 const BLOCKED_PATHS = [
   "/pilot",
+  "/kickoff",
+  "/brief",
   "/terms",
   "/privacy",
   "/trust",
@@ -348,10 +350,10 @@ export function ExitIntentModal() {
           {/* Divider + 1-Field Work Email Capture */}
           <div className="pt-5 border-t border-black/[0.09]">
             <div className="text-sm font-medium text-[#141413]">
-              Want 50 verified accounts built for your niche?
+              Ready to audit your market with zero cold sales calls?
             </div>
             <p className="text-xs text-[#5c5852] mt-0.5 mb-3.5">
-              Enter your work email and we will pre-fill your free sample request.
+              Enter your work email to pre-fill your $999 or $2,500 Market Diagnostic brief.
             </p>
 
             <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2.5">
@@ -367,14 +369,24 @@ export function ExitIntentModal() {
                 type="submit"
                 className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
-                <span>Start Free Sample</span>
+                <span>Start Diagnostic</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
 
-            <p className="text-[11px] text-[#6b665e] mt-2.5">
-              No spam. No sales pitch. Delivered in 48 hours.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6b665e] mt-2.5">
+              <span>4 diagnostic slots per month &middot; Day-7 Deliverable Guarantee.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  dismiss();
+                  router.push("/brief/demo-healthcare");
+                }}
+                className="text-[#2e6f40] hover:text-[#141413] font-medium cursor-pointer"
+              >
+                Preview Readout Room &rarr;
+              </button>
+            </div>
           </div>
         </div>
       </div>

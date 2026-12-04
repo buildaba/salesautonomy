@@ -9,7 +9,7 @@ export default function NotFound() {
         We couldn&apos;t find that page.
       </h1>
       <p className="text-base text-[#5c5852] max-w-md mb-8 leading-relaxed">
-        The link may have moved or expired. Head back home or request 50 free sample accounts.
+        That link moved or expired. Head back home or start a Market Diagnostic.
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Link
@@ -22,7 +22,7 @@ export default function NotFound() {
           href="/pilot"
           className="min-h-[46px] px-6 py-3 rounded-xl bg-white border border-black/14 hover:bg-[#f0eee6] text-[#141413] text-sm font-medium inline-flex items-center gap-2 transition-colors"
         >
-          <span>Get 50 Free Accounts</span>
+          <span>Start Diagnostic</span>
           <ArrowRight className="w-4 h-4" />
         </Link>
       </div>

@@ -8,94 +8,95 @@ import {
   RefreshCw,
   Terminal,
   Building2,
+  ExternalLink,
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "How It Works — Custom Account Databases in 5–7 or 14 Days | Sales Autonomy",
+  title: "How It Works — Market Diagnostic, 90-Day Pilot & Managed Signals | Sales Autonomy",
   description:
-    "Approve 50 free enriched sample accounts in 48 hours. We build a live account database you own in 5–7 or 14 days and sync fresh updates every Monday.",
+    "Start with a paid Market Diagnostic ($999 or $2,500) in 5–10 days. Credit 100% toward a $20,000 90-day pilot with client-owned CRM and BYOK routing.",
 };
 
 const THREE_PHASES = [
   {
-    num: "Step 01 · 48 Hours · $0",
-    title: "Approve 50 sample accounts first",
-    body: "Tell us who qualifies in 60 seconds. We send 50 real, parent-grouped companies with custom columns and source links before you spend a dollar.",
+    num: "Step 01 · 5–10 Days · $999 or $2,500",
+    title: "Run a paid Market Diagnostic",
+    body: "Skip cold discovery calls. We verify 50–100 proof accounts, pull 10–20 live buying signals, and deliver a private Readout Room with an async Loom.",
   },
   {
-    num: "Step 02 · 5–7 Days ($3,500) or 14 Days ($4,500)",
-    title: "We build your enriched database",
-    body: "We combine federal filings, state registries, city permits, and live websites. Duplicates roll up under true parent companies with up to 5 custom-researched columns.",
+    num: "Step 02 · 90 Days · $20,000 Pilot",
+    title: "Build your owned signal engine",
+    body: "Apply 100% of your $2,500 diagnostic fee toward a 90-day pilot. We roll up 500–2,000+ parent accounts, wire 3–6 signals, and route them into your CRM.",
   },
   {
-    num: "Step 03 · Every Monday · Optional $1,500/mo",
-    title: "Fresh updates sync automatically",
-    body: "New openings, added locations, major permits, software shifts, and ownership changes sync straight into your database every Monday. Cancel anytime and keep every record forever.",
+    num: "Step 03 · Ongoing · $8k–$10k/mo",
+    title: "Run Managed Revenue Intelligence",
+    body: "We refresh signals every Monday, monitor public sources, expand territories, and measure signal-vs-control pipeline lift for your CRO and board.",
   },
 ];
 
 const DELIVERY_SURFACES = [
   {
     icon: Webhook,
-    badge: "Option 01 · Automation",
-    title: "Clay, Zapier, Make & n8n",
-    body: "Secure webhooks push clean company records straight into your Clay tables and workflow tools every Monday morning.",
+    badge: "Surface 01 · Automation & BYOK",
+    title: "Clay, Zapier, Make & Client-Direct BYOK",
+    body: "Clean parent accounts and live buying signals stream into your Clay tables. Your own API keys power contact lookup under CCPA § 1798.140(ag).",
   },
   {
     icon: Building2,
-    badge: "Option 02 · CRM Sync",
+    badge: "Surface 02 · CRM Routing",
     title: "HubSpot & Salesforce Sync",
-    body: "Safe domain-matched updates fill custom company fields without ever overwriting rep notes, owners, or open deals.",
+    body: "Safe domain-matched updates fill custom account and signal fields without overwriting rep notes, deal owners, or active pipeline stages.",
   },
   {
     icon: Database,
-    badge: "Option 03 · Owned Database & API",
+    badge: "Surface 03 · Owned Database & API",
     title: "Postgres, Supabase, API & Sheets",
-    body: "Own your enriched tables inside Postgres or Supabase, pull weekly updates via REST API, or export clean CSV and Google Sheets anytime.",
+    body: "Own your enriched tables inside Postgres or Supabase, query weekly signal deltas via REST API, or export clean CSV tables anytime.",
   },
   {
     icon: Terminal,
-    badge: "Option 04 · AI Assistants",
+    badge: "Surface 04 · AI Assistants",
     title: "Private AI Connection (MCP)",
-    body: "Connect your private API key so your team can search live company accounts right inside Claude, ChatGPT, and Cursor.",
+    body: "Connect your private key so reps and RevOps leaders query live target accounts and buying signals directly inside Claude, ChatGPT, and Cursor.",
   },
 ];
 
 const VERTICAL_PLAYBOOKS = [
   {
     badge: "Vertical 01 · Healthcare & Multi-Site Clinics",
-    title: "Map multi-location medical, dental, and nursing groups",
+    title: "Map multi-location medical, dental, and therapy groups",
     summary:
-      "Local clinics often hide behind separate LLCs and call-center numbers. We roll every site up to the real operating parent group.",
+      "Local clinics hide behind separate LLCs and call-center numbers. We roll every site up to the real operating parent group and track live expansion triggers.",
     steps: [
       "Group every clinic location under its true parent company with exact site counts.",
-      "Detect live patient booking software such as Athenahealth, ModMed, or Dentrix.",
-      "Track newly issued state clinic licenses, build-out permits, and Medicare inspection cycles.",
-      "Deliver verified corporate domains, public team URLs, and target buyer titles (Practice Administrator, COO, Managing Partner).",
+      "Detect live patient booking and EHR software like Athenahealth, ModMed, or Dentrix.",
+      "Track newly issued state clinic licenses, ownership shifts, and active clinical hiring.",
+      "Deliver verified corporate domains, leadership URLs, and target buyer titles (Practice Administrator, COO, Managing Partner).",
     ],
   },
   {
     badge: "Vertical 02 · Commercial Fleets & Manufacturing Plants",
     title: "Isolate 15–500+ truck fleets and active plant compliance events",
     summary:
-      "Raw carrier lists are mostly single-truck operators using Gmail. We isolate commercial fleets and multi-plant operators facing real operational timelines.",
+      "Raw carrier lists fill up with single-truck operators using Gmail. We isolate commercial fleets and multi-plant operators facing real operational timelines.",
     steps: [
-      "Filter out 1-truck owner-operators so your reps focus on 15–500+ truck commercial fleets.",
+      "Filter out 1-truck owner-operators so reps focus strictly on 15–500+ truck fleets.",
       "Track carrier insurance cancellation notices and 60-day annual policy renewal windows.",
       "Flag newly opened federal OSHA plant inspections and EPA facility compliance schedules.",
-      "Deliver verified corporate domains, leadership URLs, and buyer role maps (Safety Director, VP of Operations, CFO).",
+      "Deliver verified corporate domains, leadership URLs, and buyer role maps (Safety Director, VP Operations, CFO).",
     ],
   },
   {
     badge: "Vertical 03 · Builders, Gov Contractors & Niche Markets",
-    title: "Resolve project LLC permits, federal awards, and custom niches",
+    title: "Resolve project LLC permits, federal awards, and custom verticals",
     summary:
-      "Municipal permits and federal registries hide behind project LLCs and ID codes. We tie them back to real operating companies—or build any custom niche from scratch.",
+      "Municipal permits and federal registries hide behind project LLCs and ID codes. We tie them back to real operating companies across any specialized B2B market.",
     steps: [
-      "Watch SAM.gov registrations expiring in 30, 60, or 90 days alongside active federal contracts.",
+      "Watch SAM.gov registrations expiring in 30, 60, or 90 days alongside live federal awards.",
       "Pull $100K+ commercial permits and match project LLCs back to the parent contractor.",
-      "Research niche markets standard tools miss—K-12 school districts, franchise groups, or specialty installers.",
-      "Add up to 5 custom columns showing why each company fits, with source links and checked dates.",
+      "Map specialized verticals standard tools miss—K-12 school districts, franchise groups, or commercial installers.",
+      "Score every signal by Fit + Event + Recency with clickable proof links and check dates.",
     ],
   },
 ];
@@ -107,28 +108,36 @@ export default function HowItWorksPage() {
       <section className="max-w-6xl mx-auto px-6 pb-16 border-b border-black/10">
         <div className="max-w-3xl">
           <p className="text-xs font-medium text-[#2e6f40] mb-3">
-            How It Works · Proven Verticals in 5–7 Days · Custom Builds in 14 Days
+            How It Works &middot; Diagnostic (5&ndash;10 Days) &rarr; 90-Day Pilot &rarr; Managed
+            Intelligence
           </p>
           <h1 className="text-4xl sm:text-5xl md:text-[3.5rem] font-serif tracking-tight leading-[1.08] text-[#141413] font-medium mb-5">
-            How we build a live account database you own.
+            How we build a live signal engine your team owns.
           </h1>
           <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed mb-8">
-            Public records and live websites hold facts generic tools miss. We pull, enrich, and
-            verify every account—then sync Monday updates straight into your database or CRM.
+            Public filings and live websites hold buying triggers generic tools miss. We prove those
+            signals in a 5&ndash;10 day diagnostic, then build live CRM and Clay routing you own.
           </p>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <Link
               href="/pilot"
               className="min-h-[46px] px-6 py-3 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors shadow-sm"
             >
-              <span>Get 50 Free Sample Accounts</span>
+              <span>Start Your Diagnostic</span>
               <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/brief/demo-healthcare"
+              className="min-h-[46px] px-6 py-3 rounded-xl bg-white border border-black/14 hover:bg-[#f0eee6] text-[#141413] text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <span>Preview Readout Room</span>
+              <ExternalLink className="w-4 h-4 text-[#2e6f40]" />
             </Link>
             <Link
               href="/sample"
               className="min-h-[46px] px-6 py-3 rounded-xl bg-white border border-black/14 hover:bg-[#f0eee6] text-[#141413] text-sm font-medium inline-flex items-center justify-center transition-colors"
             >
-              Inspect Sample Records
+              Inspect Live Proof
             </Link>
           </div>
         </div>
@@ -158,14 +167,14 @@ export default function HowItWorksPage() {
       <section className="py-20 px-6 max-w-6xl mx-auto border-b border-black/10">
         <div className="max-w-2xl mb-12">
           <p className="text-xs font-medium text-[#2e6f40] mb-2">
-            Yours to Own · Four Delivery Surfaces
+            Client-Owned Stack &middot; Four Delivery Surfaces
           </p>
           <h2 className="text-3xl sm:text-4xl font-serif tracking-tight text-[#141413] font-medium mb-3">
-            Your enriched database lands inside the tools you own.
+            Your signal engine runs inside the tools you own.
           </h2>
           <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-            Every build delivers verified company data—clean domains, public team URLs, and target
-            buyer titles ready for Clay or your email finder. We never sell personal email lists.
+            We deliver verified company records, buying signals, domains, public team URLs, and
+            buyer titles. Contact lookup runs through your own BYOK keys—never resold lists.
           </p>
         </div>
 
@@ -196,9 +205,9 @@ export default function HowItWorksPage() {
       {/* 3 Vertical Playbooks */}
       <section className="py-20 px-6 max-w-6xl mx-auto">
         <div className="max-w-2xl mb-12">
-          <p className="text-xs font-medium text-[#6b665e] mb-2">Example Custom Builds</p>
+          <p className="text-xs font-medium text-[#6b665e] mb-2">Example Signal Pipelines</p>
           <h2 className="text-3xl sm:text-4xl font-serif tracking-tight text-[#141413] font-medium">
-            How we research hard-to-reach markets.
+            How we map hard-to-reach markets.
           </h2>
         </div>
 
@@ -222,17 +231,14 @@ export default function HowItWorksPage() {
                   href="/pilot"
                   className="min-h-[42px] px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs font-medium transition-colors inline-flex items-center gap-1.5 self-start md:self-auto shrink-0"
                 >
-                  <span>Request 50 Free Accounts</span>
+                  <span>Scope This Market</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
                 {play.steps.map((step, sIdx) => (
-                  <div
-                    key={sIdx}
-                    className="bg-[#faf9f5] border border-black/8 rounded-xl p-5"
-                  >
+                  <div key={sIdx} className="bg-[#faf9f5] border border-black/8 rounded-xl p-5">
                     <div className="text-xs font-medium text-[#2e6f40] mb-2">
                       Step 0{sIdx + 1}
                     </div>
@@ -250,30 +256,31 @@ export default function HowItWorksPage() {
             <div className="md:col-span-8">
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] mb-2">
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Approve 50 Accounts Free · On-Time Delivery Guarantee</span>
+                <span>Day-7 Deliverable Guarantee &middot; 100% Diagnostic Credit</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413] mb-3">
-                See real companies from your market before paying a dollar.
+                Prove your market signals before funding a 90-day pilot.
               </h2>
               <ul className="space-y-2 text-sm text-[#5c5852]">
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0" />
                   <span>
-                    $3,500 Proven Vertical Build (5–7 days) or $4,500 Custom Build (14 days). Pay
-                    50% after sample approval and 50% on delivery.
+                    Start with Diagnostic Lite ($999 in 5 days) or Executive Diagnostic ($2,500 in
+                    7&ndash;10 days, 100% credited to a $20,000 pilot within 30 days).
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0" />
                   <span>
-                    Miss the agreed deadline on our side and we waive the second half and finish
-                    free.
+                    We deliver your exact agreed accounts, signals, and scorecard on schedule, or we
+                    refund 100%.
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0" />
                   <span>
-                    Optional $1,500/mo weekly sync—cancel anytime and keep 100% of delivered data.
+                    Ongoing Managed Revenue Intelligence runs $8k&ndash;$10k/mo ($96k&ndash;$120k/yr)
+                    for 3&ndash;4 annual partners max.
                   </span>
                 </li>
               </ul>
@@ -283,7 +290,7 @@ export default function HowItWorksPage() {
                 href="/pilot"
                 className="min-h-[46px] px-6 py-3 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <span>Get 50 Free Sample Accounts</span>
+                <span>Start Your Diagnostic</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link

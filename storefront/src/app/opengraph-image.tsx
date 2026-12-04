@@ -25,10 +25,10 @@ async function loadOgFonts() {
 }
 
 const PROMISES = [
-  "50 Free Sample Accounts",
-  "5 Custom Fit Columns",
-  "Yours to Own Forever",
-  "Updated Every Monday",
+  "Start at $999 / $2,500",
+  "Zero Cold Sales Calls",
+  "Live Signals in 7 Days",
+  "CRM · Clay · API · MCP",
 ];
 
 export default async function Image() {
@@ -158,7 +158,7 @@ export default async function Image() {
               letterSpacing: "0.005em",
             }}
           >
-            Custom Account Databases · Live in 5–7 or 14 Days
+            Executive Market Diagnostics · 4 Slots Per Month
           </div>
 
           {/* Primary Hero Headline in Newsreader Display Medium */}
@@ -189,8 +189,8 @@ export default async function Image() {
               letterSpacing: "-0.012em",
             }}
           >
-            Built from scratch for your market. Enriched with the facts you sell on, kept fresh
-            every Monday, and synced into a database or CRM you own.
+            Built from scratch for your market, continuously enriched, and synced weekly to your
+            source of truth.
           </div>
         </div>
 
@@ -212,18 +212,13 @@ export default async function Image() {
                 display: "flex",
                 alignItems: "center",
                 gap: "10px",
-                fontSize: "20px",
+                fontSize: "19px",
                 fontWeight: 500,
                 color: "#141413",
                 letterSpacing: "-0.01em",
               }}
             >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-                fill="none"
-              >
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <circle cx="10" cy="10" r="10" fill="rgba(46, 111, 64, 0.12)" />
                 <path
                   d="M6.2 10.3L8.7 12.8L13.9 7.4"

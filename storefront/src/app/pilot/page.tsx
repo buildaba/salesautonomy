@@ -3,10 +3,11 @@
 import { Suspense, useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Check, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, ShieldCheck, X } from "lucide-react";
 import { PremiumPill } from "@/components/ui/PremiumPill";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { TurnstileWidget, isTurnstileClientEnabled } from "@/components/TurnstileWidget";
+import { trackMetaEvent } from "@/lib/meta-tracking";
 import {
   getVerticalBySlug,
   VERTICAL_CATALOG,
@@ -14,10 +15,57 @@ import {
   type VerticalBlueprint,
 } from "@/lib/vertical-catalog";
 
-const PLAN_LABELS: Record<string, string> = {
-  "proven-vertical": "Proven Vertical Build ($3,500 · 5–7 days)",
-  "custom-build": "Custom Build ($4,500 · 14 days)",
-  "sample-only": "50 Free Sample Accounts ($0 · 48 hours)",
+type DiagnosticTierId = "diagnostic-lite" | "executive-diagnostic";
+
+interface TierConfig {
+  id: DiagnosticTierId;
+  name: string;
+  shortLabel: string;
+  price: number;
+  priceDisplay: string;
+  timing: string;
+  badge: string;
+  summary: string;
+  creditNote: string;
+  deliverables: string[];
+}
+
+const DIAGNOSTIC_TIERS: Record<DiagnosticTierId, TierConfig> = {
+  "diagnostic-lite": {
+    id: "diagnostic-lite",
+    name: "Diagnostic Lite",
+    shortLabel: "Diagnostic Lite ($999)",
+    price: 999,
+    priceDisplay: "$999",
+    timing: "5 Days · Async Loom",
+    badge: "Self-Serve Audit",
+    summary: "50 verified proof accounts, a TAM and CRM Gap Scorecard, and a 5-day async Loom.",
+    creditNote: "Fixed scope · No pilot blueprint · No rollover credit",
+    deliverables: [
+      "50 verified proof accounts grouped under true parent companies",
+      "TAM and CRM Gap Scorecard across your target territory",
+      "5-day async Loom walkthrough with zero calls",
+      "Verified domains, public source links, and target buyer titles",
+    ],
+  },
+  "executive-diagnostic": {
+    id: "executive-diagnostic",
+    name: "Executive Market & Signal Diagnostic",
+    shortLabel: "Executive Market & Signal Diagnostic ($2,500)",
+    price: 2500,
+    priceDisplay: "$2,500",
+    timing: "7–10 Days · 100% Pilot Credit",
+    badge: "Recommended",
+    summary:
+      "100 proof accounts, 10–20 live buying signals, 3 account briefs, 90-Day Pilot Blueprint, and private Readout Room.",
+    creditNote: "100% credited toward a $20,000 pilot signed within 30 days",
+    deliverables: [
+      "100 verified proof accounts with parent rollups and proof links",
+      "10–20 live buying signals (openings, ownership shifts, hiring, tech moves)",
+      "3 executive account briefs + full 90-Day Pilot Blueprint",
+      "Private Executive Readout Room (/brief) with async Loom walkthrough",
+    ],
+  },
 };
 
 const VERTICAL_CHIP_LABELS: Record<string, string> = {
@@ -31,12 +79,15 @@ const VERTICAL_CHIP_LABELS: Record<string, string> = {
   franchises: "Multi-Unit Franchises",
 };
 
-const DELIVERY_OPTIONS = [
-  "CSV Spreadsheet",
-  "Clay",
+const ACV_OPTIONS = ["<$25k", "$25k–$75k", "$75k+"] as const;
+const TEAM_SIZE_OPTIONS = ["Founder-led", "3–10 reps", "10+ reps"] as const;
+
+const CRM_STACK_OPTIONS = [
   "HubSpot",
   "Salesforce",
+  "Clay + CRM",
   "Postgres / Supabase",
+  "CSV / Sheets",
   "API / Private MCP",
 ];
 
@@ -94,20 +145,25 @@ function syncColumnsInPrompt(currentText: string, nextCols: string[]): string {
   );
 }
 
-function FreeSampleFormInner() {
+function DiagnosticGateFormInner() {
   const searchParams = useSearchParams();
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [requestId, setRequestId] = useState<string | null>(null);
+  const [qualifiedResult, setQualifiedResult] = useState<boolean | null>(null);
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
 
+  const [selectedTier, setSelectedTier] = useState<DiagnosticTierId>("executive-diagnostic");
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
-  const [dreamCustomers, setDreamCustomers] = useState("");
-  const [isAgency, setIsAgency] = useState(false);
-  const [selectedPlanLabel, setSelectedPlanLabel] = useState<string | null>(null);
+  const [companyWebsite, setCompanyWebsite] = useState("");
+  const [dealAcv, setDealAcv] = useState<(typeof ACV_OPTIONS)[number]>("$25k–$75k");
+  const [salesTeamSize, setSalesTeamSize] =
+    useState<(typeof TEAM_SIZE_OPTIONS)[number]>("3–10 reps");
+  const [crmStack, setCrmStack] = useState("HubSpot");
   const [targetBuyers, setTargetBuyers] = useState("");
-  const [deliveryMethod, setDeliveryMethod] = useState("CSV Spreadsheet");
+  const [dreamCustomers, setDreamCustomers] = useState("");
   const [selectedVerticalSlug, setSelectedVerticalSlug] = useState<string | null>(null);
   const [selectedVerticalName, setSelectedVerticalName] = useState<string | null>(null);
   const [selectedColLabels, setSelectedColLabels] = useState<string[]>([]);
@@ -130,19 +186,15 @@ function FreeSampleFormInner() {
       setContactEmail((prev) => (prev.trim() ? prev : emailParam.trim()));
     }
 
-    const planParam = searchParams.get("plan");
-    const syncParam = searchParams.get("sync");
-    if (planParam && planParam !== "sample-only") {
-      const normalizedKey =
-        planParam === "one-time" || planParam === "live-sync" ? "custom-build" : planParam;
-      const base = PLAN_LABELS[normalizedKey];
-      if (base) {
-        const withSync =
-          syncParam === "weekly" || planParam === "live-sync"
-            ? `${base} + Weekly Sync ($1,500/mo)`
-            : base;
-        setSelectedPlanLabel(withSync);
-      }
+    const tierParam = searchParams.get("tier") || searchParams.get("plan");
+    if (tierParam === "diagnostic-lite" || tierParam === "lite" || tierParam === "999") {
+      setSelectedTier("diagnostic-lite");
+    } else if (
+      tierParam === "executive-diagnostic" ||
+      tierParam === "executive" ||
+      tierParam === "2500"
+    ) {
+      setSelectedTier("executive-diagnostic");
     }
 
     const nicheParam = searchParams.get("niche");
@@ -173,6 +225,8 @@ function FreeSampleFormInner() {
     }
   }, [searchParams]);
 
+  const activeTier = DIAGNOSTIC_TIERS[selectedTier];
+
   const handleRemoveSelectedColumn = (colToRemove: string) => {
     const nextCols = selectedColLabels.filter(
       (lbl) => lbl.toLowerCase() !== colToRemove.toLowerCase(),
@@ -201,6 +255,17 @@ function FreeSampleFormInner() {
     setSubmitting(true);
     setErrorMessage(null);
 
+    const selectedPrice = activeTier.price;
+    const selectedTierLabel = activeTier.shortLabel;
+
+    void trackMetaEvent({
+      eventName: "InitiateCheckout",
+      value: selectedPrice,
+      currency: "USD",
+      contentName: selectedTierLabel,
+      email: contactEmail,
+    });
+
     try {
       const res = await fetch("/api/sample-request", {
         method: "POST",
@@ -208,11 +273,16 @@ function FreeSampleFormInner() {
         body: JSON.stringify({
           contactName,
           contactEmail,
+          companyWebsite,
           dreamCustomers,
-          isAgency,
-          projectOption: selectedPlanLabel || PLAN_LABELS["sample-only"],
+          diagnosticTier: selectedTier,
+          projectOption: selectedTierLabel,
+          dealAcv,
+          salesTeamSize,
+          crmStack,
+          deliveryMethod: crmStack,
           targetBuyers,
-          deliveryMethod,
+          selectedColumns: selectedColLabels,
           "cf-turnstile-response": turnstileToken,
         }),
       });
@@ -221,21 +291,37 @@ function FreeSampleFormInner() {
         ok?: boolean;
         error?: string;
         requestId?: string;
+        qualified?: boolean;
+        checkoutUrl?: string | null;
       };
 
       if (!res.ok || !data.ok) {
-        setErrorMessage(
-          data.error || "Please check your details and try submitting again.",
-        );
+        setErrorMessage(data.error || "Check your required fields and try submitting again.");
         return;
       }
 
+      void trackMetaEvent({
+        eventName: "Lead",
+        value: selectedPrice,
+        currency: "USD",
+        contentName: selectedTierLabel,
+        email: contactEmail,
+      });
+
       setRequestId(data.requestId || null);
+      setQualifiedResult(typeof data.qualified === "boolean" ? data.qualified : null);
+      setCheckoutUrl(data.checkoutUrl || null);
       setSubmitted(true);
+
+      if (data.checkoutUrl) {
+        window.location.assign(data.checkoutUrl);
+        return;
+      }
+
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
       setErrorMessage(
-        "Your connection dropped before the form finished sending. Please try again.",
+        "Your connection dropped before the form finished sending. Check your connection and try again.",
       );
     } finally {
       setSubmitting(false);
@@ -253,16 +339,16 @@ function FreeSampleFormInner() {
       <div className="relative z-10 max-w-5xl mx-auto">
         {/* Clean Header */}
         <ScrollReveal>
-          <div className="mb-10 max-w-2xl">
+          <div className="mb-10 max-w-3xl">
             <PremiumPill className="mb-4">
-              Free 50-Account Sample &middot; Delivered in 48 Hours
+              Paid Market Diagnostic &middot; 4 Slots Per Month &middot; Zero Cold Calls
             </PremiumPill>
             <h1 className="text-4xl sm:text-5xl font-serif tracking-[-0.024em] text-[#141413] font-medium leading-[1.06]">
-              Get 50 real accounts from your market&mdash;free.
+              Reserve your Market &amp; Signal Diagnostic.
             </h1>
             <p className="text-base text-[#5c5852] mt-3 leading-relaxed">
-              Takes 30 seconds. No credit card and no sales call. Inspect 50 enriched parent
-              accounts with live proof links before we build your full database.
+              Skip discovery call loops. Pick your diagnostic tier, share your target market and
+              CRM stack, and lock your slot in under two minutes.
             </p>
           </div>
         </ScrollReveal>
@@ -272,19 +358,41 @@ function FreeSampleFormInner() {
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#141413] bg-[#f0eee6] border border-black/[0.08] px-2.5 py-1 rounded-md mb-3">
                 <Check className="w-3.5 h-3.5 text-[#2e6f40]" />
-                <span>Request Received{requestId ? ` · #${requestId.slice(0, 8)}` : ""}</span>
+                <span>
+                  Diagnostic Brief Received{requestId ? ` · #${requestId.slice(0, 8)}` : ""}
+                </span>
               </div>
               <h2 className="text-3xl font-serif font-medium text-[#141413] mb-2">
-                We are pulling your 50 sample accounts now.
+                {checkoutUrl
+                  ? `Redirecting you to ${activeTier.priceDisplay} checkout now.`
+                  : `We locked your ${activeTier.name} request.`}
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Within 48 hours, we will send your verified sample formatted for{" "}
-                <strong className="text-[#141413] font-medium">{deliveryMethod}</strong> straight to{" "}
-                <strong className="text-[#141413] font-medium">
-                  {contactEmail || "your work email"}
-                </strong>
-                .
+                {checkoutUrl ? (
+                  <>
+                    If your browser did not open checkout automatically, use the button below to
+                    complete payment for{" "}
+                    <strong className="text-[#141413] font-medium">{activeTier.shortLabel}</strong>.
+                  </>
+                ) : (
+                  <>
+                    We are reviewing your market brief for{" "}
+                    <strong className="text-[#141413] font-medium">
+                      {companyWebsite || contactEmail}
+                    </strong>{" "}
+                    and will email your direct Stripe invoice and kickoff link to{" "}
+                    <strong className="text-[#141413] font-medium">{contactEmail}</strong> within
+                    one business day.
+                  </>
+                )}
               </p>
+              {qualifiedResult !== null && (
+                <p className="text-xs font-medium text-[#2e6f40] mt-2">
+                  {qualifiedResult
+                    ? "Your ACV and team profile match our 90-day pilot acceptance floor ($25k+ ACV)."
+                    : "Note: Our 90-day pilot fits $25k+ ACV teams best. We will confirm whether Diagnostic Lite ($999) fits your scope."}
+                </p>
+              )}
             </div>
 
             <div>
@@ -292,16 +400,19 @@ function FreeSampleFormInner() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
                   {
-                    step: "Today",
-                    body: "We pull, parent-group, and verify 50 real accounts matching your brief.",
+                    step: "1. Confirm Slot",
+                    body: `Complete ${activeTier.priceDisplay} payment to lock one of this month's 4 diagnostic slots.`,
                   },
                   {
-                    step: "Within 48 Hours",
-                    body: `Your sample lands at ${contactEmail || "your work email"} formatted for ${deliveryMethod}.`,
+                    step: "2. Scope Intake",
+                    body: `Lock your exclusions, target signals, and existing customer domains for ${crmStack}.`,
                   },
                   {
-                    step: "Your Call",
-                    body: "Approve a full build (5–7 or 14 days) or walk away owing $0.",
+                    step: activeTier.id === "diagnostic-lite" ? "3. Day-5 Loom" : "3. Day 7–10 Room",
+                    body:
+                      activeTier.id === "diagnostic-lite"
+                        ? "Receive 50 proof accounts, your TAM Gap Scorecard, and an async Loom."
+                        : "Open your private Readout Room with 100 accounts, 10–20 live signals, and your 90-Day Blueprint.",
                   },
                 ].map((item) => (
                   <div
@@ -317,18 +428,28 @@ function FreeSampleFormInner() {
 
             <div className="space-y-3">
               <div className="flex flex-col sm:flex-row gap-3">
-                <Link
-                  href="/sample"
-                  className="flex-1 min-h-[48px] bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] font-medium py-3 px-5 rounded-xl text-center transition-colors text-sm flex items-center justify-center gap-2"
-                >
-                  <span>Inspect 18 Verified Sample Accounts</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
+                {checkoutUrl ? (
+                  <a
+                    href={checkoutUrl}
+                    className="flex-1 min-h-[48px] bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] font-medium py-3 px-5 rounded-xl text-center transition-colors text-sm flex items-center justify-center gap-2"
+                  >
+                    <span>Continue to {activeTier.priceDisplay} Checkout</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </a>
+                ) : (
+                  <Link
+                    href="/brief/demo-healthcare"
+                    className="flex-1 min-h-[48px] bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] font-medium py-3 px-5 rounded-xl text-center transition-colors text-sm flex items-center justify-center gap-2"
+                  >
+                    <span>Preview an Executive Readout Room</span>
+                    <ExternalLink className="w-4 h-4" />
+                  </Link>
+                )}
                 <Link
                   href={`/kickoff?email=${encodeURIComponent(contactEmail)}`}
                   className="flex-1 min-h-[48px] bg-[#faf9f5] hover:bg-[#f0eee6] border border-black/15 text-[#141413] font-medium py-3 px-5 rounded-xl text-center transition-colors text-sm flex items-center justify-center gap-2"
                 >
-                  <span>Ready to move fast? Lock Kickoff Rules</span>
+                  <span>Pre-Fill Scope Intake Rules</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
@@ -338,83 +459,118 @@ function FreeSampleFormInner() {
                   onClick={() => setSubmitted(false)}
                   className="text-xs font-medium text-[#5c5852] hover:text-[#141413] underline decoration-black/20 hover:decoration-[#141413] transition-colors cursor-pointer"
                 >
-                  Edit Request
+                  Edit Application
                 </button>
               </div>
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* LEFT COLUMN: Single Clean 30-Second Form Card */}
+            {/* LEFT COLUMN: Qualification Gate & Checkout Form */}
             <form
               onSubmit={handleSubmit}
-              className="lg:col-span-7 bg-white border border-black/[0.11] rounded-3xl p-7 sm:p-8 space-y-5 shadow-[0_10px_32px_rgba(20,20,19,0.04)]"
+              className="lg:col-span-7 bg-white border border-black/[0.11] rounded-3xl p-7 sm:p-8 space-y-6 shadow-[0_10px_32px_rgba(20,20,19,0.04)]"
             >
-              {/* Quiet pre-selected context pill (only shown when arriving from /pricing or /use-cases) */}
-              {(selectedPlanLabel || selectedVerticalName || selectedColLabels.length > 0) && (
-                <div className="p-4 rounded-2xl bg-[#f5f2ea] border border-black/[0.08] space-y-2">
-                  {selectedPlanLabel && (
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-medium text-[#141413]">
-                        Interested in: <span className="text-[#2e6f40]">{selectedPlanLabel}</span>
-                      </span>
+              {/* Tier Selector */}
+              <div>
+                <div className="text-xs font-medium text-[#5c5852] mb-2.5">
+                  1. Choose Your Diagnostic Tier *
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {(["executive-diagnostic", "diagnostic-lite"] as const).map((tierId) => {
+                    const tier = DIAGNOSTIC_TIERS[tierId];
+                    const isSelected = selectedTier === tierId;
+                    return (
                       <button
+                        key={tier.id}
                         type="button"
-                        onClick={() => setSelectedPlanLabel(null)}
-                        className="text-[11px] text-[#6b665e] hover:text-[#141413] cursor-pointer"
+                        onClick={() => setSelectedTier(tier.id)}
+                        aria-pressed={isSelected}
+                        className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-[#141413] text-[#faf9f5] border-[#141413] shadow-[0_8px_22px_rgba(20,20,19,0.16)]"
+                            : "bg-[#faf9f5] text-[#141413] border-black/12 hover:bg-[#f0eee6]"
+                        }`}
                       >
-                        Clear
-                      </button>
-                    </div>
-                  )}
-                  {(selectedVerticalName || selectedColLabels.length > 0) && (
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-medium text-[#141413]">
-                          Catalog Selection
-                          {selectedVerticalName ? ` · ${selectedVerticalName}` : ""}
-                        </span>
-                        <Link
-                          href="/use-cases#column-builder"
-                          className="text-[11px] font-medium text-[#2e6f40] hover:text-[#141413]"
-                        >
-                          Change columns &rarr;
-                        </Link>
-                      </div>
-                      {selectedColLabels.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {selectedColLabels.map((lbl) => (
-                            <span
-                              key={lbl}
-                              className="inline-flex items-center gap-1 pl-2 pr-1.5 py-0.5 rounded-md bg-white border border-black/[0.08] text-[11px] font-medium text-[#141413]"
-                            >
-                              <Check className="w-3 h-3 text-[#2e6f40] shrink-0" />
-                              <span>{lbl}</span>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveSelectedColumn(lbl)}
-                                aria-label={`Remove ${lbl}`}
-                                className="ml-0.5 p-0.5 rounded text-[#6b665e] hover:text-[#141413] hover:bg-[#f0eee6] transition-colors cursor-pointer"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </span>
-                          ))}
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <span
+                            className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                              isSelected
+                                ? "bg-white/15 text-[#86efac]"
+                                : "bg-white text-[#5c5852] border border-black/[0.08]"
+                            }`}
+                          >
+                            {tier.badge}
+                          </span>
+                          <span
+                            className={`text-lg font-serif font-medium ${
+                              isSelected ? "text-white" : "text-[#141413]"
+                            }`}
+                          >
+                            {tier.priceDisplay}
+                          </span>
                         </div>
-                      )}
+                        <div className="text-sm font-medium leading-snug">{tier.name}</div>
+                        <div
+                          className={`text-[11px] mt-1 leading-snug ${
+                            isSelected ? "text-white/75" : "text-[#5c5852]"
+                          }`}
+                        >
+                          {tier.timing}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Pre-selected catalog columns pill if coming from /use-cases */}
+              {(selectedVerticalName || selectedColLabels.length > 0) && (
+                <div className="p-4 rounded-2xl bg-[#f5f2ea] border border-black/[0.08] space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-medium text-[#141413]">
+                      Selected Market
+                      {selectedVerticalName ? ` · ${selectedVerticalName}` : ""}
+                    </span>
+                    <Link
+                      href="/use-cases#column-builder"
+                      className="text-[11px] font-medium text-[#2e6f40] hover:text-[#141413]"
+                    >
+                      Change columns &rarr;
+                    </Link>
+                  </div>
+                  {selectedColLabels.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedColLabels.map((lbl) => (
+                        <span
+                          key={lbl}
+                          className="inline-flex items-center gap-1 pl-2 pr-1.5 py-0.5 rounded-md bg-white border border-black/[0.08] text-[11px] font-medium text-[#141413]"
+                        >
+                          <Check className="w-3 h-3 text-[#2e6f40] shrink-0" />
+                          <span>{lbl}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveSelectedColumn(lbl)}
+                            aria-label={`Remove ${lbl}`}
+                            className="ml-0.5 p-0.5 rounded text-[#6b665e] hover:text-[#141413] hover:bg-[#f0eee6] transition-colors cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Field 1 & 2: Name + Work Email */}
+              {/* Sponsor Name, Work Email, Company Website */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label
                     htmlFor="contact-name"
                     className="block text-xs font-medium text-[#5c5852] mb-1.5"
                   >
-                    Your Name *
+                    Executive Sponsor Name *
                   </label>
                   <input
                     id="contact-name"
@@ -422,7 +578,7 @@ function FreeSampleFormInner() {
                     required
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
-                    placeholder="Jordan Taylor"
+                    placeholder="Jordan Taylor, VP Sales"
                     className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] transition-colors"
                   />
                 </div>
@@ -445,13 +601,88 @@ function FreeSampleFormInner() {
                 </div>
               </div>
 
-              {/* Field 3: 1-Click Starter Chips + Target Market Brief */}
+              <div>
+                <label
+                  htmlFor="company-website"
+                  className="block text-xs font-medium text-[#5c5852] mb-1.5"
+                >
+                  Company Website / Domain *
+                </label>
+                <input
+                  id="company-website"
+                  type="text"
+                  required
+                  value={companyWebsite}
+                  onChange={(e) => setCompanyWebsite(e.target.value)}
+                  placeholder="company.com"
+                  className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] transition-colors"
+                />
+              </div>
+
+              {/* Qualification Gate: ACV + Sales Team Size */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <div className="block text-xs font-medium text-[#5c5852] mb-2">
+                    Average Deal ACV *
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {ACV_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setDealAcv(opt)}
+                        aria-pressed={dealAcv === opt}
+                        className={`px-2.5 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                          dealAcv === opt
+                            ? "bg-[#141413] text-[#faf9f5] border-[#141413]"
+                            : "bg-[#faf9f5] text-[#141413] border-black/14 hover:bg-[#f0eee6]"
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="block text-xs font-medium text-[#5c5852] mb-2">
+                    Sales Team Size *
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {TEAM_SIZE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setSalesTeamSize(opt)}
+                        aria-pressed={salesTeamSize === opt}
+                        className={`px-2 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                          salesTeamSize === opt
+                            ? "bg-[#141413] text-[#faf9f5] border-[#141413]"
+                            : "bg-[#faf9f5] text-[#141413] border-black/14 hover:bg-[#f0eee6]"
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {dealAcv === "<$25k" && (
+                <div className="p-3.5 rounded-xl bg-[#f5f2ea] border border-black/[0.09] text-xs text-[#5c5852] leading-relaxed">
+                  <strong className="text-[#141413]">Fit check:</strong> Our 90-day pilot fits
+                  teams with $25k+ ACV best. If your average deal sits under $25k, the $999
+                  Diagnostic Lite gives you a fast, fixed-scope territory audit.
+                </div>
+              )}
+
+              {/* Target Market / Vertical */}
               <div className="space-y-2">
                 <label
                   htmlFor="target-buyers"
                   className="block text-xs font-medium text-[#5c5852]"
                 >
-                  Who do you sell to? (Pick a starter or describe your market) *
+                  Target Market &amp; Buying Signals (Pick a starter or describe your vertical) *
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {VERTICAL_CATALOG.map((vertical) => {
@@ -480,45 +711,24 @@ function FreeSampleFormInner() {
                   required
                   value={targetBuyers}
                   onChange={(e) => setTargetBuyers(e.target.value)}
-                  placeholder="Example: Multi-location dental or PT clinics in TX and FL with 3+ sites, independent vs. PE ownership, verified domains, and active careers pages."
+                  placeholder="Example: Multi-location medical, dental, or ABA therapy groups in TX and FL (3+ clinics). Track new clinic openings, ownership shifts, and EHR portals."
                   className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] resize-y transition-colors"
                 />
               </div>
 
-              {/* Field 4: 2–3 Dream Customer Websites (Highest-Signal Optional Input) */}
-              <div>
-                <label
-                  htmlFor="dream-customers"
-                  className="block text-xs font-medium text-[#5c5852] mb-1.5"
-                >
-                  2&ndash;3 Dream Customer Websites{" "}
-                  <span className="text-[#6b665e] font-normal">
-                    (Optional &mdash; fastest way for us to match your exact fit)
-                  </span>
-                </label>
-                <input
-                  id="dream-customers"
-                  type="text"
-                  value={dreamCustomers}
-                  onChange={(e) => setDreamCustomers(e.target.value)}
-                  placeholder="e.g. architechsports.com, hopebridge.com, benchmarkpt.com"
-                  className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] transition-colors"
-                />
-              </div>
-
-              {/* Field 5: Preferred Delivery Format */}
+              {/* Current CRM / Data Stack */}
               <div>
                 <div className="block text-xs font-medium text-[#5c5852] mb-2">
-                  Where should we deliver your 50 sample accounts?
+                  Current CRM &amp; Data Stack *
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {DELIVERY_OPTIONS.map((option) => (
+                  {CRM_STACK_OPTIONS.map((option) => (
                     <button
                       key={option}
                       type="button"
-                      onClick={() => setDeliveryMethod(option)}
+                      onClick={() => setCrmStack(option)}
                       className={`px-3.5 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                        deliveryMethod === option
+                        crmStack === option
                           ? "bg-[#141413] text-[#faf9f5] border-[#141413]"
                           : "bg-[#faf9f5] text-[#141413] border-black/14 hover:bg-[#f0eee6]"
                       }`}
@@ -529,19 +739,26 @@ function FreeSampleFormInner() {
                 </div>
               </div>
 
-              {/* Optional Agency Note */}
-              <label className="flex items-start gap-2.5 cursor-pointer select-none">
+              {/* 2–3 Dream Target Accounts */}
+              <div>
+                <label
+                  htmlFor="dream-customers"
+                  className="block text-xs font-medium text-[#5c5852] mb-1.5"
+                >
+                  2&ndash;3 Dream Target Accounts{" "}
+                  <span className="text-[#6b665e] font-normal">
+                    (Optional &mdash; speeds up parent-rollup calibration)
+                  </span>
+                </label>
                 <input
-                  type="checkbox"
-                  checked={isAgency}
-                  onChange={(e) => setIsAgency(e.target.checked)}
-                  className="mt-0.5 rounded border-black/25 text-[#2e6f40] focus:ring-[#2e6f40]"
+                  id="dream-customers"
+                  type="text"
+                  value={dreamCustomers}
+                  onChange={(e) => setDreamCustomers(e.target.value)}
+                  placeholder="e.g. hopebridge.com, benchmarkpt.com, architechsports.com"
+                  className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm text-[#141413] focus:outline-none focus:border-[#141413] transition-colors"
                 />
-                <span className="text-xs text-[#5c5852] leading-relaxed">
-                  I am an agency or consultant scoping a database for a client (white-label &amp;
-                  non-solicitation available).
-                </span>
-              </label>
+              </div>
 
               {errorMessage && (
                 <div
@@ -564,24 +781,26 @@ function FreeSampleFormInner() {
                 className="w-full min-h-[52px] bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] font-medium py-3.5 px-6 rounded-xl transition-all hover:-translate-y-0.5 text-sm cursor-pointer flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(20,20,19,0.16)]"
               >
                 <span>
-                  {submitting ? "Sending your request..." : "Send My 50 Free Sample Accounts"}
+                  {submitting
+                    ? "Locking your diagnostic brief..."
+                    : `Reserve ${activeTier.name} (${activeTier.priceDisplay})`}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
 
-            {/* RIGHT COLUMN: Dynamic Sample Brief Summary */}
+            {/* RIGHT COLUMN: Dynamic Diagnostic Summary */}
             <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
               <div className="bg-[#f0eee6] border border-black/[0.11] rounded-3xl p-7 space-y-5 shadow-[0_8px_24px_rgba(20,20,19,0.04)]">
                 <div>
                   <span className="inline-block px-2.5 py-1 rounded-md bg-[#2e6f40] text-white text-xs font-medium mb-3">
-                    $0 &middot; Ready in 48 Hours
+                    {activeTier.priceDisplay} &middot; {activeTier.timing}
                   </span>
                   <h2 className="text-2xl font-serif font-medium text-[#141413]">
-                    Your 50-account sample brief
+                    {activeTier.name}
                   </h2>
                   <p className="text-xs sm:text-sm text-[#5c5852] mt-1.5 leading-relaxed">
-                    Zero cost and zero sales pressure. Judge real verified accounts first.
+                    {activeTier.summary}
                   </p>
                 </div>
 
@@ -591,62 +810,57 @@ function FreeSampleFormInner() {
                     <span className="text-[#6b665e] shrink-0">Market</span>
                     <span className="font-medium text-[#141413] text-right">
                       {selectedVerticalName ||
-                        (targetBuyers.trim() ? "Custom market brief" : "Not selected yet")}
+                        (targetBuyers.trim() ? "Custom market brief" : "Healthcare / B2B")}
                     </span>
                   </div>
                   <div className="border-t border-black/[0.06] pt-2.5 flex items-start justify-between gap-3">
-                    <span className="text-[#6b665e] shrink-0">Delivery Format</span>
-                    <span className="font-medium text-[#141413] text-right">{deliveryMethod}</span>
-                  </div>
-                  <div className="border-t border-black/[0.06] pt-2.5 flex items-start justify-between gap-3">
-                    <span className="text-[#6b665e] shrink-0">Custom Columns</span>
+                    <span className="text-[#6b665e] shrink-0">Deal ACV / Team</span>
                     <span className="font-medium text-[#141413] text-right">
-                      {selectedColLabels.length > 0
-                        ? `${selectedColLabels.length} custom ${
-                            selectedColLabels.length === 1 ? "column" : "columns"
-                          } selected`
-                        : "Up to 5 custom columns"}
+                      {dealAcv} &middot; {salesTeamSize}
                     </span>
                   </div>
-                  {selectedPlanLabel && (
-                    <div className="border-t border-black/[0.06] pt-2.5 flex items-start justify-between gap-3">
-                      <span className="text-[#6b665e] shrink-0">Selected Path</span>
-                      <span className="font-medium text-[#2e6f40] text-right">
-                        {selectedPlanLabel}
-                      </span>
-                    </div>
-                  )}
                   <div className="border-t border-black/[0.06] pt-2.5 flex items-start justify-between gap-3">
-                    <span className="text-[#6b665e] shrink-0">Included Free</span>
-                    <span className="font-medium text-[#141413] text-right">
-                      Parent grouping &middot; Verified domains &middot; Proof links
+                    <span className="text-[#6b665e] shrink-0">Primary Stack</span>
+                    <span className="font-medium text-[#141413] text-right">{crmStack}</span>
+                  </div>
+                  <div className="border-t border-black/[0.06] pt-2.5 flex items-start justify-between gap-3">
+                    <span className="text-[#6b665e] shrink-0">Pilot Credit</span>
+                    <span className="font-medium text-[#2e6f40] text-right">
+                      {activeTier.id === "executive-diagnostic"
+                        ? "100% credited within 30 days"
+                        : "Fixed scope (no rollover)"}
                     </span>
                   </div>
                 </div>
 
                 <ul className="space-y-3 text-sm text-[#141413]">
-                  {[
-                    "50 real target companies matched to your exact buyer criteria",
-                    "Parent-company rollups, site counts, and duplicates cleaned",
-                    "Up to 5 custom fit columns with live proof links on every row",
-                    "Verified domains and target buyer titles ready for your stack",
-                  ].map((item) => (
+                  {activeTier.deliverables.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
                       <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
+
+                <div className="pt-2 border-t border-black/[0.08]">
+                  <Link
+                    href="/brief/demo-healthcare"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] hover:text-[#141413] transition-colors"
+                  >
+                    <span>Preview an example Executive Readout Room</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
 
               <div className="bg-[#f5f2ea] border border-black/[0.11] rounded-2xl p-5 flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-[#2e6f40] shrink-0 mt-0.5" />
                 <div className="text-xs text-[#3d3a34] leading-relaxed">
                   <strong className="text-[#141413] block mb-0.5">
-                    Company Data Only
+                    Day-7 Deliverable Guarantee
                   </strong>
-                  Clean company records with verified domains and public proof links. Zero personal
-                  email reselling and no new dashboard to manage.
+                  We deliver your exact agreed accounts, signals, and gap scorecard on time, or we
+                  refund 100%. Strictly B2B company records and client-direct BYOK compliance.
                 </div>
               </div>
             </div>
@@ -657,16 +871,18 @@ function FreeSampleFormInner() {
   );
 }
 
-export default function FreeSamplePage() {
+export default function DiagnosticCheckoutPage() {
   return (
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-32 pb-28 px-6">
-          <div className="max-w-5xl mx-auto text-sm text-[#5c5852]">Loading sample form...</div>
+          <div className="max-w-5xl mx-auto text-sm text-[#5c5852]">
+            Loading diagnostic intake...
+          </div>
         </div>
       }
     >
-      <FreeSampleFormInner />
+      <DiagnosticGateFormInner />
     </Suspense>
   );
 }

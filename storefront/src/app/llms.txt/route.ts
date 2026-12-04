@@ -5,29 +5,29 @@ export const dynamic = 'force-dynamic';
 
 /**
  * GET /llms.txt
- * Machine-readable guide for AI assistants, GTM engineers, and Clay operators.
+ * Machine-readable guide for AI assistants, GTM leaders, and RevOps engineers.
  */
 export async function GET(req: NextRequest) {
   const origin = resolvePublicOrigin(req);
 
-  const content = `# Sales Autonomy — Custom Account Data You Own
+  const content = `# Sales Autonomy — Verified Market & Signal Intelligence
 
-> Sales Autonomy (${origin}) builds enriched account databases kept fresh every Monday and delivered straight into a database, CRM, Clay workspace, or API you own. Every build delivers parent-grouped companies, up to 5 custom-researched columns, live source links, verified domains, optional Monday updates, and private REST + MCP access. Zero personal emails stored or resold.
+> Sales Autonomy (${origin}) delivers services-led market diagnostics, custom parent-company maps, and weekly buying signals straight into a CRM, Clay workspace, or API you own. Every engagement ships parent-grouped companies, custom-researched fields, live public source links, verified domains, Monday change updates, and private REST + MCP access. Zero personal emails stored or resold.
 
-## Pricing & Offer
-- **Free 50-Account Sample ($0 · 48 Hours):** Check real accuracy and columns before paying anything (${origin}/pilot).
-- **Proven Vertical Build ($3,500 one-time · 5–7 Days):** Complete company database from one of our 8 ready verticals. Pay 50% upfront after sample approval and 50% on delivery—second half waived if we miss Day 7.
-- **Custom Build ($4,500 one-time · 14 Days):** Complete company database built from scratch around your custom rules. Pay 50% upfront after sample approval and 50% on Day-14 delivery—second half waived if we miss Day 14.
-- **Weekly Sync (Optional $1,500/mo):** Automated Monday updates for new companies, new locations, metro permits, software shifts, and ownership changes (includes up to 5,000 monthly API/MCP lookups). Cancel anytime and keep 100% of delivered records.
-- **Pure Data Partner & Agency White-Label:** We never run outbound campaigns, sell personal emails, or compete for your clients. Authorized agencies can sync into end-client CRMs and Clay workspaces using separate client workspaces and custom field labels.
+## Services-Led Engagement Ladder
+- **Diagnostic Lite ($999 fixed · 5 Business Days):** Fixed asynchronous market and signal audit to validate vertical coverage fast (no pilot credit). Start at ${origin}/pilot.
+- **Executive Market & Signal Diagnostic ($2,500 fixed · 7–10 Business Days):** Complete parent-company market map, CRM/ZoomInfo gap scorecard, verified proof accounts, and private Loom readout room (sample: ${origin}/brief/demo-healthcare). **100% credited** toward a $20,000 90-Day Pilot signed within 30 calendar days. Backed by our Day-7 Deliverable Guarantee.
+- **90-Day Signal & Targeting Pilot ($20,000 standard; $18,000–$25,000 by written SOW):** Custom market engineering, live buying signals, weekly Monday refresh, and delivery directly into your client-owned HubSpot, Salesforce, Clay workspace, or private API/MCP. Billed 50% at kickoff, 25% on Day 45, and 25% on Day 75.
+- **Managed Revenue Intelligence ($96,000–$120,000/yr · $8,000–$10,000/mo):** Ongoing territory expansion, weekly signal operations, and executive intelligence under a 6-to-12-month written SOW.
+- **Client-Direct BYOK & CCPA § 1798.140(ag) Service-Provider Role:** Contact tools connect directly inside your own CRM or Clay workspace. Sales Autonomy hosts zero personal contact data, never sells or reuses client data across accounts, and processes zero PHI.
 
 ## Trust, Security & Automated Compliance Proof
 - **Public Trust & Security Center:** ${origin}/trust
 - **Live Signed Compliance Attestation JSON:** ${origin}/api/trust/attestation
 - **Ed25519 Verification Public Key:** ${origin}/.well-known/salesautonomy-trust.pub
 - **RFC 9116 Security Contact:** ${origin}/.well-known/security.txt
-- **Standard B2B DPA:** ${origin}/legal/dpa
-- **Domain Suppression & Privacy Portal:** ${origin}/privacy#opt-out
+- **Standard B2B DPA & CCPA § 1798.140(ag) Addendum:** ${origin}/legal/dpa
+- **Domain Suppression, GPC & Privacy Portal:** ${origin}/privacy#opt-out
 - **System Health Endpoint:** ${origin}/api/health
 
 ## Machine Specifications
@@ -51,16 +51,13 @@ Omit the key on read-only preview routes for public corporate sandbox preview mo
 ## n8n Community Node (\`n8n-nodes-salesautonomy\`)
 Install \`n8n-nodes-salesautonomy\` in n8n (Settings -> Community Nodes) and connect your \`Sales Autonomy API\` credential using your sandbox or live key:
 - **Sales Autonomy Node:** Enrich Account (\`/api/v1/accounts/enrich\`) and Search Accounts (\`/api/v1/accounts\`).
-- **Sales Autonomy Trigger:** Poll Monday incremental changes (\`/api/v1/sync/changes\`) and push straight into Clay, HubSpot, Salesforce, Instantly, or Smartlead.
+- **Sales Autonomy Trigger:** Poll Monday incremental changes (\`/api/v1/sync/changes\`) and route straight into Clay, HubSpot, or Salesforce.
 
-## Partners & Builder Bounty (${origin}/partners)
-- **Builder Bounty (Open to Any GTM Engineer):** Build a Clay table, n8n workflow (\`n8n-nodes-salesautonomy\`), or short demo feeding Sales Autonomy data into LeadMagic, Instantly, or Smartlead. Earn **$250–$500 cash** or **1,000 free lookups** after review.
-- **Clay & Outbound Agency Partners:** Earn **20% recurring commission** (**$300/mo per active client**) on every **$1,500/mo Weekly Sync** subscription you refer, plus a public slot in our Agency Directory.
-- **Technology Partners:** Build native integrations for workflow tools, email platforms, and AI agents using our OpenAPI 3.1 spec and MCP server.
-- Apply online at ${origin}/partners or submit via \`POST ${origin}/api/partners/apply\`.
+## Executive & PE Operating Partner Referrals (${origin}/partners)
+- Private equity operating partners, CRO advisors, and GTM leaders can scope portfolio-wide market diagnostics and 90-day signal pilots via ${origin}/partners or \`POST ${origin}/api/partners/apply\`.
 
 ## Shared Multi-Tenant MCP Server (${origin}/api/mcp)
-Every paying client gets a private API key tied to their isolated account workspace. Connect directly to Claude, ChatGPT, Cursor, or Clay:
+Every active client workspace gets a private API key tied to its isolated account set. Connect directly to Claude, ChatGPT, Cursor, or Clay:
 
 \`\`\`json
 {
@@ -86,7 +83,7 @@ Every paying client gets a private API key tied to their isolated account worksp
 ## Multi-Tenant REST API v1
 
 ### Endpoints
-- \`POST ${origin}/api/v1/sandbox-keys\` — Create an instant free sandbox API key (\`sa_sandbox_...\`, 50 verified lookups/month) with ready-to-paste cURL, Clay, Usage, and MCP snippets.
+- \`POST ${origin}/api/v1/sandbox-keys\` — Create an instant sandbox API key (\`sa_sandbox_...\`, 50 verified lookups/month) with ready-to-paste cURL, Clay, Usage, and MCP snippets.
 - \`GET / POST ${origin}/api/v1/accounts\` — Filter company records by \`domain\`, \`state\`, \`vertical\`, \`q\`, \`min_score\`, \`since\`, \`limit\`, \`offset\`, or \`format=csv\`.
 - \`GET / POST ${origin}/api/v1/accounts/lookup\` — Exact company lookup by \`domain\`, \`account_id\`, or external identifier.
 - \`POST ${origin}/api/v1/accounts/enrich\` — Single-company enrich by \`domain\`, \`npi\`, \`usdot\`, \`ein\`, or \`company_name\`.
@@ -123,14 +120,15 @@ curl -s "${origin}/api/v1/accounts?format=csv" \\
 - How It Works: ${origin}/how-it-works
 - Data Accuracy & Audit Standards: ${origin}/accuracy
 - Live Corporate Sample Explorer: ${origin}/sample
-- Pricing & Guarantees: ${origin}/pricing
-- Request 50 Free Sample Accounts: ${origin}/pilot
-- Client Access, Free Sandbox Key & Integration Quick-Start: ${origin}/dashboard
-- Partners, Builder Bounty & 20% Agency Splits: ${origin}/partners
-- Terms of Service: ${origin}/terms
-- Privacy Policy: ${origin}/privacy
+- Sample Executive Diagnostic Readout Room: ${origin}/brief/demo-healthcare
+- Pricing & Services Ladder: ${origin}/pricing
+- Start a Market Diagnostic: ${origin}/pilot
+- Client Access, Sandbox Key & Integration Guide: ${origin}/dashboard
+- Terms of Service & SOW: ${origin}/terms
+- Privacy Policy, CPRA & GPC Controls: ${origin}/privacy
+- Standard B2B DPA & CCPA Addendum: ${origin}/legal/dpa
 - Acceptable Use Policy: ${origin}/legal/aup
-- Refund & Delivery Guarantee Policy: ${origin}/legal/refund
+- Refund & Deliverable Guarantee Policy: ${origin}/legal/refund
 `;
 
   return new NextResponse(content, {

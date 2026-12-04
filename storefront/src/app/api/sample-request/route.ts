@@ -11,19 +11,33 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-const SampleRequestSchema = z.object({
-  contactName: z.string().trim().min(1, 'Please enter your name.').max(120),
-  contactEmail: z.string().trim().email('Please enter a valid work email.').max(200),
+const DiagnosticRequestSchema = z.object({
+  contactName: z.string().trim().min(1, 'Enter your name.').max(120),
+  contactEmail: z.string().trim().email('Enter a valid work email.').max(200),
   companyWebsite: z.string().trim().max(200).optional().default(''),
   dreamCustomers: z.string().trim().max(600).optional().default(''),
   isAgency: z.boolean().optional().default(false),
-  projectOption: z.string().trim().min(1).max(160).optional().default('Free 50-Account Sample ($0 · 48 Hours)'),
+  diagnosticTier: z
+    .enum(['diagnostic-lite', 'executive-diagnostic'])
+    .optional()
+    .default('executive-diagnostic'),
+  projectOption: z
+    .string()
+    .trim()
+    .min(1)
+    .max(160)
+    .optional()
+    .default('Executive Market & Signal Diagnostic ($2,500)'),
+  dealAcv: z.string().trim().max(40).optional().default(''),
+  salesTeamSize: z.string().trim().max(40).optional().default(''),
+  crmStack: z.string().trim().max(120).optional().default(''),
+  selectedColumns: z.array(z.string().trim().max(100)).max(5).optional().default([]),
   targetBuyers: z
     .string()
     .trim()
-    .min(5, 'Please share a quick description of who you sell to.')
+    .min(5, 'Share a short description of your target market.')
     .max(2500),
-  deliveryMethod: z.string().trim().min(1).max(100).optional().default('CSV Spreadsheet'),
+  deliveryMethod: z.string().trim().min(1).max(100).optional().default('HubSpot'),
 });
 
 const PERSONAL_EMAIL_DOMAINS = new Set([
@@ -63,16 +77,43 @@ function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;');
 }
 
+function computeQualification(dealAcv: string, salesTeamSize: string): boolean {
+  const acv = dealAcv.trim().toLowerCase();
+  const team = salesTeamSize.trim().toLowerCase();
+
+  const meetsAcv =
+    acv.includes('75k') ||
+    (acv.includes('25k') && !acv.startsWith('<') && !acv.includes('under'));
+
+  const hasSalesCapacity =
+    team.includes('3') || team.includes('10') || team.includes('founder');
+
+  return meetsAcv && hasSalesCapacity;
+}
+
+function resolveCheckoutUrl(tier: 'diagnostic-lite' | 'executive-diagnostic'): string | null {
+  const raw =
+    tier === 'diagnostic-lite'
+      ? process.env.NEXT_PUBLIC_STRIPE_DIAGNOSTIC_999_URL
+      : process.env.NEXT_PUBLIC_STRIPE_DIAGNOSTIC_2500_URL;
+  if (!raw || !raw.trim()) return null;
+  return sanitizeSafeHttpUrl(raw.trim());
+}
+
 async function sendFounderAlertEmail(payload: {
   leadId: string | null;
   contactName: string;
   contactEmail: string;
   companyWebsite: string;
   dreamCustomers: string;
-  isAgency: boolean;
+  diagnosticTier: string;
   projectOption: string;
+  dealAcv: string;
+  salesTeamSize: string;
+  crmStack: string;
   targetBuyers: string;
   deliveryMethod: string;
+  qualified: boolean;
 }): Promise<{ sent: boolean; detail?: string }> {
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey || resendKey.startsWith('re_mock')) {
@@ -82,27 +123,29 @@ async function sendFounderAlertEmail(payload: {
   const toEmail = process.env.FOUNDER_ALERT_EMAIL || 'ops@salesautonomy.com';
   const fromEmail =
     process.env.RESEND_FROM_EMAIL || 'Sales Autonomy <alerts@salesautonomy.com>';
-  const badge = payload.isAgency ? 'Agency Partner' : 'Direct Buyer';
-  const subject = `[50 Free Accounts · ${badge}] ${extractCompanyLabel(payload.companyWebsite)}`;
+  const tierTag = payload.diagnosticTier === 'diagnostic-lite' ? '$999 Lite' : '$2,500 Executive';
+  const fitTag = payload.qualified ? 'Qualified' : 'Review Fit';
+  const subject = `[Diagnostic ${tierTag} · ${fitTag}] ${extractCompanyLabel(payload.companyWebsite)}`;
 
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 600px; color: #141413; line-height: 1.55;">
-      <p style="font-size: 12px; color: #2e6f40; font-weight: 600; margin: 0 0 8px;">NEW 50-ACCOUNT SAMPLE REQUEST</p>
+      <p style="font-size: 12px; color: #2e6f40; font-weight: 600; margin: 0 0 8px;">NEW MARKET DIAGNOSTIC APPLICATION (${escapeHtml(fitTag.toUpperCase())})</p>
       <h2 style="margin: 0 0 16px; font-size: 22px;">${escapeHtml(payload.contactName)} (${escapeHtml(extractCompanyLabel(payload.companyWebsite))})</h2>
       <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px;">
-        <tr><td style="padding: 6px 0; color: #5c5852; width: 140px;">Work Email</td><td style="padding: 6px 0;"><strong>${escapeHtml(payload.contactEmail)}</strong></td></tr>
+        <tr><td style="padding: 6px 0; color: #5c5852; width: 150px;">Work Email</td><td style="padding: 6px 0;"><strong>${escapeHtml(payload.contactEmail)}</strong></td></tr>
         <tr><td style="padding: 6px 0; color: #5c5852;">Website</td><td style="padding: 6px 0;">${escapeHtml(normalizeWebsite(payload.companyWebsite))}</td></tr>
-        <tr><td style="padding: 6px 0; color: #5c5852;">Buyer Type</td><td style="padding: 6px 0;"><strong>${badge}</strong></td></tr>
-        <tr><td style="padding: 6px 0; color: #5c5852;">Option</td><td style="padding: 6px 0;">${escapeHtml(payload.projectOption)}</td></tr>
-        <tr><td style="padding: 6px 0; color: #5c5852;">Delivery Stack</td><td style="padding: 6px 0;">${escapeHtml(payload.deliveryMethod)}</td></tr>
-        ${payload.dreamCustomers ? `<tr><td style="padding: 6px 0; color: #5c5852;">Dream Customers</td><td style="padding: 6px 0;"><strong>${escapeHtml(payload.dreamCustomers)}</strong></td></tr>` : ''}
+        <tr><td style="padding: 6px 0; color: #5c5852;">Diagnostic Tier</td><td style="padding: 6px 0;"><strong>${escapeHtml(payload.projectOption)}</strong></td></tr>
+        <tr><td style="padding: 6px 0; color: #5c5852;">Deal ACV</td><td style="padding: 6px 0;">${escapeHtml(payload.dealAcv || 'Not specified')}</td></tr>
+        <tr><td style="padding: 6px 0; color: #5c5852;">Sales Team</td><td style="padding: 6px 0;">${escapeHtml(payload.salesTeamSize || 'Not specified')}</td></tr>
+        <tr><td style="padding: 6px 0; color: #5c5852;">CRM / Stack</td><td style="padding: 6px 0;">${escapeHtml(payload.crmStack || payload.deliveryMethod)}</td></tr>
+        ${payload.dreamCustomers ? `<tr><td style="padding: 6px 0; color: #5c5852;">Dream Accounts</td><td style="padding: 6px 0;"><strong>${escapeHtml(payload.dreamCustomers)}</strong></td></tr>` : ''}
         <tr><td style="padding: 6px 0; color: #5c5852;">Supabase Lead ID</td><td style="padding: 6px 0; font-family: monospace;">${escapeHtml(payload.leadId || 'logged-only')}</td></tr>
       </table>
       <div style="background: #faf9f5; border: 1px solid #e5e2d9; border-radius: 10px; padding: 14px; margin-bottom: 18px;">
-        <div style="font-size: 12px; font-weight: 600; color: #5c5852; margin-bottom: 6px;">TARGET BUYER BRIEF</div>
+        <div style="font-size: 12px; font-weight: 600; color: #5c5852; margin-bottom: 6px;">TARGET MARKET &amp; SIGNAL BRIEF</div>
         <div style="white-space: pre-wrap; font-size: 14px;">${escapeHtml(payload.targetBuyers)}</div>
       </div>
-      <p style="font-size: 12px; color: #6b665e;">Hit Reply to email ${escapeHtml(payload.contactName)} directly.</p>
+      <p style="font-size: 12px; color: #6b665e;">Hit Reply to message ${escapeHtml(payload.contactName)} directly.</p>
     </div>
   `;
 
@@ -142,10 +185,10 @@ export async function POST(req: NextRequest) {
 
   try {
     const rawBody = await req.json();
-    const parsed = SampleRequestSchema.safeParse(rawBody);
+    const parsed = DiagnosticRequestSchema.safeParse(rawBody);
 
     if (!parsed.success) {
-      const message = parsed.error.issues[0]?.message || 'Please check the required fields.';
+      const message = parsed.error.issues[0]?.message || 'Check the required fields and try again.';
       return NextResponse.json({ ok: false, error: message }, { status: 400 });
     }
 
@@ -157,11 +200,16 @@ export async function POST(req: NextRequest) {
     if (!turnstile.ok) return turnstile.response;
 
     const data = parsed.data;
-    const rawSite = data.companyWebsite || deriveWebsiteFromEmail(data.contactEmail) || 'direct-request';
+    const stackLabel = data.crmStack || data.deliveryMethod;
+    const rawSite =
+      data.companyWebsite || deriveWebsiteFromEmail(data.contactEmail) || 'direct-request';
     const websiteUrl = rawSite === 'direct-request' ? '' : normalizeWebsite(rawSite);
     const companyName =
       rawSite === 'direct-request' ? data.contactName : extractCompanyLabel(rawSite);
     const submittedAt = new Date().toISOString();
+
+    const qualified = computeQualification(data.dealAcv, data.salesTeamSize);
+    const checkoutUrl = resolveCheckoutUrl(data.diagnosticTier);
 
     let leadId: string | null = null;
     let savedToDb = false;
@@ -175,26 +223,39 @@ export async function POST(req: NextRequest) {
             company_name: companyName,
             contact_email: data.contactEmail,
             website_url: websiteUrl,
-            source: 'salesautonomy_free_sample_form',
+            source: 'salesautonomy_diagnostic_gate',
             status: 'prospect',
-            next_action: 'Deliver 50 free sample accounts within 48 hours',
+            next_action: qualified
+              ? `Send ${data.diagnosticTier} checkout & start diagnostic scope`
+              : `Review ACV/team fit and confirm ${data.diagnosticTier} scope`,
             notes: [
-              `Contact: ${data.contactName}`,
-              `Type: ${data.isAgency ? 'Agency / GTM Consultant' : 'Direct Buyer'}`,
-              `Option: ${data.projectOption}`,
-              `Delivery: ${data.deliveryMethod}`,
-              data.dreamCustomers ? `Dream Customers: ${data.dreamCustomers}` : null,
+              `Sponsor: ${data.contactName}`,
+              `Tier: ${data.projectOption} (${data.diagnosticTier})`,
+              `Qualified ($25k+ ACV): ${qualified ? 'Yes' : 'Review'}`,
+              data.dealAcv ? `Deal ACV: ${data.dealAcv}` : null,
+              data.salesTeamSize ? `Sales Team: ${data.salesTeamSize}` : null,
+              `CRM Stack: ${stackLabel}`,
+              data.dreamCustomers ? `Dream Accounts: ${data.dreamCustomers}` : null,
+              data.selectedColumns.length > 0
+                ? `Columns: ${data.selectedColumns.join(', ')}`
+                : null,
               `Target Market: ${data.targetBuyers}`,
             ]
               .filter(Boolean)
               .join('\n'),
             metadata: {
               contact_name: data.contactName,
-              is_agency: data.isAgency,
+              diagnostic_tier: data.diagnosticTier,
               project_option: data.projectOption,
+              deal_acv: data.dealAcv || null,
+              sales_team_size: data.salesTeamSize || null,
+              crm_stack: stackLabel,
+              qualified,
+              is_agency: data.isAgency,
               dream_customers: data.dreamCustomers || null,
+              selected_columns: data.selectedColumns,
               target_buyers: data.targetBuyers,
-              delivery_method: data.deliveryMethod,
+              delivery_method: stackLabel,
               submitted_at: submittedAt,
             },
           },
@@ -213,21 +274,33 @@ export async function POST(req: NextRequest) {
     // Emit structured non-PII operational log (never print personal names or emails to stdout)
     console.log(
       JSON.stringify({
-        event: 'free_sample_request',
+        event: 'diagnostic_application',
         lead_id: leadId,
         saved_to_db: savedToDb,
         company_website: websiteUrl,
-        is_agency: data.isAgency,
-        project_option: data.projectOption,
-        delivery_method: data.deliveryMethod,
+        diagnostic_tier: data.diagnosticTier,
+        qualified,
+        deal_acv: data.dealAcv || null,
+        sales_team_size: data.salesTeamSize || null,
+        crm_stack: stackLabel,
         submitted_at: submittedAt,
       }),
     );
 
     await sendFounderAlertEmail({
       leadId,
-      ...data,
+      contactName: data.contactName,
+      contactEmail: data.contactEmail,
       companyWebsite: rawSite,
+      dreamCustomers: data.dreamCustomers,
+      diagnosticTier: data.diagnosticTier,
+      projectOption: data.projectOption,
+      dealAcv: data.dealAcv,
+      salesTeamSize: data.salesTeamSize,
+      crmStack: stackLabel,
+      targetBuyers: data.targetBuyers,
+      deliveryMethod: stackLabel,
+      qualified,
     });
 
     // Optional instant Slack / Discord / Zapier webhook notification
@@ -240,7 +313,7 @@ export async function POST(req: NextRequest) {
           signal: AbortSignal.timeout(4000),
           body: JSON.stringify({
             text: sanitizeAlertText(
-              `New 50-Account Sample Request: ${data.contactName} (${data.contactEmail}) | ${data.projectOption} | ${data.deliveryMethod}\nTarget: ${data.targetBuyers}`,
+              `New Market Diagnostic (${qualified ? 'Qualified' : 'Review'}): ${data.contactName} (${data.contactEmail}) | ${data.projectOption} | ACV ${data.dealAcv || 'n/a'} | ${stackLabel}\nTarget: ${data.targetBuyers}`,
             ),
             lead_id: leadId,
           }),
@@ -251,20 +324,24 @@ export async function POST(req: NextRequest) {
     }
 
     const publicRequestRef = leadId
-      ? `req_${shortSha256(leadId)}`
-      : `req_${shortSha256(`${data.contactEmail}:${submittedAt}`)}`;
+      ? `diag_${shortSha256(leadId)}`
+      : `diag_${shortSha256(`${data.contactEmail}:${submittedAt}`)}`;
 
     return NextResponse.json(
       {
         ok: true,
         requestId: publicRequestRef,
+        qualified,
+        diagnosticTier: data.diagnosticTier,
+        checkoutUrl,
+        previewBriefUrl: '/brief/demo-healthcare',
       },
       { status: 201 },
     );
   } catch (err) {
     console.error('[sample-request] Unexpected error:', err);
     return NextResponse.json(
-      { ok: false, error: 'We could not process that request. Please try again.' },
+      { ok: false, error: 'We could not save that request. Check your connection and try again.' },
       { status: 500 },
     );
   }

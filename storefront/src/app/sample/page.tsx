@@ -166,15 +166,14 @@ export default function LiveSamplePage() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 pb-8 border-b border-black/[0.09]">
             <div className="max-w-2xl">
               <PremiumPill className="mb-4">
-                Live Verified Sample &middot; No Form Required
+                Live Verified Proof &middot; No Form Required
               </PremiumPill>
               <h1 className="text-4xl sm:text-5xl font-serif tracking-[-0.024em] leading-[1.06] text-[#141413] font-medium mb-3">
                 Inspect 18 real multi-site clinic groups.
               </h1>
               <p className="text-base text-[#5c5852] leading-relaxed">
-                Every company below was pulled live from public records, merged under one parent
-                company, checked against its live website, and verified with zero personal emails or
-                phones.
+                We pull every company below from live public records, roll up local sites under one
+                parent, and verify each live website. Zero personal emails or phones.
               </p>
             </div>
 
@@ -188,10 +187,17 @@ export default function LiveSamplePage() {
                 <span>Download CSV ({filtered.length})</span>
               </button>
               <Link
+                href="/brief/demo-healthcare"
+                className="min-h-[46px] px-5 py-2.5 rounded-xl bg-white border border-black/15 hover:bg-[#f0eee6] text-[#141413] text-sm font-medium inline-flex items-center gap-2 transition-colors"
+              >
+                <span>Preview Readout Room</span>
+                <ExternalLink className="w-4 h-4 text-[#2e6f40]" />
+              </Link>
+              <Link
                 href="/pilot"
                 className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-sm font-medium inline-flex items-center gap-2 transition-colors"
               >
-                <span>Get 50 Free For Your Market</span>
+                <span>Start Your Diagnostic</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -207,9 +213,9 @@ export default function LiveSamplePage() {
             <div className="flex items-start sm:items-center gap-2.5 text-sm text-[#141413]">
               <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5 sm:mt-0" />
               <span>
-                Downloaded {csvDownloadedCount} verified sample{" "}
-                {csvDownloadedCount === 1 ? "row" : "rows"}. Want 50 accounts like this built for
-                your exact market in 48 hours?
+                Downloaded {csvDownloadedCount} verified{" "}
+                {csvDownloadedCount === 1 ? "row" : "rows"}. Ready to audit your market with 50–100
+                proof accounts and live buying signals?
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
@@ -217,7 +223,7 @@ export default function LiveSamplePage() {
                 href="/pilot"
                 className="px-4 py-2 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
-                <span>Request 50 Free Accounts</span>
+                <span>Start Diagnostic ($999 / $2,500)</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <button
@@ -535,14 +541,15 @@ export default function LiveSamplePage() {
             <div className="max-w-xl">
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#86efac] mb-2">
                 <ShieldCheck className="w-4 h-4" />
-                <span>Approve 50 Accounts Free · 48 Hours</span>
+                <span>Paid Market Diagnostic &middot; 4 Slots Per Month &middot; Zero Cold Calls</span>
               </div>
               <h2 className="text-3xl font-serif font-medium text-white mb-2">
-                Want 50 accounts like this built for your exact market?
+                Audit your exact target market in 5&ndash;10 days.
               </h2>
               <p className="text-sm text-white/75 leading-relaxed">
-                Pick one of our 8 ready verticals or bring any custom niche. We verify up to 5
-                custom columns and email your free 50-account CSV within 48 hours.
+                Start with a $999 Diagnostic Lite (50 proof accounts and a TAM Gap Scorecard). Or
+                pick the $2,500 Executive Diagnostic for 100 accounts, 10&ndash;20 live signals, 3
+                briefs, and 100% pilot credit.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
@@ -550,14 +557,15 @@ export default function LiveSamplePage() {
                 href="/pilot"
                 className="min-h-[48px] px-6 py-3 rounded-xl bg-[#faf9f5] hover:bg-white text-[#141413] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <span>Get 50 Free Accounts</span>
+                <span>Start Your Diagnostic</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                href="/use-cases"
-                className="min-h-[48px] px-5 py-3 rounded-xl border border-white/20 hover:bg-white/10 text-white text-sm font-medium inline-flex items-center justify-center transition-colors"
+                href="/brief/demo-healthcare"
+                className="min-h-[48px] px-5 py-3 rounded-xl border border-white/20 hover:bg-white/10 text-white text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
               >
-                Browse 8 Verticals
+                <span>Preview Readout Room</span>
+                <ExternalLink className="w-4 h-4" />
               </Link>
             </div>
           </div>

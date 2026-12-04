@@ -5,9 +5,13 @@ import { PremiumPill } from "@/components/ui/PremiumPill";
 import { PartnerProgramClient } from "@/components/PartnerProgramClient";
 
 export const metadata: Metadata = {
-  title: "Partners & Builder Bounty — Earn $250–$500 or 20% Recurring",
+  title: "Executive & PE Operating Partner Referrals — Sales Autonomy",
   description:
-    "Earn $250–$500 building Clay or n8n workflows, earn 20% recurring ($300/mo) as an agency partner, or build native REST API and MCP integrations.",
+    "Bespoke portfolio-wide market diagnostics and 90-day signal pilots for private equity operating partners, CRO advisors, and GTM leaders.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function PartnersPage() {
@@ -21,28 +25,29 @@ export default function PartnersPage() {
       <div className="relative z-10 max-w-6xl mx-auto px-6">
         {/* Hero Header */}
         <div className="mb-12 pb-10 border-b border-black/[0.09]">
-          <PremiumPill className="mb-6">Partners &amp; Builder Bounty</PremiumPill>
+          <PremiumPill className="mb-6">Executive &amp; PE Operating Partner Referrals</PremiumPill>
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-3xl">
               <h1 className="text-4xl sm:text-5xl font-serif tracking-[-0.024em] leading-[1.06] text-[#141413] font-medium mb-4">
-                Build on our company data. Earn cash or 20% recurring.
+                Bring verified market diagnostics to your portfolio.
               </h1>
               <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed">
-                We supply clean parent-company records with verified domains and zero personal
-                emails. You build the workflows, run client campaigns, or ship native integrations.
+                We work with private equity operating partners, CRO advisors, and GTM leaders.
+                Introduce a portfolio company and we build a private, source-backed Market
+                Diagnostic in 7–10 days.
               </p>
             </div>
             <Link
-              href="/dashboard"
+              href="/brief/demo-healthcare"
               className="min-h-[46px] px-5 py-3 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 shrink-0 self-start md:self-auto transition-colors shadow-sm"
             >
-              <span>Get Free Sandbox Key</span>
+              <span>Inspect Sample Readout</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </div>
 
-        {/* Interactive Partner Tracks + Submission Form */}
+        {/* Interactive Executive Referral Tracks + Intake Form */}
         <PartnerProgramClient />
       </div>
     </div>

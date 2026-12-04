@@ -26,12 +26,12 @@ export function proxy(request: NextRequest) {
 
   const cspHeader = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://connect.facebook.net${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "img-src 'self' blob: data: https:",
+    "img-src 'self' blob: data: https://www.facebook.com https:",
     "font-src 'self' https://fonts.gstatic.com data:",
-    `connect-src 'self' ${supabaseOrigin} https://challenges.cloudflare.com`,
-    "frame-src 'self' https://challenges.cloudflare.com",
+    `connect-src 'self' ${supabaseOrigin} https://challenges.cloudflare.com https://www.facebook.com`,
+    "frame-src 'self' https://challenges.cloudflare.com https://www.loom.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

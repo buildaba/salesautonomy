@@ -26,14 +26,14 @@ export async function GET(req: NextRequest) {
       version: '2026.12.2',
       summary: 'Pure corporate vertical account databases with zero personal PII.',
       description:
-        'Query parent-grouped company accounts, enrich companies by domain or public registry ID (NPI, USDOT, EIN), run batch lookups for Clay, create an instant 50-lookup sandbox key via POST /api/v1/sandbox-keys, check monthly credit usage, install the n8n-nodes-salesautonomy community node, or connect via MCP. Explore the Builder Bounty ($250–$500 cash or 1,000 free lookups) and 20% recurring agency commission program at /partners. Zero personal emails or phones are stored or returned.',
+        'Query parent-grouped company accounts, enrich companies by domain or public registry ID (NPI, USDOT, EIN), run batch lookups for Clay, create an instant 50-lookup sandbox key via POST /api/v1/sandbox-keys, check monthly credit usage, install the n8n-nodes-salesautonomy community node, or connect via MCP. Sales Autonomy operates a services-led Diagnostic ($999 Lite / $2,500 Executive Diagnostic with 100% pilot credit) -> $20,000 90-Day Pilot -> $96,000–$120,000/yr Managed Revenue Intelligence model. Zero personal emails or phones are stored or returned.',
       contact: {
         name: 'Sales Autonomy',
         url: origin,
       },
       'x-integrations': {
         n8n_community_node: 'n8n-nodes-salesautonomy',
-        partners_url: `${origin}/partners`,
+        sample_brief_url: `${origin}/brief/demo-healthcare`,
         sandbox_dashboard_url: `${origin}/dashboard`,
       },
     },
@@ -551,8 +551,8 @@ export async function GET(req: NextRequest) {
           type: 'object',
           required: ['email'],
           properties: {
-            email: { type: 'string', format: 'email', example: 'builder@agency.com' },
-            company_name: { type: 'string', example: 'Northstar Outbound' },
+            email: { type: 'string', format: 'email', example: 'revops@company.com' },
+            company_name: { type: 'string', example: 'Meridian Health Partners' },
             use_case: { type: 'string', example: 'Clay + n8n-nodes-salesautonomy enrichment' },
           },
         },

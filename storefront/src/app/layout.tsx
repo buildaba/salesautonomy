@@ -6,20 +6,21 @@ import { NavWrapper } from "@/components/NavWrapper";
 import { Header } from "@/components/Header";
 import { ExitIntentModal } from "@/components/ExitIntentModal";
 import { SalesAutonomyWordmark } from "@/components/AutonomyWingLogo";
+import { MetaPixelConsent, PrivacyChoicesButton } from "@/components/MetaPixelConsent";
 import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.salesautonomy.com"),
   title: {
-    default: "sales autonomy — Custom Account Data You Own",
+    default: "sales autonomy — Revenue Intelligence & Custom Account Data",
     template: "%s | sales autonomy",
   },
   description:
-    "Own the custom account data other providers miss. Enriched with the facts you sell on, kept fresh every Monday, and synced into a database or CRM you own.",
+    "Chicago revenue intelligence and GTM engineering for healthcare and niche B2B teams. Start with a paid Market Diagnostic—zero cold discovery calls.",
   openGraph: {
-    title: "sales autonomy — Custom Account Data You Own",
+    title: "sales autonomy — Revenue Intelligence & Custom Account Data",
     description:
-      "Own the custom account data other providers miss. Enriched with the facts you sell on, kept fresh every Monday, and synced into a database or CRM you own.",
+      "Chicago revenue intelligence and GTM engineering for healthcare and niche B2B teams. Start with a paid Market Diagnostic—zero cold discovery calls.",
     url: "https://www.salesautonomy.com",
     siteName: "sales autonomy",
     locale: "en_US",
@@ -27,9 +28,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "sales autonomy — Custom Account Data You Own",
+    title: "sales autonomy — Revenue Intelligence & Custom Account Data",
     description:
-      "Own the custom account data other providers miss. Enriched with the facts you sell on, kept fresh every Monday, and synced into a database or CRM you own.",
+      "Chicago revenue intelligence and GTM engineering for healthcare and niche B2B teams. Start with a paid Market Diagnostic—zero cold discovery calls.",
   },
 };
 
@@ -53,6 +54,7 @@ export default async function RootLayout({
         />
       </head>
       <body className="font-sans bg-[#faf9f5] text-[#141413] antialiased min-h-screen flex flex-col tracking-[-0.012em] selection:bg-[#e5e2d9] selection:text-[#141413]">
+        <MetaPixelConsent nonce={nonce} />
         {turnstileEnabled && (
           <Script
             src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
@@ -79,14 +81,15 @@ export default async function RootLayout({
                     <SalesAutonomyWordmark className="text-[22px]" />
                   </Link>
                   <p className="text-sm text-[#5c5852] leading-relaxed mb-5">
-                    Custom enriched account databases built for your market, kept fresh every
-                    Monday, and owned inside your database, CRM, Clay, or API.
+                    Chicago revenue intelligence and GTM engineering for healthcare and niche B2B
+                    teams. We build custom account data, live buying signals, and CRM routing you
+                    own.
                   </p>
                   <Link
                     href="/pilot"
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] hover:text-[#141413] transition-colors"
                   >
-                    <span>Request 50 free sample accounts &rarr;</span>
+                    <span>Start your Market Diagnostic &rarr;</span>
                   </Link>
                 </div>
 
@@ -100,23 +103,29 @@ export default async function RootLayout({
                         </Link>
                       </li>
                       <li>
-                        <Link href="/how-it-works" className="hover:text-[#141413] transition-colors">
+                        <Link
+                          href="/how-it-works"
+                          className="hover:text-[#141413] transition-colors"
+                        >
                           How It Works
                         </Link>
                       </li>
                       <li>
                         <Link href="/sample" className="hover:text-[#141413] transition-colors">
-                          Live Account Sample
+                          Live Account Proof
+                        </Link>
+                      </li>
+                      <li>
+                        <Link
+                          href="/brief/demo-healthcare"
+                          className="hover:text-[#141413] transition-colors"
+                        >
+                          Example Readout Room
                         </Link>
                       </li>
                       <li>
                         <Link href="/accuracy" className="hover:text-[#141413] transition-colors">
                           Data Accuracy
-                        </Link>
-                      </li>
-                      <li>
-                        <Link href="/partners" className="hover:text-[#141413] transition-colors">
-                          Partners &amp; Bounties
                         </Link>
                       </li>
                       <li>
@@ -132,12 +141,17 @@ export default async function RootLayout({
                     <ul className="space-y-2.5 text-[#5c5852]">
                       <li>
                         <Link href="/pilot" className="hover:text-[#141413] transition-colors">
-                          Get 50 Free Sample Accounts
+                          Start Diagnostic ($999 / $2,500)
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href="/kickoff" className="hover:text-[#141413] transition-colors">
+                          Diagnostic Scope Intake
                         </Link>
                       </li>
                       <li>
                         <Link href="/dashboard" className="hover:text-[#141413] transition-colors">
-                          Free Sandbox API Key
+                          API &amp; Workspace Console
                         </Link>
                       </li>
                       <li>
@@ -164,12 +178,7 @@ export default async function RootLayout({
                         </Link>
                       </li>
                       <li>
-                        <Link
-                          href="/privacy#opt-out"
-                          className="hover:text-[#141413] transition-colors"
-                        >
-                          Your Privacy Choices / Opt-Out
-                        </Link>
+                        <PrivacyChoicesButton className="hover:text-[#141413] transition-colors text-left" />
                       </li>
                       <li>
                         <Link href="/legal/dpa" className="hover:text-[#141413] transition-colors">
@@ -206,12 +215,12 @@ export default async function RootLayout({
 
               <div className="pt-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs text-[#6b665e]">
                 <p>
-                  &copy; {new Date().getFullYear()} sales autonomy &middot; Custom B2B Company Data
-                  &middot; B2B Research Only (Non-FCRA).
+                  &copy; {new Date().getFullYear()} sales autonomy &middot; Chicago Revenue
+                  Intelligence &amp; GTM Engineering &middot; B2B Research Only (Non-FCRA).
                 </p>
                 <p>
-                  Built to live inside HubSpot, Salesforce, Postgres/Supabase, Clay, CSV, API, and
-                  MCP.
+                  Client-owned infrastructure for HubSpot, Salesforce, Postgres/Supabase, Clay,
+                  CSV, API, and MCP.
                 </p>
               </div>
             </div>

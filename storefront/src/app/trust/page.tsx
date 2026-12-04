@@ -16,7 +16,7 @@ import attestation from "@/lib/trust-attestation.json";
 export const metadata: Metadata = {
   title: "Trust & Security Center — Sales Autonomy",
   description:
-    "Live automated security checks, company-only data rules, AES-256 encryption, isolated client workspaces, vendor list, and standard B2B data agreement.",
+    "Live automated security checks, company-only data rules, CCPA § 1798.140(ag) BYOK service-provider terms, AES-256 encryption, subprocessor registry, and standard B2B DPA.",
 };
 
 interface SuiteResult {
@@ -34,7 +34,7 @@ const SUITE_DISPLAY: Record<string, { label: string; title: string; summary: str
     label: "Check 01 · Privacy",
     title: "Zero Personal Data Filter",
     summary:
-      "Blocks personal emails, mobile phones, home addresses, and opted-out domains before any record is saved or delivered.",
+      "Blocks personal emails, mobile phones, home addresses, and opted-out domains before we save or deliver any record.",
   },
   "suite-02-crypto-ssrf": {
     label: "Check 02 · Encryption",
@@ -46,9 +46,9 @@ const SUITE_DISPLAY: Record<string, { label: string; title: string; summary: str
     label: "Check 03 · Isolation",
     title: "Isolated Client Workspaces",
     summary:
-      "Confirms every customer and agency client lives in a locked workspace with private file storage and strict API key checks.",
+      "Confirms every client lives in a locked workspace with private file storage and strict API key checks.",
   },
-  "suite-04-headers-privacy": {
+  "suite-04-headers-auth": {
     label: "Check 04 · Web Security",
     title: "Security Headers & Safe API Keys",
     summary:
@@ -64,7 +64,7 @@ const SUITE_DISPLAY: Record<string, { label: string; title: string; summary: str
     label: "Check 06 · Abuse Defense",
     title: "Rate Limits & Abuse Protection",
     summary:
-      "Verifies rate limits, spam checks on public forms, CSV formula safety, and strict sandbox row caps.",
+      "Verifies rate limits, Turnstile spam checks on public forms, CSV formula safety, and strict sandbox row caps.",
   },
 };
 
@@ -82,15 +82,33 @@ const SUBPROCESSORS = [
     posture: "SOC 2 Type II · TLS 1.3",
   },
   {
+    vendor: "Stripe",
+    purpose: "Payment processing and invoicing for Diagnostics, Pilots, and Managed SOWs",
+    dataTouched: "Billing contact name, work email, and tokenized payment details",
+    posture: "PCI-DSS Level 1 · SOC 2 Type II",
+  },
+  {
+    vendor: "Meta Platforms",
+    purpose: "Website ad measurement and Conversions API (subject to GPC and opt-out)",
+    dataTouched: "Page events, click IDs (_fbc/_fbp), and SHA-256 hashed work emails when opted in",
+    posture: "CPRA Opt-Out & GPC Honored",
+  },
+  {
+    vendor: "Cloudflare",
+    purpose: "Bot protection (Cloudflare Turnstile) on public intake forms",
+    dataTouched: "Request integrity signals and short-lived challenge tokens",
+    posture: "SOC 2 Type II · ISO 27001",
+  },
+  {
     vendor: "Resend",
-    purpose: "Monday update summaries, sample confirmations, and privacy alerts",
+    purpose: "Monday update summaries, diagnostic confirmations, and privacy alerts",
     dataTouched: "Work emails submitted by clients or privacy requesters",
     posture: "SOC 2 Type II · DKIM/SPF/DMARC",
   },
   {
     vendor: "GitHub Actions",
     purpose: "Scheduled weekly updates and daily automated security checks",
-    dataTouched: "Public business filings and test summaries (never stores client CSV exports)",
+    dataTouched: "Public business filings and test summaries (never stores client exports)",
     posture: "SOC 2 Type II",
   },
   {
@@ -110,15 +128,19 @@ const SUBPROCESSORS = [
 const SIG_LITE_QA = [
   {
     q: "Do you store personal emails, mobile phones, or consumer data?",
-    a: "No. We deliver verified company records only. Automated checks strip personal data before anything is saved or delivered.",
+    a: "No. We deliver verified company records only. Automated checks strip personal data before we save or deliver any record.",
+  },
+  {
+    q: "How do client-direct BYOK enrichment workflows stay compliant under CCPA?",
+    a: "All BYOK contact tools run strictly inside your own CRM or Clay workspace. Under Cal. Civ. Code § 1798.140(ag), we act solely as your Service Provider with zero SA-hosted contact storage and zero cross-client reuse.",
   },
   {
     q: "How do you protect client CRM tokens and webhook secrets?",
     a: "We encrypt every HubSpot, Salesforce, and webhook key at rest using AES-256 encryption with a dedicated master key. Unencrypted keys never appear in our logs.",
   },
   {
-    q: "How do you keep customer and agency client data separate?",
-    a: "Every customer and agency client lives in a locked workspace enforced at the database level. Every API request checks your private hashed key and returns only your records.",
+    q: "How do you keep client workspaces isolated?",
+    a: "Every client lives in a locked workspace enforced at the database level. Every API request checks your private hashed key and returns only your records.",
   },
   {
     q: "How do you keep webhooks secure?",
@@ -126,11 +148,11 @@ const SIG_LITE_QA = [
   },
   {
     q: "Are you a Consumer Reporting Agency (FCRA) or HIPAA Business Associate?",
-    a: "No to both. Our records come from public business filings and cannot be used for credit, hiring, housing, or insurance decisions. We never handle patient health data (PHI).",
+    a: "No to both. Our records come from public business filings and cannot serve credit, hiring, housing, or insurance decisions. We never handle patient health data (PHI).",
   },
   {
-    q: "How does the California Delete Act (SB 362 / DROP) apply to Sales Autonomy?",
-    a: "We index public operating companies—not consumer profiles—and never sell personal information. Any company can still request domain removal anytime through our Privacy Portal.",
+    q: "How does the California Delete Act (SB 362 / DROP) and GPC apply?",
+    a: "Our company datasets index public operating businesses—never consumer profiles. For website ad measurement, we honor browser Global Privacy Control (GPC) automatically and provide an instant opt-out toggle.",
   },
   {
     q: "What is your incident notice and cancellation deletion timeline?",
@@ -375,7 +397,7 @@ export default function TrustCenterPage() {
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                   <span>
                     <strong>Locked Client Workspaces:</strong> Database access controls keep every
-                    customer and agency client separated with zero public tables.
+                    client workspace separated with zero public tables.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
@@ -388,18 +410,59 @@ export default function TrustCenterPage() {
                 <li className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Private API Keys:</strong> Keys are stored hashed and accepted in
-                    request headers only—never in URLs.
+                    <strong>Private API Keys:</strong> We hash every key before storage and accept
+                    keys in request headers only—never in URLs.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                   <span>
-                    <strong>Strict Browser Protection:</strong> Every page ships strict security
-                    headers to block injected scripts and clickjacking.
+                    <strong>Strict Browser Protection:</strong> Every page ships strict per-request
+                    CSP headers to block injected scripts and clickjacking.
                   </span>
                 </li>
               </ul>
+            </div>
+
+            <div className="bg-white border border-[#2e6f40]/25 rounded-2xl p-6 sm:p-7 md:col-span-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] mb-3">
+                <FileText className="w-4 h-4" />
+                CCPA § 1798.140(ag) Service-Provider Addendum · Client-Direct BYOK
+              </div>
+              <h3 className="text-xl font-serif font-medium text-[#141413] mb-2">
+                Clear service-provider guardrails for client-direct BYOK enrichment
+              </h3>
+              <p className="text-sm text-[#5c5852] leading-relaxed mb-4 max-w-3xl">
+                When clients connect their own contact-enrichment keys inside their CRM or Clay
+                workspace, Sales Autonomy operates strictly as a Service Provider under Cal. Civ.
+                Code § 1798.140(ag).
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs text-[#141413]">
+                <div className="p-3.5 rounded-xl bg-[#faf9f5] border border-black/8">
+                  <div className="font-semibold mb-1">Written Instructions Only</div>
+                  <p className="text-[#5c5852] leading-relaxed">
+                    We configure BYOK steps solely under your signed SOW scope.
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-[#faf9f5] border border-black/8">
+                  <div className="font-semibold mb-1">Zero SA Contact Storage</div>
+                  <p className="text-[#5c5852] leading-relaxed">
+                    Enriched contacts stay inside your CRM or Clay—never on our servers.
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-[#faf9f5] border border-black/8">
+                  <div className="font-semibold mb-1">Zero Cross-Client Reuse</div>
+                  <p className="text-[#5c5852] leading-relaxed">
+                    We never share, pool, or resell data across client workspaces.
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-[#faf9f5] border border-black/8">
+                  <div className="font-semibold mb-1">Zero Patient PHI</div>
+                  <p className="text-[#5c5852] leading-relaxed">
+                    We index public clinic groups only and never touch clinical records.
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
@@ -436,7 +499,7 @@ export default function TrustCenterPage() {
               <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
                 We notify affected clients within <strong>72 hours</strong> of any confirmed breach
                 involving client credentials or workspace records. When a client cancels, we purge
-                encrypted CRM credentials immediately and delete workspace logs within 30 days on
+                encrypted CRM credentials right away and delete workspace logs within 30 days on
                 request.
               </p>
               <p className="text-sm text-[#5c5852] leading-relaxed">
@@ -550,7 +613,7 @@ export default function TrustCenterPage() {
                     href="/legal/dpa"
                     className="flex items-center justify-between p-3 rounded-xl bg-white border border-black/8 hover:border-black/25 text-[#141413] font-medium transition-colors"
                   >
-                    <span>Standard B2B DPA</span>
+                    <span>Standard B2B DPA &amp; CCPA Addendum</span>
                     <ArrowRight className="w-4 h-4 text-[#2e6f40]" />
                   </Link>
                 </li>
@@ -577,7 +640,7 @@ export default function TrustCenterPage() {
                     href="/terms"
                     className="flex items-center justify-between p-3 rounded-xl bg-white border border-black/8 hover:border-black/25 text-[#141413] font-medium transition-colors"
                   >
-                    <span>Terms &amp; Data License</span>
+                    <span>Terms &amp; Integrated Services SOW</span>
                     <ArrowRight className="w-4 h-4 text-[#2e6f40]" />
                   </Link>
                 </li>
@@ -595,7 +658,7 @@ export default function TrustCenterPage() {
                     href="/legal/refund"
                     className="flex items-center justify-between p-3 rounded-xl bg-white border border-black/8 hover:border-black/25 text-[#141413] font-medium transition-colors"
                   >
-                    <span>Refund &amp; Delivery Guarantee</span>
+                    <span>Refund &amp; Deliverable Guarantee</span>
                     <ArrowRight className="w-4 h-4 text-[#2e6f40]" />
                   </Link>
                 </li>
@@ -604,17 +667,17 @@ export default function TrustCenterPage() {
 
             <div className="bg-white border border-black/10 rounded-2xl p-6">
               <div className="text-xs font-medium text-[#2e6f40] mb-1.5">
-                Audit Real Data Free
+                Executive Market Diagnostic
               </div>
               <p className="text-sm text-[#5c5852] leading-relaxed mb-4">
-                Test 50 verified company accounts from your target market with source links before
-                signing a contract.
+                See every verified parent account, signal gap, and public source link in your
+                market within 7 days—100% credited to your 90-Day Pilot.
               </p>
               <Link
                 href="/pilot"
                 className="w-full min-h-[44px] px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <span>Get 50 Free Sample Accounts</span>
+                <span>Start Your Market Diagnostic</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

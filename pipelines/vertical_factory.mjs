@@ -28,6 +28,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 import { loadProjectEnv } from './lib/http_client.mjs';
 import { cleanRootDomain, resolveCompanyDomain, verifyLiveDomain } from './lib/domain_resolver.mjs';
 import { readCompanyPages, verifyAccountWithOpenRouter } from './lib/web_researcher.mjs';
@@ -111,6 +112,13 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (!token.startsWith('--')) continue;
+    const eqIdx = token.indexOf('=');
+    if (eqIdx !== -1) {
+      const key = token.slice(2, eqIdx);
+      const val = token.slice(eqIdx + 1);
+      if (key) args[key] = val;
+      continue;
+    }
     const key = token.slice(2);
     const next = argv[i + 1];
     if (!next || next.startsWith('--')) {
@@ -357,6 +365,359 @@ function computePayloadHash(acct) {
   );
 }
 
+function clamp(min, max, value) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function parseBooleanFlag(val) {
+  if (val === true) return true;
+  if (typeof val === 'string') {
+    return ['true', 'yes', 'y', '1'].includes(val.trim().toLowerCase());
+  }
+  return val === 1;
+}
+
+function parseNumericField(val) {
+  if (val === null || val === undefined || val === '') return 0;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+  const cleaned = String(val).replace(/[$,%\s,]/g, '');
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function parseIsoDateString(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (iso) {
+    const mo = Number(iso[2]);
+    const da = Number(iso[3]);
+    if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+      return `${iso[1]}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
+    }
+    return null;
+  }
+  const us = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (us) {
+    const mo = Number(us[1]);
+    const da = Number(us[2]);
+    if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+      return `${us[3]}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
+    }
+    return null;
+  }
+  const compact = s.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (compact) {
+    const mo = Number(compact[2]);
+    const da = Number(compact[3]);
+    if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+      return `${compact[1]}-${compact[2]}-${compact[3]}`;
+    }
+  }
+  return null;
+}
+
+function isoDateToUtcMs(isoDate) {
+  if (!isoDate) return null;
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+  return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+}
+
+function sanitizeSignalEvents(raw) {
+  const list = Array.isArray(raw)
+    ? raw
+    : typeof raw === 'string'
+      ? raw.split(/[;,|]+/)
+      : [];
+  const seen = new Set();
+  const out = [];
+  for (const item of list) {
+    const code = String(item || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    if (!code || code.length > 48 || seen.has(code)) continue;
+    seen.add(code);
+    out.push(code);
+  }
+  return out;
+}
+
+function hasSpecificTeamPath(teamPageUrl) {
+  if (!teamPageUrl || typeof teamPageUrl !== 'string') return false;
+  try {
+    const u = new URL(teamPageUrl.startsWith('http') ? teamPageUrl : `https://${teamPageUrl}`);
+    const pathname = u.pathname.replace(/\/+$/, '');
+    return pathname.length > 1;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Interpretable 4-factor corporate signal score (zero personal PII):
+ *   - fit_score (0–100): multi-site scale, operating state footprint, core ICP match
+ *   - event_strength_score (0–100): ownership change, de novo clinic opening, permit/award/stack events
+ *   - recency_score (0–100): <=30d = 100, <=90d = 75, <=180d = 45, older = 20
+ *   - reachability_score (0–100): verified domain + team page URL + target buyer titles
+ *   - suppression_penalty (0–30): closed/acquired/out-of-fit/low-confidence deductions
+ *
+ * Composite:
+ *   priority_score = clamp(0, 100, round(0.35*fit + 0.30*event + 0.20*recency + 0.15*reachability - suppression))
+ */
+export function computeAccountSignalScore(acct, referenceDate = new Date()) {
+  const ref = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
+  const refUtcMs = Date.UTC(ref.getUTCFullYear(), ref.getUTCMonth(), ref.getUTCDate());
+  const fitFields = acct.custom_fit_fields || {};
+  const meta = acct.pipeline_meta || {};
+  const identifiers = acct.identifiers || {};
+
+  // 1. Collect & derive clean corporate signal_events
+  const eventSet = new Set(sanitizeSignalEvents(acct.signal_events));
+
+  const ownershipChanged =
+    parseBooleanFlag(fitFields.ownership_change_detected) ||
+    eventSet.has('ownership_rollup_changed');
+  if (ownershipChanged) eventSet.add('ownership_rollup_changed');
+
+  const newSites30d = parseNumericField(fitFields.new_sites_30d);
+  const newSites90d = parseNumericField(fitFields.new_sites_90d);
+  const deNovoSignal = String(fitFields.de_novo_signal || '').trim().toLowerCase();
+
+  const newestOpeningIso = parseIsoDateString(fitFields.newest_opening_date);
+  let newestOpeningAgeDays = null;
+  if (newestOpeningIso) {
+    const ms = isoDateToUtcMs(newestOpeningIso);
+    if (ms !== null) {
+      const diff = Math.floor((refUtcMs - ms) / 86400_000);
+      newestOpeningAgeDays = diff < 0 && diff >= -7 ? 0 : diff;
+    }
+  }
+
+  if (
+    deNovoSignal === '30d_opening' ||
+    newSites30d > 0 ||
+    (newestOpeningAgeDays !== null && newestOpeningAgeDays >= 0 && newestOpeningAgeDays <= 30)
+  ) {
+    eventSet.add('de_novo_clinic_30d');
+  } else if (
+    deNovoSignal === '90d_opening' ||
+    newSites90d > 0 ||
+    (newestOpeningAgeDays !== null && newestOpeningAgeDays >= 0 && newestOpeningAgeDays <= 90)
+  ) {
+    eventSet.add('de_novo_clinic_90d');
+  }
+
+  const permitValuation = parseNumericField(fitFields.permit_valuation_usd);
+  if (permitValuation >= 1_000_000) eventSet.add('high_value_permit_1m_plus');
+  else if (permitValuation >= 250_000) eventSet.add('commercial_permit_filed');
+
+  const totalAwardUsd = parseNumericField(fitFields.total_award_usd);
+  const activeAwards = parseNumericField(fitFields.active_awards);
+  if (totalAwardUsd >= 1_000_000) eventSet.add('federal_award_1m_plus');
+  else if (totalAwardUsd > 0 || activeAwards > 0) eventSet.add('active_federal_award');
+
+  const currentAts = String(fitFields.current_ats || '').trim().toLowerCase();
+  if (currentAts && !['not_detected', 'unknown', 'none', 'not_verified'].includes(currentAts)) {
+    eventSet.add('ats_stack_detected');
+  }
+
+  const currentCarrier = String(fitFields.current_carrier || '').trim().toLowerCase();
+  if (currentCarrier && !['not_listed_in_scha', 'not_verified', 'unknown', 'none'].includes(currentCarrier)) {
+    eventSet.add('carrier_identified_scha');
+  }
+
+  const auditedHeadcount = parseNumericField(fitFields.audited_headcount);
+  if (auditedHeadcount >= 100) eventSet.add('audited_employer_100_plus');
+
+  const powerUnits = parseNumericField(fitFields.power_units);
+  if (powerUnits >= 50) eventSet.add('large_commercial_fleet');
+  else if (powerUnits >= 15) eventSet.add('midmarket_commercial_fleet');
+
+  if (parseBooleanFlag(fitFields.hazmat_authorized)) {
+    eventSet.add('hazmat_fleet_authorized');
+  }
+
+  const hiringSignal = String(fitFields.hiring_or_expansion_signal || '').trim().toLowerCase();
+  if (
+    meta.careers_url ||
+    fitFields.careers_url ||
+    (hiringSignal && !['not_verified', 'none', 'false'].includes(hiringSignal))
+  ) {
+    eventSet.add('active_hiring_page');
+  }
+
+  const locations = Math.max(1, Number(acct.location_count) || 1);
+  const operatingStates = Array.isArray(acct.operating_states) ? acct.operating_states : [];
+  const stateCount = operatingStates.length > 0 ? operatingStates.length : acct.hq_state ? 1 : 0;
+
+  if (stateCount >= 2) eventSet.add('multi_state_footprint');
+  if (locations >= 10) eventSet.add('enterprise_multi_site');
+  else if (locations >= 2) eventSet.add('multi_site_operator');
+
+  if (acct.record_status === 'acquired') eventSet.add('ownership_acquired_status');
+
+  const signalEvents = Array.from(eventSet);
+
+  // 2. Factor 1: fit_score (0–100)
+  const locationPts =
+    locations >= 25 ? 35 : locations >= 10 ? 30 : locations >= 5 ? 24 : locations >= 2 ? 16 : 6;
+  let verticalScalePts = 0;
+  if (auditedHeadcount >= 250) verticalScalePts = Math.max(verticalScalePts, 30);
+  else if (auditedHeadcount >= 100) verticalScalePts = Math.max(verticalScalePts, 22);
+  if (powerUnits >= 100) verticalScalePts = Math.max(verticalScalePts, 30);
+  else if (powerUnits >= 50) verticalScalePts = Math.max(verticalScalePts, 24);
+  else if (powerUnits >= 15) verticalScalePts = Math.max(verticalScalePts, 16);
+  if (totalAwardUsd >= 2_500_000) verticalScalePts = Math.max(verticalScalePts, 30);
+  else if (totalAwardUsd >= 1_000_000) verticalScalePts = Math.max(verticalScalePts, 24);
+  if (permitValuation >= 2_500_000) verticalScalePts = Math.max(verticalScalePts, 28);
+  else if (permitValuation >= 1_000_000) verticalScalePts = Math.max(verticalScalePts, 22);
+
+  const scalePts = Math.min(35, Math.max(locationPts, verticalScalePts));
+  const footprintPts =
+    stateCount >= 5 ? 15 : stateCount >= 3 ? 12 : stateCount === 2 ? 8 : stateCount === 1 ? 4 : 0;
+  let icpMatchPts = 0;
+  if (acct.fit_rule_passed && String(acct.fit_rule_passed).trim().length > 0) icpMatchPts += 4;
+  if (acct.source_url && acct.raw_fact) icpMatchPts += 4;
+  if (
+    Object.keys(identifiers).length > 0 ||
+    String(fitFields.ownership_type || '').toLowerCase() === 'independent'
+  ) {
+    icpMatchPts += 2;
+  }
+  const fitScore = clamp(0, 100, 40 + scalePts + footprintPts + icpMatchPts);
+
+  // 3. Factor 2: event_strength_score (0–100)
+  let eventStrength = 20;
+  if (eventSet.has('ownership_rollup_changed')) eventStrength += 45;
+  if (eventSet.has('de_novo_clinic_30d')) eventStrength += 35;
+  else if (eventSet.has('de_novo_clinic_90d')) eventStrength += 25;
+  if (newSites30d >= 2 || newSites90d >= 3) eventStrength += 10;
+  if (eventSet.has('high_value_permit_1m_plus')) eventStrength += 35;
+  else if (eventSet.has('commercial_permit_filed')) eventStrength += 22;
+  if (eventSet.has('federal_award_1m_plus')) eventStrength += 35;
+  else if (eventSet.has('active_federal_award')) eventStrength += 22;
+  if (eventSet.has('ats_stack_detected')) eventStrength += 25;
+  if (eventSet.has('carrier_identified_scha')) eventStrength += 22;
+  if (eventSet.has('audited_employer_100_plus')) eventStrength += 15;
+  if (eventSet.has('large_commercial_fleet')) eventStrength += 25;
+  else if (eventSet.has('midmarket_commercial_fleet')) eventStrength += 15;
+  if (eventSet.has('hazmat_fleet_authorized')) eventStrength += 10;
+  if (eventSet.has('active_hiring_page')) eventStrength += 10;
+  if (eventSet.has('multi_state_footprint')) eventStrength += 8;
+  if (eventSet.has('enterprise_multi_site')) eventStrength += 10;
+  else if (eventSet.has('multi_site_operator')) eventStrength += 5;
+  const eventStrengthScore = clamp(0, 100, eventStrength);
+
+  // 4. Factor 3: recency_score (0–100: <=30d = 100, <=90d = 75, <=180d = 45, older = 20)
+  let recencyScore = 20;
+  if (eventSet.has('ownership_rollup_changed') || eventSet.has('de_novo_clinic_30d') || newSites30d > 0) {
+    recencyScore = 100;
+  } else {
+    const pastDateCandidates = [
+      fitFields.newest_opening_date,
+      fitFields.issue_date,
+      fitFields.mcs150_date,
+      fitFields.event_date,
+      fitFields.last_updated,
+    ];
+    const renewalDateCandidates = [fitFields.contract_end_date, fitFields.plan_year_end];
+
+    let bestRecency = eventSet.has('de_novo_clinic_90d') || newSites90d > 0 ? 75 : 20;
+
+    for (const rawDate of pastDateCandidates) {
+      const iso = parseIsoDateString(rawDate);
+      const ms = isoDateToUtcMs(iso);
+      if (ms === null) continue;
+      let ageDays = Math.floor((refUtcMs - ms) / 86400_000);
+      if (ageDays < 0 && ageDays >= -7) ageDays = 0;
+      if (ageDays < 0) continue;
+      const tier = ageDays <= 30 ? 100 : ageDays <= 90 ? 75 : ageDays <= 180 ? 45 : 20;
+      if (tier > bestRecency) bestRecency = tier;
+    }
+
+    for (const rawDate of renewalDateCandidates) {
+      const iso = parseIsoDateString(rawDate);
+      const ms = isoDateToUtcMs(iso);
+      if (ms === null) continue;
+      const deltaDays = Math.abs(Math.floor((ms - refUtcMs) / 86400_000));
+      const tier = deltaDays <= 30 ? 100 : deltaDays <= 90 ? 75 : deltaDays <= 180 ? 45 : 20;
+      if (tier > bestRecency) bestRecency = tier;
+    }
+
+    recencyScore = bestRecency;
+  }
+
+  // 5. Factor 4: reachability_score (0–100)
+  const websiteLive =
+    meta.website_live !== undefined
+      ? meta.website_live
+      : fitFields.website_live !== undefined
+        ? parseBooleanFlag(fitFields.website_live)
+        : undefined;
+
+  let domainPts = 0;
+  if (acct.domain) {
+    if (websiteLive === true) domainPts = 50;
+    else if (websiteLive === false) domainPts = 15;
+    else domainPts = 40;
+  }
+
+  let teamPagePts = 0;
+  if (acct.team_page_url) {
+    teamPagePts = hasSpecificTeamPath(acct.team_page_url) ? 25 : 15;
+  }
+  if (meta.careers_url || meta.locations_url || fitFields.careers_url || fitFields.locations_url) {
+    teamPagePts = Math.min(25, teamPagePts + 5);
+  }
+
+  const titlesCount = Array.isArray(acct.target_buyer_titles) ? acct.target_buyer_titles.length : 0;
+  const titlesPts = titlesCount >= 3 ? 25 : titlesCount === 2 ? 18 : titlesCount === 1 ? 10 : 0;
+  const reachabilityScore = clamp(0, 100, domainPts + teamPagePts + titlesPts);
+
+  // 6. Suppression penalty (0–30)
+  let suppression = 0;
+  const recStatus = String(acct.record_status || 'active').toLowerCase();
+  const confStatus = String(acct.confidence_status || 'verified').toLowerCase();
+  if (recStatus === 'closed' || recStatus === 'out_of_fit') suppression += 30;
+  else if (recStatus === 'acquired') suppression += 15;
+
+  if (confStatus === 'unverified' || confStatus === 'low') suppression += 15;
+  else if (confStatus === 'partial') suppression += 8;
+
+  if (meta.domain_resolution === 'rejected_website_mismatch') suppression += 10;
+  if (websiteLive === false) suppression += 5;
+
+  const suppressionPenalty = clamp(0, 30, suppression);
+
+  // 7. Exact interpretable weighted composite
+  const priorityScore = clamp(
+    0,
+    100,
+    Math.round(
+      0.35 * fitScore +
+        0.30 * eventStrengthScore +
+        0.20 * recencyScore +
+        0.15 * reachabilityScore -
+        suppressionPenalty,
+    ),
+  );
+
+  return {
+    priority_score: priorityScore,
+    signal_events: signalEvents,
+    score_breakdown: {
+      fit: fitScore,
+      event_strength: eventStrengthScore,
+      recency: recencyScore,
+      reachability: reachabilityScore,
+      suppression: suppressionPenalty,
+    },
+  };
+}
+
 function buildAccountSnapshot(acct) {
   return {
     external_account_id: acct.external_account_id,
@@ -377,6 +738,8 @@ function buildAccountSnapshot(acct) {
     confidence_status: acct.confidence_status || 'verified',
     record_status: acct.record_status || 'active',
     priority_score: Number(acct.priority_score ?? 80),
+    signal_events: Array.isArray(acct.signal_events) ? acct.signal_events : [],
+    score_breakdown: acct.score_breakdown || null,
     payload_sha256: acct.payload_sha256 || null,
     last_checked_at: acct.last_checked_at || null,
   };
@@ -476,6 +839,10 @@ function mergeAccountsByResolvedDomain(accounts, vertical) {
       existing.custom_fit_fields = { ...acct.custom_fit_fields, ...existing.custom_fit_fields };
       existing.pipeline_meta = { ...(acct.pipeline_meta || {}), ...(existing.pipeline_meta || {}) };
       existing.identifiers = { ...(acct.identifiers || {}), ...(existing.identifiers || {}) };
+      existing.signal_events = sanitizeSignalEvents([
+        ...(existing.signal_events || []),
+        ...(acct.signal_events || []),
+      ]);
       existing.external_account_id = `sa_${sha256(`${vertical}|${dom}`).slice(0, 12)}`;
     }
   }
@@ -513,12 +880,19 @@ function accountsToCsv(accounts) {
     'confidence_status',
     'record_status',
     'priority_score',
+    'fit_score',
+    'event_strength_score',
+    'recency_score',
+    'reachability_score',
+    'suppression_penalty',
+    'signal_events',
     'last_checked_at',
     ...customKeys.map((k) => `fit_${k}`),
   ];
 
   const lines = [headers.join(',')];
   for (const a of accounts) {
+    const sb = a.score_breakdown || {};
     const row = [
       a.external_account_id,
       a.vertical,
@@ -536,6 +910,12 @@ function accountsToCsv(accounts) {
       a.confidence_status,
       a.record_status,
       a.priority_score,
+      sb.fit ?? '',
+      sb.event_strength ?? '',
+      sb.recency ?? '',
+      sb.reachability ?? '',
+      sb.suppression ?? '',
+      (a.signal_events || []).join('; '),
       a.last_checked_at,
       ...customKeys.map((k) => a.custom_fit_fields?.[k] ?? ''),
     ];
@@ -874,6 +1254,8 @@ async function main() {
       'fit_note',
       'record_status',
       'priority_score',
+      'signal_events',
+      'score_breakdown',
       'external_account_id',
       'vertical',
       'confidence_status',
@@ -968,6 +1350,8 @@ async function main() {
       ),
     ).sort();
 
+    const incomingSignalEvents = sanitizeSignalEvents(row.signal_events);
+
     if (!existing) {
       grouped.set(dedupeKey, {
         external_account_id:
@@ -990,6 +1374,7 @@ async function main() {
         confidence_status: sourceUrl ? 'verified' : 'partial',
         record_status: recordStatus,
         priority_score: priorityScore,
+        signal_events: incomingSignalEvents,
         last_checked_at: nowIso,
       });
     } else {
@@ -1006,6 +1391,10 @@ async function main() {
       existing.custom_fit_fields = { ...existing.custom_fit_fields, ...customFields };
       existing.pipeline_meta = { ...existing.pipeline_meta, ...pipelineMeta };
       existing.identifiers = { ...existing.identifiers, ...identifiers };
+      existing.signal_events = sanitizeSignalEvents([
+        ...(existing.signal_events || []),
+        ...incomingSignalEvents,
+      ]);
     }
   }
 
@@ -1015,6 +1404,14 @@ async function main() {
     const beforeCount = accounts.length;
     accounts = accounts.filter((acct) => !isDomainSuppressed(acct.domain, excludedDomains));
     suppressedExcludedCount += beforeCount - accounts.length;
+  }
+
+  const scoreRefDate = new Date(nowIso);
+  for (const acct of accounts) {
+    const scored = computeAccountSignalScore(acct, scoreRefDate);
+    acct.priority_score = scored.priority_score;
+    acct.signal_events = scored.signal_events;
+    acct.score_breakdown = scored.score_breakdown;
   }
   accounts.sort((a, b) => b.priority_score - a.priority_score || b.location_count - a.location_count || a.parent_company.localeCompare(b.parent_company));
   if (limit > 0) {
@@ -1165,6 +1562,10 @@ async function main() {
   }
 
   for (const acct of accounts) {
+    const scored = computeAccountSignalScore(acct, scoreRefDate);
+    acct.priority_score = scored.priority_score;
+    acct.signal_events = scored.signal_events;
+    acct.score_breakdown = scored.score_breakdown;
     acct.payload_sha256 = computePayloadHash(acct);
   }
 
@@ -1213,7 +1614,9 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error('Vertical Factory failed:', err.message);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((err) => {
+    console.error('Vertical Factory failed:', err.message);
+    process.exit(1);
+  });
+}

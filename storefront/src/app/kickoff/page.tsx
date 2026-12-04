@@ -7,6 +7,7 @@ import {
   ArrowRight,
   Check,
   Download,
+  ExternalLink,
   FileSpreadsheet,
   Lock,
   Plus,
@@ -24,7 +25,7 @@ const VERTICAL_OPTIONS = [
   "K-12 Schools & Web Tech",
   "Federal / GovCon Contractors",
   "Employer Benefits (Form 5500)",
-  "Custom Niche Build",
+  "Custom Niche Market",
 ];
 
 const EXCLUSION_PRESETS = [
@@ -39,7 +40,7 @@ const DELIVERY_STACKS = [
   "HubSpot",
   "Salesforce",
   "Clay Table",
-  "CSV + Email Digest",
+  "CSV + Readout Room",
   "REST API / Private MCP",
 ];
 
@@ -72,10 +73,10 @@ function KickoffFormInner() {
     "Director of Operations, VP of Operations, Managing Partner",
   );
   const [columns, setColumns] = useState<string[]>([
-    "Ownership Type",
+    "Independent vs. PE Ownership",
     "Verified Location Count",
-    "Core Specialty or Niche",
-    "Active Hiring Signal",
+    "New Clinic Opening Signal",
+    "Active Clinical Hiring Signal",
   ]);
   const [newColumn, setNewColumn] = useState("");
   const [exclusions, setExclusions] = useState<string[]>([
@@ -175,7 +176,7 @@ function KickoffFormInner() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${companyName.toLowerCase().replace(/[^a-z0-9]+/g, "_") || "client"}_build_spec.json`;
+    a.download = `${companyName.toLowerCase().replace(/[^a-z0-9]+/g, "_") || "client"}_diagnostic_scope.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -208,7 +209,7 @@ function KickoffFormInner() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setErrorMessage(data.error || "Please check the required fields and try again.");
+        setErrorMessage(data.error || "Check the required fields and try again.");
         return;
       }
       setResult({
@@ -218,7 +219,7 @@ function KickoffFormInner() {
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
-      setErrorMessage("Your connection dropped before saving. Please try again.");
+      setErrorMessage("Your connection dropped before saving. Check your connection and try again.");
     } finally {
       setSubmitting(false);
       setTurnstileReset((n) => n + 1);
@@ -235,13 +236,16 @@ function KickoffFormInner() {
       <div className="relative z-10 max-w-4xl mx-auto">
         <ScrollReveal>
           <div className="mb-10 max-w-2xl">
-            <PremiumPill className="mb-4">Build Kickoff &middot; Takes 3 Minutes</PremiumPill>
+            <PremiumPill className="mb-4">
+              Post-Payment Diagnostic Scope Intake &middot; 3 Minutes
+            </PremiumPill>
             <h1 className="text-4xl sm:text-5xl font-serif tracking-[-0.024em] text-[#141413] font-medium leading-[1.06]">
-              Lock your exact build rules and exclusions.
+              Lock your diagnostic scope, signals, and exclusions.
             </h1>
             <p className="text-base text-[#5c5852] mt-3 leading-relaxed">
-              Confirm your target scope, hard exclusions, 5 custom columns, and existing customer
-              domains once. We wire everything directly into your pipeline before Day 1.
+              After diagnostic payment, confirm your target territory, buying signals, hard
+              exclusions, and current customer domains. Our Day-7 delivery clock starts once you
+              submit.
             </p>
           </div>
         </ScrollReveal>
@@ -251,19 +255,19 @@ function KickoffFormInner() {
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#141413] bg-[#f0eee6] border border-black/[0.08] px-2.5 py-1 rounded-md mb-3">
                 <Lock className="w-3.5 h-3.5 text-[#2e6f40]" />
-                <span>Build Rules Locked &middot; #{result.kickoffId.slice(0, 8)}</span>
+                <span>Diagnostic Scope Locked &middot; #{result.kickoffId.slice(0, 8)}</span>
               </div>
               <h2 className="text-3xl font-serif font-medium text-[#141413] mb-2">
-                We have everything needed to build {companyName}&rsquo;s database.
+                We have everything needed to run {companyName}&rsquo;s diagnostic.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Your 5 custom columns, exclusions, and{" "}
+                We locked your custom signals, exclusions, and{" "}
                 <strong className="text-[#141413]">
-                  {result.excludedDomainsCount} excluded customer domain
+                  {result.excludedDomainsCount} suppressed customer domain
                   {result.excludedDomainsCount === 1 ? "" : "s"}
-                </strong>{" "}
-                are locked in. Next, connect your CRM or Clay (takes 2 minutes) or wait for your
-                kickoff email.
+                </strong>
+                . Next, connect your CRM or Clay workspace if needed, or watch for your private
+                Readout Room link.
               </p>
             </div>
 
@@ -283,13 +287,14 @@ function KickoffFormInner() {
                 className="min-h-[48px] px-5 py-3 rounded-xl bg-white border border-black/15 hover:bg-[#f0eee6] text-[#141413] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <Download className="w-4 h-4 text-[#2e6f40]" />
-                <span>Download Build Summary</span>
+                <span>Download Diagnostic Scope</span>
               </button>
               <Link
-                href="/"
-                className="min-h-[48px] px-5 py-3 rounded-xl border border-black/12 text-sm font-medium text-[#5c5852] hover:text-[#141413] inline-flex items-center"
+                href="/brief/demo-healthcare"
+                className="min-h-[48px] px-5 py-3 rounded-xl border border-black/12 text-sm font-medium text-[#5c5852] hover:text-[#141413] inline-flex items-center gap-1.5"
               >
-                Back to Homepage
+                <span>Preview Readout Room</span>
+                <ExternalLink className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
@@ -297,7 +302,9 @@ function KickoffFormInner() {
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Block 1: Scope & Size Rules */}
             <div className="bg-white border border-black/[0.11] rounded-3xl p-7 sm:p-8 space-y-5 shadow-[0_8px_28px_rgba(20,20,19,0.03)]">
-              <div className="text-xs font-medium text-[#2e6f40]">1 of 4 &middot; Target Scope</div>
+              <div className="text-xs font-medium text-[#2e6f40]">
+                1 of 4 &middot; Diagnostic Territory Scope
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-[#5c5852] mb-1.5">
@@ -314,14 +321,14 @@ function KickoffFormInner() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#5c5852] mb-1.5">
-                    Primary Contact Email *
+                    Executive Sponsor Email *
                   </label>
                   <input
                     type="email"
                     required
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
-                    placeholder="founder@company.com"
+                    placeholder="cro@company.com"
                     className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#141413]"
                   />
                 </div>
@@ -335,7 +342,7 @@ function KickoffFormInner() {
                   <select
                     value={vertical}
                     onChange={(e) => setVertical(e.target.value)}
-                    className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3 py-2.5 text-sm focus:outline-none focus:border-[#141413]"
+                    className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#141413]"
                   >
                     {VERTICAL_OPTIONS.map((v) => (
                       <option key={v} value={v}>
@@ -366,7 +373,7 @@ function KickoffFormInner() {
                     required
                     value={sizeRule}
                     onChange={(e) => setSizeRule(e.target.value)}
-                    placeholder="e.g. 3+ sites or 20–250 trucks"
+                    placeholder="e.g. 3+ clinics or 20–250 trucks"
                     className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#141413]"
                   />
                 </div>
@@ -388,7 +395,7 @@ function KickoffFormInner() {
             {/* Block 2: Hard Exclusions */}
             <div className="bg-white border border-black/[0.11] rounded-3xl p-7 sm:p-8 space-y-4 shadow-[0_8px_28px_rgba(20,20,19,0.03)]">
               <div className="text-xs font-medium text-[#2e6f40]">
-                2 of 4 &middot; Hard Exclusions (Who to Never Include)
+                2 of 4 &middot; Hard Exclusions (Who We Filter Out)
               </div>
               <div className="flex flex-wrap gap-2">
                 {EXCLUSION_PRESETS.map((rule) => {
@@ -414,16 +421,16 @@ function KickoffFormInner() {
                 type="text"
                 value={customExclusionNote}
                 onChange={(e) => setCustomExclusionNote(e.target.value)}
-                placeholder="Any other hard exclusion? (e.g. Skip nonprofits, skip residential-only contractors)"
+                placeholder="Any other hard exclusion? (e.g. Skip nonprofits, skip residential-only firms)"
                 className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#141413]"
               />
             </div>
 
-            {/* Block 3: Locked 5 Custom Columns */}
+            {/* Block 3: Locked Signals & Custom Columns */}
             <div className="bg-white border border-black/[0.11] rounded-3xl p-7 sm:p-8 space-y-4 shadow-[0_8px_28px_rgba(20,20,19,0.03)]">
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs font-medium text-[#2e6f40]">
-                  3 of 4 &middot; Locked Custom Columns ({columns.length}/5)
+                  3 of 4 &middot; Priority Signals &amp; Custom Columns ({columns.length}/5)
                 </div>
                 <span className="text-xs text-[#6b665e]">Click &times; to remove</span>
               </div>
@@ -461,7 +468,7 @@ function KickoffFormInner() {
                         addColumn();
                       }
                     }}
-                    placeholder="Add custom column (e.g. EHR Software, Hazmat Status, Open Careers)"
+                    placeholder="Add signal or column (e.g. EHR Software, Ownership Shift, New Clinic Opening)"
                     className="flex-1 rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2 text-sm focus:outline-none focus:border-[#141413]"
                   />
                   <button
@@ -476,11 +483,11 @@ function KickoffFormInner() {
               )}
             </div>
 
-            {/* Block 4: Existing Customer Suppression + Delivery Destination */}
+            {/* Block 4: Existing Customer Suppression + Target Stack */}
             <div className="bg-white border border-black/[0.11] rounded-3xl p-7 sm:p-8 space-y-5 shadow-[0_8px_28px_rgba(20,20,19,0.03)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-medium text-[#2e6f40]">
-                  4 of 4 &middot; Existing Customer Exclusion &amp; Delivery
+                  4 of 4 &middot; Customer Suppression &amp; Target Stack
                 </div>
                 {parsedExcludedDomains.length > 0 && (
                   <span className="text-xs font-medium text-[#2e6f40]">
@@ -492,7 +499,7 @@ function KickoffFormInner() {
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-medium text-[#5c5852]">
-                    Optional: Upload CSV or paste current customer domains so we never deliver them
+                    Optional: Upload CSV or paste current customer domains so we exclude them
                   </label>
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f0eee6] hover:bg-[#e5e2d9] border border-black/[0.08] text-xs font-medium text-[#141413] cursor-pointer">
                     <FileSpreadsheet className="w-3.5 h-3.5 text-[#2e6f40]" />
@@ -516,7 +523,7 @@ function KickoffFormInner() {
 
               <div>
                 <div className="block text-xs font-medium text-[#5c5852] mb-2">
-                  Primary Delivery Destination
+                  Target CRM / Delivery Stack
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {DELIVERY_STACKS.map((stack) => (
@@ -555,14 +562,16 @@ function KickoffFormInner() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
               <div className="flex items-center gap-2 text-xs text-[#5c5852]">
                 <ShieldCheck className="w-4 h-4 text-[#2e6f40] shrink-0" />
-                <span>Company data only. Your excluded customer domains stay private.</span>
+                <span>Company and signal data only. Your customer domains stay private.</span>
               </div>
               <button
                 type="submit"
                 disabled={submitting || (isTurnstileClientEnabled && !turnstileToken)}
                 className="min-h-[52px] px-7 py-3.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] disabled:opacity-60 text-[#faf9f5] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-[0_10px_28px_rgba(20,20,19,0.16)]"
               >
-                <span>{submitting ? "Saving your build rules..." : "Lock Build Rules & Start"}</span>
+                <span>
+                  {submitting ? "Saving diagnostic scope..." : "Lock Diagnostic Scope & Start"}
+                </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -578,7 +587,9 @@ export default function KickoffPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-32 pb-24 px-6">
-          <div className="max-w-4xl mx-auto text-sm text-[#5c5852]">Loading kickoff form...</div>
+          <div className="max-w-4xl mx-auto text-sm text-[#5c5852]">
+            Loading diagnostic scope intake...
+          </div>
         </div>
       }
     >

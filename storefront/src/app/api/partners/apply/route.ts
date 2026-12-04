@@ -12,20 +12,20 @@ import {
 export const dynamic = 'force-dynamic';
 
 const TRACK_LABELS = {
-  builder_bounty: 'Builder Bounty',
-  agency_partner: 'Clay & Outbound Agency Partner',
-  tech_partner: 'Technology Partner',
+  pe_operating_partner: 'PE Operating Partner',
+  cro_advisor: 'CRO & Revenue Advisor',
+  gtm_partner: 'GTM & RevOps Leader',
 } as const;
 
 const TRACK_NEXT_ACTIONS = {
-  builder_bounty: 'Review submitted Clay/n8n workflow for $250-$500 Builder Bounty',
-  agency_partner: 'Approve 20% recurring Agency Partner commission and Agency Directory slot',
-  tech_partner: 'Review OpenAPI 3.1 / MCP Technology Partner integration proposal',
+  pe_operating_partner: 'Principal review for PE portfolio-wide Market Diagnostic scope',
+  cro_advisor: 'Principal follow-up for executive referral and private readout brief',
+  gtm_partner: 'Principal review for enterprise CRM/Clay signal engagement scope',
 } as const;
 
 const PartnerApplySchema = z.object({
-  track: z.enum(['builder_bounty', 'agency_partner', 'tech_partner'], {
-    error: 'Pick a partner track before submitting.',
+  track: z.enum(['pe_operating_partner', 'cro_advisor', 'gtm_partner'], {
+    error: 'Pick a partner role before submitting.',
   }),
   name: z
     .string({ error: 'Enter your name before submitting.' })
@@ -90,11 +90,11 @@ async function sendResendPartnerAlert(payload: {
         subject: `[${trackLabel}] ${payload.name}${payload.companyOrHandle ? ` (${payload.companyOrHandle})` : ''}`,
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 600px; color: #141413; line-height: 1.55;">
-            <p style="font-size: 12px; color: #2e6f40; font-weight: 600; margin: 0 0 8px;">NEW PARTNER APPLICATION · ${escapeHtml(trackLabel.toUpperCase())}</p>
+            <p style="font-size: 12px; color: #2e6f40; font-weight: 600; margin: 0 0 8px;">EXECUTIVE REFERRAL INQUIRY · ${escapeHtml(trackLabel.toUpperCase())}</p>
             <h2 style="margin: 0 0 14px; font-size: 20px;">${escapeHtml(payload.name)}</h2>
             <p style="margin: 0 0 6px; font-size: 14px;"><strong>Email:</strong> ${escapeHtml(payload.email)}</p>
-            ${payload.companyOrHandle ? `<p style="margin: 0 0 6px; font-size: 14px;"><strong>Company / Handle:</strong> ${escapeHtml(payload.companyOrHandle)}</p>` : ''}
-            ${payload.workflowUrl ? `<p style="margin: 0 0 6px; font-size: 14px;"><strong>Workflow / Site URL:</strong> ${escapeHtml(payload.workflowUrl)}</p>` : ''}
+            ${payload.companyOrHandle ? `<p style="margin: 0 0 6px; font-size: 14px;"><strong>Firm / Organization:</strong> ${escapeHtml(payload.companyOrHandle)}</p>` : ''}
+            ${payload.workflowUrl ? `<p style="margin: 0 0 6px; font-size: 14px;"><strong>Website URL:</strong> ${escapeHtml(payload.workflowUrl)}</p>` : ''}
             <p style="margin: 0 0 12px; font-size: 14px;"><strong>Lead ID:</strong> <code>${escapeHtml(payload.leadId || 'preview')}</code></p>
             ${payload.notes ? `<div style="background: #faf9f5; border: 1px solid #e5e2d9; border-radius: 10px; padding: 14px; font-size: 14px; white-space: pre-wrap;">${escapeHtml(payload.notes)}</div>` : ''}
           </div>
@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
     rawBody = await req.json();
   } catch {
     return NextResponse.json(
-      { ok: false, error: 'Send a valid JSON payload with your partner details.' },
+      { ok: false, error: 'Send a valid JSON payload with your referral details.' },
       { status: 400, headers: cors },
     );
   }
@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
   const data = parsed.data;
   if (data.workflow_url && data.workflow_url.trim() && !normalizeOptionalUrl(data.workflow_url)) {
     return NextResponse.json(
-      { ok: false, error: 'Enter a valid https:// workflow or website URL.' },
+      { ok: false, error: 'Enter a valid https:// firm or website URL.' },
       { status: 400, headers: cors },
     );
   }
@@ -147,6 +147,7 @@ export async function POST(req: NextRequest) {
     headers: cors,
   });
   if (!turnstile.ok) return turnstile.response;
+
   const normalizedEmail = data.email.toLowerCase();
   const companyOrHandle = data.company_or_handle?.trim() || null;
   const workflowUrl = normalizeOptionalUrl(data.workflow_url);
@@ -173,7 +174,7 @@ export async function POST(req: NextRequest) {
             notes: [
               `Track: ${trackLabel}`,
               `Applicant: ${data.name}`,
-              companyOrHandle ? `Company/Handle: ${companyOrHandle}` : null,
+              companyOrHandle ? `Firm: ${companyOrHandle}` : null,
               workflowUrl ? `URL: ${workflowUrl}` : null,
               notes ? `Notes: ${notes}` : null,
             ]
@@ -240,7 +241,7 @@ export async function POST(req: NextRequest) {
       ok: true,
       application_id: publicAppRef,
       track: data.track,
-      message: 'Application received. We review partner submissions within 2 business days.',
+      message: 'Referral note received. A Sales Autonomy principal replies within one business day.',
     },
     { status: persisted ? 201 : 202, headers: cors },
   );

@@ -2,16 +2,17 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Check,
+  X,
   Database,
-  RefreshCw,
   ShieldCheck,
   Clock,
   FileCheck2,
-  Handshake,
   ScanSearch,
   Building2,
   Wrench,
   Truck,
+  Sparkles,
+  ExternalLink,
 } from 'lucide-react';
 import { PremiumPill } from '@/components/ui/PremiumPill';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
@@ -23,29 +24,29 @@ import { FAQAccordion, type FAQItem } from '@/components/FAQAccordion';
 
 const USE_CASES = [
   {
-    icon: ScanSearch,
-    nicheParam: 'tech-stack',
-    tag: 'Live Web & Tech-Stack Scans',
-    title: 'Detect exact software across niche markets',
-    summary:
-      'Scan hard-to-track organizations—like K-12 school districts or regional groups—to identify the exact hiring, HR, or core platform they run today.',
-    columns: [
-      'Live platform detection with clickable careers proof',
-      'Active vs. closed status verified automatically',
-      'Clean domains and target buyer titles ready for outreach',
-    ],
-  },
-  {
     icon: Building2,
     nicheParam: 'healthcare',
     tag: 'Multi-Location Healthcare',
     title: 'Roll up independent clinic and dental groups',
     summary:
-      'Map every medical, dental, or therapy group with 2+ locations cleanly under its true parent company—never 8 duplicate branch rows.',
+      'Map every medical, dental, or therapy group with 2+ locations under its true parent company. Stop working 8 duplicate branch rows.',
     columns: [
       'Verified clinic count and operating states',
       'Independent vs. PE or national-chain ownership',
-      'Clean domains, leadership pages, and target buyer titles',
+      'New clinic openings, ownership shifts, and EHR portal proof',
+    ],
+  },
+  {
+    icon: ScanSearch,
+    nicheParam: 'tech-stack',
+    tag: 'Live Web & Tech-Stack Scans',
+    title: 'Detect live software across niche markets',
+    summary:
+      'Scan hard-to-track organizations—like K-12 school districts or regional groups—to identify the exact hiring, HR, or core platform they run today.',
+    columns: [
+      'Live platform detection with clickable careers proof',
+      'Active vs. closed status confirmed directly on each site',
+      'Clean domains and target buyer titles ready for your stack',
     ],
   },
   {
@@ -56,8 +57,8 @@ const USE_CASES = [
     summary:
       'Combine commercial building permits across major U.S. metros with live website checks so reps reach buyers right as projects start.',
     columns: [
-      'Active license class and commercial project focus verified',
-      'Recent commercial buildout permits with valuation & dates',
+      'Active license class and commercial project focus',
+      'Recent commercial buildout permits with valuation and dates',
       'Clean domains, team page links, and target buyer titles',
     ],
   },
@@ -69,7 +70,7 @@ const USE_CASES = [
     summary:
       'Find regional commercial fleets, warehouses, or multi-unit operators that standard contact lists ignore or mislabel.',
     columns: [
-      'Active fleet size, driver counts, or unit counts verified',
+      'Active fleet size, driver counts, or unit counts confirmed',
       'Acquisitions, new openings, and operating status changes',
       'Clean domains, parent structure, and target buyer titles',
     ],
@@ -79,59 +80,74 @@ const USE_CASES = [
 const STEPS = [
   {
     step: '01',
-    timing: '48 Hours · Free',
-    title: 'Approve 50 accounts first',
-    body: 'Tell us what makes a company a great fit. We send 50 verified sample accounts with clickable source links before you spend a dollar.',
+    timing: '5–10 Days · $999 or $2,500',
+    title: 'Run a paid Market Diagnostic',
+    body: 'Skip cold discovery calls. We audit your territory, verify 50–100 proof accounts, surface live buying signals, and deliver an async Loom.',
     outcomes: [
-      '50 real companies matched to your exact buyer criteria',
-      'Grouped cleanly by parent company with source links',
-      'Zero obligation until you approve the sample',
+      '50–100 verified parent accounts with clickable source links',
+      '10–20 live buying signals and 3 account briefs ($2,500 tier)',
+      'Private Executive Readout Room + 90-Day Pilot Blueprint',
     ],
   },
   {
     step: '02',
-    timing: '5–7 or 14 Days · Full Build',
-    title: 'We build your full database',
-    body: 'Start from one of our 8 proven verticals (5–7 days) or commission a brand-new niche from scratch (14 days), enriched with your 5 custom columns.',
+    timing: '90 Days · $20,000 Pilot',
+    title: 'Build your owned signal engine',
+    body: 'Credit 100% of your $2,500 diagnostic toward a 90-day pilot. We wire your full account universe, custom signals, and CRM routing.',
     outcomes: [
-      'Complete enriched account database with verified domains',
-      'Up to 5 custom-researched fields per company',
-      'Delivered to HubSpot, Salesforce, Postgres/Supabase, Clay, CSV, or API',
+      '500–2,000+ parent accounts rolled up inside your own stack',
+      '3–6 custom buying-event signals with transparent scoring',
+      'Live HubSpot, Salesforce, and Clay routing + BYOK waterfall',
     ],
   },
   {
     step: '03',
-    timing: 'Every Monday · Optional',
-    title: 'Fresh updates sync weekly',
-    body: 'New openings, expansions, permits, software shifts, and acquisitions sync straight into your database or CRM every Monday morning.',
+    timing: 'Ongoing · $8k–$10k/mo',
+    title: 'Scale with Managed Intelligence',
+    body: 'Keep signals fresh every Monday while we monitor public sources, expand territories, and track signal-vs-control pipeline lift.',
     outcomes: [
-      'Only new and changed accounts synced—zero clutter',
-      'Closed or acquired companies flagged automatically',
-      'Cancel monthly sync anytime and keep every record forever',
+      'Weekly Monday signal refresh and automated source QA',
+      'Monthly pipeline attribution and routing calibration',
+      'Quarterly CRO and board GTM workshops (3–4 partners max)',
     ],
   },
 ];
 
+const FIT_YES = [
+  'Average deal ACV of $25,000 or higher',
+  '3+ quota-carrying AEs (or funded founder-led enterprise outbound)',
+  '$3M–$50M ARR selling into healthcare or niche B2B markets',
+  'Named executive sponsor (CEO, CRO, VP Sales, or VP RevOps)',
+  'Teams that want to own their CRM, Clay, and BYOK workflows',
+];
+
+const FIT_NO = [
+  'High-volume SMB offers with average deal sizes under $25,000',
+  'Buyers hunting for cheap personal email dumps or mass spam lists',
+  'Projects without an active executive sponsor on the revenue team',
+  'Unpaid discovery call loops and drawn-out agency pitch decks',
+];
+
 const FAQS: FAQItem[] = [
   {
-    q: 'Do we have to learn or log into another dashboard?',
-    a: 'No. Your enriched account data lives inside the tools you already own—HubSpot, Salesforce, Postgres/Supabase, Clay, CSV sheets, REST API, or Claude and ChatGPT.',
+    q: 'Why do you charge for a diagnostic instead of booking free discovery calls?',
+    a: 'Free sales calls waste executive time on slide decks. A paid diagnostic lets us prove real parent rollups, live buying signals, and CRM gaps in your market within 5–10 days. We cap intake at 4 slots per month to protect senior engineering bandwidth.',
   },
   {
-    q: 'Do you sell personal contact emails, or how do we find contacts?',
-    a: 'We deliver strictly verified company data—clean parent companies, verified domains, public leadership pages, and target buyer titles. That plugs straight into Clay or your email finder. If you need help connecting your own email-finder key inside your CRM, we wire it during setup.',
+    q: 'What is the difference between the $999 Diagnostic Lite and the $2,500 Executive Diagnostic?',
+    a: 'Diagnostic Lite ($999) delivers 50 proof accounts, a TAM and CRM Gap Scorecard, and an async Loom in 5 days with no rollover credit. The $2,500 Executive Diagnostic adds 100 proof accounts, 10–20 live buying signals, 3 account briefs, a 90-Day Pilot Blueprint, and a private Readout Room. We also credit 100% toward a $20,000 pilot signed within 30 days.',
   },
   {
-    q: 'Can we inspect real accounts before paying anything?',
-    a: 'Yes. Tell us who you sell to and we will send 50 verified sample accounts within 48 hours for free. You approve the format and accuracy before we build the full database.',
+    q: 'How do we get contact emails if you deliver company and signal data?',
+    a: 'We deliver strictly verified company records, live buying signals, clean domains, leadership pages, and target buyer titles. During your 90-day pilot, we wire a client-direct BYOK contact waterfall inside your own Clay or CRM account under CCPA § 1798.140(ag).',
   },
   {
-    q: 'What is the difference between Proven Vertical Build ($3,500) and Custom Build ($4,500)?',
-    a: 'Proven Vertical Build starts from one of our 8 ready markets (Healthcare, Fleets, K-12, Permits, GovCon, Benefits, and more), built fresh to your exact filters and 5 custom columns in 5–7 days. Custom Build wires brand-new public sources from scratch for any niche outside our catalog in 14 days.',
+    q: 'How does the Day-7 Deliverable Guarantee work?',
+    a: 'We confirm your exact account count, target signals, and scorecard scope at kickoff. If we miss our Day-7 delivery window on our side, we refund 100% of your diagnostic fee.',
   },
   {
-    q: 'Do we keep the entire database if we pause Weekly Sync?',
-    a: 'Yes. Every company record, custom column, and source link delivered stays yours to keep and use.',
+    q: 'Do we own the data and workflows after the 90-Day Pilot?',
+    a: 'Yes. Every parent account table, custom buying signal, scoring model, and Clay or CRM workflow lives inside your own infrastructure. You never rent your own territory back from us.',
   },
 ];
 
@@ -149,7 +165,7 @@ export default function HomePage() {
           <div className="max-w-3xl">
             <ScrollReveal delay={0}>
               <PremiumPill className="mb-7">
-                Custom Account Databases &middot; Live in 5&ndash;7 or 14 Days
+                Chicago Revenue Intelligence &middot; 4 Diagnostic Slots Per Month
               </PremiumPill>
             </ScrollReveal>
 
@@ -161,8 +177,8 @@ export default function HomePage() {
 
             <ScrollReveal delay={0.14}>
               <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed max-w-2xl mb-9">
-                Built from scratch for your market. Enriched with the facts you sell on, kept fresh
-                every Monday, and synced into a database or CRM you own.
+                Built from scratch for your market, continuously enriched, and synced weekly to your
+                source of truth.
               </p>
             </ScrollReveal>
 
@@ -172,14 +188,14 @@ export default function HomePage() {
                   href="/pilot"
                   className="min-h-[50px] px-7 py-3.5 rounded-xl bg-[#141413] text-[#faf9f5] hover:bg-[#2a2927] text-sm font-medium inline-flex items-center justify-center gap-2 transition-all duration-200 hover:-translate-y-0.5 shadow-[0_8px_24px_rgba(20,20,19,0.15)]"
                 >
-                  <span>Get 50 Free Sample Accounts</span>
+                  <span>Start Your Market Diagnostic</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
-                  href="/use-cases"
+                  href="/sample"
                   className="min-h-[50px] px-7 py-3.5 rounded-xl bg-white/95 border border-black/[0.13] hover:border-black/25 hover:bg-white text-[#141413] text-sm font-medium inline-flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 shadow-[0_2px_10px_rgba(20,20,19,0.03)]"
                 >
-                  Explore Real Use Cases
+                  Inspect Live Proof
                 </Link>
               </div>
             </ScrollReveal>
@@ -191,23 +207,23 @@ export default function HomePage() {
               {[
                 {
                   icon: FileCheck2,
-                  title: 'Test 50 Accounts Free',
-                  desc: 'Inspect 50 enriched accounts from your market in 48 hours before paying a dollar.',
+                  title: '$999 / $2,500 Diagnostic',
+                  desc: 'Start with 50–100 verified proof accounts, live signals, and a CRM Gap Scorecard in 5–10 days.',
+                },
+                {
+                  icon: Sparkles,
+                  title: 'Zero Cold Discovery Calls',
+                  desc: 'Skip pitch decks. Review your private Executive Readout Room and async Loom walkthrough first.',
                 },
                 {
                   icon: Database,
-                  title: '5 Custom Fit Columns',
-                  desc: 'Researched yes/no answers, parent grouping, site counts, and source links.',
-                },
-                {
-                  icon: RefreshCw,
-                  title: 'A Live Database You Own',
-                  desc: 'Lives in HubSpot, Salesforce, Postgres/Supabase, Clay, or API. Updates every Monday and stays yours forever.',
+                  title: 'Live Signals + CRM Sync',
+                  desc: 'We build inside HubSpot, Salesforce, Clay, and Postgres with client-direct BYOK routing.',
                 },
                 {
                   icon: Clock,
-                  title: 'On-Time Delivery Guarantee',
-                  desc: 'Proven verticals live in 5–7 days, custom builds in 14—or we finish free.',
+                  title: 'Day-7 Deliverable Guarantee',
+                  desc: 'We deliver your agreed proof accounts, signals, and scorecard on time, or we refund 100%.',
                 },
               ].map((item) => {
                 const Icon = item.icon;
@@ -235,15 +251,24 @@ export default function HomePage() {
       >
         <div className="max-w-6xl mx-auto px-6">
           <ScrollReveal>
-            <div className="max-w-2xl mb-12">
-              <p className="text-xs font-medium text-[#5c5852] mb-2">Real Output</p>
-              <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                See what lands in your database.
-              </h2>
-              <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Click through real companies pulled, enriched, and verified by our pipeline—complete
-                with live domains and public source links.
-              </p>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+              <div className="max-w-2xl">
+                <p className="text-xs font-medium text-[#5c5852] mb-2">Real Output</p>
+                <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
+                  See what lands in your database.
+                </h2>
+                <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
+                  Click through real companies our pipeline pulls, groups, and verifies—complete
+                  with live domains and public source links.
+                </p>
+              </div>
+              <Link
+                href="/brief/demo-healthcare"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#141413] hover:text-[#2e6f40] transition-colors shrink-0"
+              >
+                <span>Preview an Executive Readout Room</span>
+                <ExternalLink className="w-4 h-4" />
+              </Link>
             </div>
           </ScrollReveal>
 
@@ -260,12 +285,12 @@ export default function HomePage() {
             <div className="max-w-2xl mb-12">
               <p className="text-xs font-medium text-[#5c5852] mb-2">How the Data Flows</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                Stop renting stale lists. Own a database that updates itself.
+                Stop renting stale lists. Own a signal engine that updates itself.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Think of us as a dedicated data engineering team behind your stack. We pull and
-                enrich company records from public filings and live websites, merge duplicates, and
-                sync weekly changes straight into your database or CRM.
+                We act as your dedicated revenue intelligence engineering team. We pull official
+                filings and live websites, merge branch duplicates, and route weekly signals into
+                your CRM.
               </p>
             </div>
           </ScrollReveal>
@@ -283,13 +308,13 @@ export default function HomePage() {
           <ScrollReveal>
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
               <div className="max-w-2xl">
-                <p className="text-xs font-medium text-[#5c5852] mb-2">Use Cases</p>
+                <p className="text-xs font-medium text-[#5c5852] mb-2">Core Verticals</p>
                 <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                  Built for the markets other providers miss.
+                  Anchored on healthcare and niche B2B markets.
                 </h2>
                 <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                  Start from one of our 8 proven verticals or bring your own niche. Every database
-                  is researched fresh to your exact rules.
+                  Start from one of our 8 proven markets or bring a specialized vertical. We verify
+                  every account and buying signal against live public records.
                 </p>
               </div>
               <Link
@@ -337,7 +362,7 @@ export default function HomePage() {
                           href={`/pilot?niche=${uc.nicheParam}`}
                           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#141413] hover:text-[#2e6f40] transition-colors"
                         >
-                          <span>Request 50 free sample accounts in this niche</span>
+                          <span>Scope a diagnostic in this market</span>
                           <ArrowRight className="w-4 h-4" />
                         </Link>
                       </div>
@@ -350,7 +375,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. HOW IT WORKS + PURE DATA PARTNER */}
+      {/* 5. HOW IT WORKS + WHO WE WORK WITH (ACCEPTANCE FLOOR) */}
       <section
         id="how-it-works"
         className="py-20 sm:py-24 border-t border-black/[0.09] scroll-mt-16"
@@ -362,14 +387,14 @@ export default function HomePage() {
                 <div className="max-w-2xl">
                   <p className="text-xs font-medium text-[#5c5852] mb-2">How It Works</p>
                   <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413]">
-                    See 50 real accounts first. Go live fast.
+                    Prove the signals first. Build only what pays off.
                   </h2>
                 </div>
                 <Link
                   href="/pilot"
                   className="inline-flex items-center gap-1.5 text-sm font-medium text-[#141413] hover:text-[#2e6f40] transition-colors shrink-0"
                 >
-                  <span>Start with 50 free accounts</span>
+                  <span>Start your diagnostic</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
@@ -419,56 +444,66 @@ export default function HomePage() {
             </ScrollReveal>
           </div>
 
-          {/* Pure Data Partner Card (For Sales Teams, GTM Engineers & Agencies) */}
-          <div id="for-agencies" className="scroll-mt-20">
+          {/* Who We Work With (And Who We Pass On) + In-House Cost Anchor */}
+          <div id="who-we-work-with" className="scroll-mt-20">
             <ScrollReveal delay={0.08}>
               <div className="bg-white border border-black/[0.11] rounded-3xl p-8 sm:p-10 shadow-[0_12px_36px_rgba(20,20,19,0.04)]">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-9 items-start">
-                  <div className="lg:col-span-5">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#f5f2ea] text-[#141413] text-xs font-medium mb-4">
-                      <Handshake className="w-3.5 h-3.5 text-[#2e6f40]" />
-                      <span>For Sales Teams, RevOps &amp; Agencies</span>
+                  <div className="lg:col-span-5 space-y-5">
+                    <div>
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#f5f2ea] text-[#141413] text-xs font-medium mb-4">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#2e6f40]" />
+                        <span>Minimum Acceptance Floor</span>
+                      </div>
+                      <h2 className="text-3xl font-serif font-medium tracking-tight text-[#141413] mb-3 leading-snug">
+                        Who we work with&mdash;and who we pass on.
+                      </h2>
+                      <p className="text-sm text-[#5c5852] leading-relaxed">
+                        We take 4 diagnostic clients per month and 2 new pilots per quarter. Clear
+                        fit rules protect senior quality on every engagement.
+                      </p>
                     </div>
-                    <h2 className="text-3xl font-serif font-medium tracking-tight text-[#141413] mb-3 leading-snug">
-                      A pure data partner&mdash;never an agency competing for your clients.
-                    </h2>
-                    <p className="text-sm text-[#5c5852] leading-relaxed">
-                      We do not write cold emails, run outbound campaigns, or resell personal contact
-                      lists. You keep full ownership of your email finder, messaging, and client
-                      relationships.
-                    </p>
+
+                    <div className="p-5 rounded-2xl bg-[#f5f2ea] border border-black/[0.09]">
+                      <div className="text-[11px] font-semibold text-[#2e6f40] mb-1">
+                        In-House Cost Anchor
+                      </div>
+                      <div className="text-xl font-serif font-medium text-[#141413] mb-1.5">
+                        $180k&ndash;$250k/yr to build this inside
+                      </div>
+                      <p className="text-xs text-[#5c5852] leading-relaxed">
+                        Hiring a RevOps engineer, a data engineer, and an enterprise ZoomInfo stack
+                        costs $180k&ndash;$250k every year before your first live signal ships.
+                      </p>
+                    </div>
                   </div>
 
                   <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {[
-                      {
-                        title: 'Ready for Clay & CRMs',
-                        desc: 'Clean parent records, verified domains, and target buyer titles ready for your email tool.',
-                      },
-                      {
-                        title: 'Zero client overlap',
-                        desc: 'Written non-solicitation and white-label delivery available for outbound agencies and consultants.',
-                      },
-                      {
-                        title: 'Private API & AI Access',
-                        desc: 'Every build includes a private API key so your team, Claude, or ChatGPT can search your database in plain English.',
-                      },
-                      {
-                        title: 'Bring-your-own-key setup',
-                        desc: 'Not using Clay yet? We connect your own email-finder key inside your CRM during setup.',
-                      },
-                    ].map((card) => (
-                      <TiltSurface key={card.title} className="rounded-2xl">
-                        <div className="h-full p-5 rounded-2xl bg-[#faf9f5] border border-black/[0.08] hover:border-black/[0.16] transition-colors">
-                          <div className="text-sm font-medium text-[#141413] mb-1">
-                            {card.title}
-                          </div>
-                          <p className="text-xs sm:text-sm text-[#5c5852] leading-relaxed">
-                            {card.desc}
-                          </p>
-                        </div>
-                      </TiltSurface>
-                    ))}
+                    <div className="h-full p-6 rounded-2xl bg-[#faf9f5] border border-[#2e6f40]/25">
+                      <div className="text-xs font-semibold text-[#2e6f40] mb-3">
+                        Built For These Teams
+                      </div>
+                      <ul className="space-y-2.5 text-xs sm:text-sm text-[#141413]">
+                        {FIT_YES.map((item) => (
+                          <li key={item} className="flex items-start gap-2.5 leading-snug">
+                            <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="h-full p-6 rounded-2xl bg-[#faf9f5] border border-black/[0.08]">
+                      <div className="text-xs font-semibold text-[#6b665e] mb-3">Who We Pass On</div>
+                      <ul className="space-y-2.5 text-xs sm:text-sm text-[#5c5852]">
+                        {FIT_NO.map((item) => (
+                          <li key={item} className="flex items-start gap-2.5 leading-snug">
+                            <X className="w-4 h-4 text-[#878177] shrink-0 mt-0.5" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -477,7 +512,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. SIMPLE TRANSPARENT PRICING */}
+      {/* 6. TRANSPARENT ENGAGEMENT LADDER */}
       <section
         id="pricing"
         className="py-20 sm:py-24 bg-[#f0eee6]/70 border-t border-black/[0.09] scroll-mt-16"
@@ -487,11 +522,11 @@ export default function HomePage() {
             <div className="max-w-2xl mb-9">
               <p className="text-xs font-medium text-[#5c5852] mb-2">Pricing</p>
               <h2 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-[#141413] mb-3">
-                Pick a ready vertical or build from scratch.
+                Start with a paid diagnostic. Scale only on real signals.
               </h2>
               <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed">
-                Every project starts with 50 free verified sample accounts so you approve our exact
-                data quality before paying anything.
+                No cold discovery calls and no multi-year list traps. Prove your target market in
+                5&ndash;10 days, then build infrastructure you own.
               </p>
             </div>
           </ScrollReveal>
@@ -508,12 +543,12 @@ export default function HomePage() {
                 </div>
                 <div>
                   <div className="text-sm font-semibold text-[#141413] mb-1">
-                    Approve 50 Accounts First + On-Time Delivery Guarantee
+                    Day-7 Deliverable Guarantee + 100% Pilot Credit
                   </div>
                   <p className="text-xs sm:text-sm text-[#3d3a34] leading-relaxed">
-                    Inspect 50 real accounts before paying a dollar. Once you approve, pay half
-                    upfront and half on delivery (Day 7 for proven verticals, Day 14 for custom
-                    builds). If we miss the deadline, we waive the second half and finish free.
+                    We deliver your agreed proof accounts, live buying signals, and TAM Gap
+                    Scorecard on time, or we refund 100%. Sign a $20,000 pilot within 30 days and we
+                    credit your full $2,500 Executive Diagnostic fee.
                   </p>
                 </div>
               </div>
@@ -521,7 +556,7 @@ export default function HomePage() {
                 href="/pilot"
                 className="px-5 py-2.5 rounded-xl bg-[#141413] text-[#faf9f5] hover:bg-[#2a2927] text-xs font-medium shrink-0 transition-colors"
               >
-                Start Free Sample
+                Start Diagnostic
               </Link>
             </div>
           </ScrollReveal>
@@ -551,21 +586,32 @@ export default function HomePage() {
         />
         <div className="relative z-10 max-w-3xl mx-auto px-6 text-center">
           <ScrollReveal>
-            <PremiumPill className="mb-6">Delivered Within 48 Hours &middot; $0</PremiumPill>
+            <PremiumPill className="mb-6">
+              4 Diagnostic Slots Per Month &middot; Zero Cold Calls
+            </PremiumPill>
             <h2 className="text-3xl sm:text-5xl font-serif font-medium tracking-tight leading-[1.08] text-[#141413] mb-4">
-              See 50 real accounts from your market before spending a dollar.
+              Audit your real target market in 7 days.
             </h2>
             <p className="text-sm sm:text-base text-[#5c5852] leading-relaxed mb-9 max-w-xl mx-auto">
-              Tell us who qualifies in 60 seconds. We will pull 50 clean, source-linked sample
-              accounts and email them to you within 48 hours.
+              Start with a $999 Diagnostic Lite or a $2,500 Executive Diagnostic. Inspect verified
+              proof accounts and live buying signals before building your 90-day pilot.
             </p>
-            <Link
-              href="/pilot"
-              className="min-h-[52px] px-7 py-3.5 rounded-xl bg-[#141413] text-[#faf9f5] hover:bg-[#2a2927] text-sm font-medium inline-flex items-center justify-center gap-2 transition-all duration-200 hover:-translate-y-0.5 shadow-[0_12px_32px_rgba(20,20,19,0.16)]"
-            >
-              <span>Get My 50 Free Sample Accounts</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+              <Link
+                href="/pilot"
+                className="min-h-[52px] px-7 py-3.5 rounded-xl bg-[#141413] text-[#faf9f5] hover:bg-[#2a2927] text-sm font-medium inline-flex items-center justify-center gap-2 transition-all duration-200 hover:-translate-y-0.5 shadow-[0_12px_32px_rgba(20,20,19,0.16)]"
+              >
+                <span>Start Your Market Diagnostic</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/brief/demo-healthcare"
+                className="min-h-[52px] px-6 py-3.5 rounded-xl bg-white border border-black/[0.13] hover:bg-[#faf9f5] text-[#141413] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <span>Preview Executive Readout</span>
+                <ExternalLink className="w-4 h-4 text-[#2e6f40]" />
+              </Link>
+            </div>
           </ScrollReveal>
         </div>
       </section>

@@ -348,7 +348,7 @@ export function VerticalCatalogBuilder() {
                   href={quickPilotHref}
                   className="text-xs font-medium text-[#5c5852] hover:text-[#141413] transition-colors"
                 >
-                  Get 50 free accounts &rarr;
+                  Scope diagnostic &rarr;
                 </Link>
               </div>
             </div>
@@ -607,7 +607,7 @@ export function VerticalCatalogBuilder() {
         {/* Action Footer */}
         <div className="pt-6 border-t border-black/[0.09] flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div>
-            <div className="text-xs font-medium text-[#6b665e]">Your 50-account sample</div>
+            <div className="text-xs font-medium text-[#6b665e]">Your Market Diagnostic scope</div>
             <div className="text-sm font-medium text-[#141413] mt-0.5">
               {marketName} &middot; {effectiveColumns.length} custom{' '}
               {effectiveColumns.length === 1 ? 'column' : 'columns'} + all standard fields
@@ -618,7 +618,7 @@ export function VerticalCatalogBuilder() {
             href={pilotHref}
             className="min-h-[50px] px-7 py-3.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-sm font-medium inline-flex items-center justify-center gap-2 shrink-0 transition-all hover:-translate-y-0.5 shadow-[0_10px_28px_rgba(20,20,19,0.16)]"
           >
-            <span>Get 50 Free Sample Accounts</span>
+            <span>Start Your Diagnostic</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>

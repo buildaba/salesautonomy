@@ -87,8 +87,8 @@ export default function AccuracyPage() {
             We separate self-reported guesses from verified filings.
           </h2>
           <p className="text-base text-[#5c5852] leading-relaxed">
-            Government files mix two kinds of data. Some fields are old numbers a company casually
-            typed years ago. Others are verified by an insurer, bank, inspector, or payment system.
+            Government files mix two kinds of data. Some fields come from old numbers a company
+            typed years ago. An insurer, bank, inspector, or payment system verifies the rest.
           </p>
         </div>
 
@@ -239,9 +239,9 @@ export default function AccuracyPage() {
               <li className="flex items-start gap-3">
                 <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5" />
                 <span>
-                  <strong>B2B Use Only &amp; Separate Client Workspaces:</strong> Built strictly for
-                  B2B sales and research. Agencies can sync into client CRMs in separate workspaces
-                  with custom field labels. See our{" "}
+                  <strong>Client-Direct BYOK &amp; Separate Workspaces:</strong> We build strictly
+                  for B2B revenue teams. Contact enrichment runs inside your own Clay or CRM account
+                  using your keys under CCPA &sect; 1798.140(ag). See our{" "}
                   <Link
                     href="/terms"
                     className="text-[#2e6f40] underline underline-offset-4 font-medium"
@@ -263,17 +263,16 @@ export default function AccuracyPage() {
 
           <div className="lg:col-span-5 bg-[#f0eee6] border border-black/12 rounded-2xl p-8 space-y-5">
             <div className="text-xs font-medium text-[#2e6f40]">
-              Audit Our Data Before Spending a Dollar
+              Audit Our Accuracy on Your Market
             </div>
             <h3 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413]">
-              Test 50 real accounts from your market—free in 48 hours.
+              Start with a paid Market Diagnostic in 5&ndash;10 days.
             </h3>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              Check our parent grouping, custom columns, verified domains, and source links
-              yourself. Proven Vertical Builds cost $3,500 (5–7 days) and Custom Builds cost $4,500
-              (14 days). Pay half after sample approval and half on delivery—if we miss the
-              deadline, the second half is free. Weekly Sync is optional at $1,500/mo. View our live
-              security checks in our{" "}
+              Inspect 50&ndash;100 verified proof accounts, live buying signals, and clickable source
+              links yourself. Pick Diagnostic Lite ($999) or our Executive Diagnostic ($2,500, 100%
+              credited toward a $20,000 90-day pilot). We back every diagnostic with our Day-7
+              Deliverable Guarantee. Check live security controls in our{" "}
               <Link
                 href="/trust"
                 className="text-[#2e6f40] underline underline-offset-4 font-medium"
@@ -287,14 +286,14 @@ export default function AccuracyPage() {
                 href="/pilot"
                 className="min-h-[46px] px-6 py-3 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-sm font-medium flex items-center justify-center gap-2 transition-colors"
               >
-                <span>Get 50 Free Sample Accounts</span>
+                <span>Start Your Diagnostic</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/sample"
                 className="min-h-[46px] px-6 py-3 rounded-xl bg-white border border-black/14 hover:bg-[#faf9f5] text-[#141413] text-sm font-medium flex items-center justify-center transition-colors"
               >
-                Inspect Live Account Sample
+                Inspect Live Proof
               </Link>
             </div>
           </div>

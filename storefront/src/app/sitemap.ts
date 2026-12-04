@@ -13,7 +13,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: '/pilot', priority: 0.9 },
     { path: '/how-it-works', priority: 0.8 },
     { path: '/use-cases', priority: 0.8 },
-    { path: '/partners', priority: 0.8 },
     { path: '/privacy', priority: 0.7 },
     { path: '/terms', priority: 0.7 },
     { path: '/legal/dpa', priority: 0.7 },

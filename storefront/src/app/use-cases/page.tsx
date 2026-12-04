@@ -6,9 +6,9 @@ import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { VerticalCatalogBuilder } from "@/components/VerticalCatalogBuilder";
 
 export const metadata: Metadata = {
-  title: "Verified Data Catalog & Custom Columns",
+  title: "Verified Market Catalog & Custom Signals",
   description:
-    "Browse 8 proven B2B markets, name up to 5 custom facts to verify, and request 50 free sample accounts.",
+    "Browse 8 proven B2B verticals led by multi-site healthcare, name up to 5 custom facts or signals, and launch your Market Diagnostic.",
 };
 
 export default function UseCasesPage() {
@@ -23,13 +23,13 @@ export default function UseCasesPage() {
         {/* Header */}
         <ScrollReveal>
           <div className="mb-12 pb-10 border-b border-black/[0.09] max-w-3xl">
-            <PremiumPill className="mb-6">Verified Data Catalog</PremiumPill>
+            <PremiumPill className="mb-6">Verified Market Catalog &middot; 8 Verticals</PremiumPill>
             <h1 className="text-4xl sm:text-6xl font-serif tracking-[-0.025em] leading-[1.06] text-[#141413] font-medium mb-4">
-              Pick your market. Name the 5 custom facts you want verified.
+              Pick your market. Name the signals and facts you sell on.
             </h1>
             <p className="text-base sm:text-lg text-[#5c5852] leading-relaxed">
-              Every record already includes parent grouping, verified domains, and source links.
-              Pick a market below, list up to 5 custom columns, and test 50 free accounts.
+              Every record includes parent grouping, live domains, and clickable proof links. Choose
+              a vertical below, name up to 5 custom columns, and scope your Market Diagnostic.
             </p>
           </div>
         </ScrollReveal>
@@ -48,31 +48,31 @@ export default function UseCasesPage() {
                 <span>Every Record Follows One Clear Standard</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-serif font-medium text-[#141413] mb-2">
-                Facts and qualification reasons never get mixed together.
+                We separate verified source facts from fit scores.
               </h2>
               <p className="text-sm text-[#5c5852] leading-relaxed">
-                Whether a human rep reads your CRM or an AI assistant queries your API key, every
-                single company record carries four clean, verifiable layers.
+                Whether an account executive reads HubSpot or an AI assistant queries your API,
+                every account carries four verifiable layers.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 {
-                  title: "1. One Clean Company Record",
-                  desc: "All local sites and branches grouped cleanly under one true parent company—zero duplicates.",
+                  title: "1. One Clean Parent Record",
+                  desc: "We group local sites and LLCs cleanly under one true parent company with zero duplicates.",
                 },
                 {
-                  title: "2. Verified Facts + Fit Notes",
-                  desc: "What we observed sits in one column; why the company qualifies sits clearly in another.",
+                  title: "2. Source Facts + Signal Score",
+                  desc: "We store the raw public observation in one column and transparent Fit + Event + Recency scores in another.",
                 },
                 {
                   title: "3. Direct Source Link",
-                  desc: "Live URL and last-checked date so any rep can verify the proof in one click.",
+                  desc: "Every row carries a live URL and check date so reps verify proof in one click.",
                 },
                 {
-                  title: "4. Ready for Your Stack",
-                  desc: "Verified domains, leadership pages, and target buyer titles ready for Clay or your CRM.",
+                  title: "4. Ready for BYOK Routing",
+                  desc: "Clean domains, leadership pages, and target buyer titles flow straight into HubSpot, Salesforce, or Clay.",
                 },
               ].map((box) => (
                 <div
@@ -92,21 +92,21 @@ export default function UseCasesPage() {
           <div className="bg-[#141413] text-[#faf9f5] rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[0_18px_44px_rgba(20,20,19,0.16)]">
             <div className="max-w-xl">
               <div className="text-xs font-medium text-[#86efac] mb-2">
-                Selling into a different market?
+                Selling into a specialized niche?
               </div>
               <h2 className="text-3xl font-serif font-medium text-white mb-2">
-                Tell us your exact market. We will pull 50 real accounts in 48 hours.
+                Audit your exact market in 5&ndash;10 days&mdash;zero cold calls.
               </h2>
               <p className="text-sm text-white/75 leading-relaxed">
-                Zero cost and zero sales pressure. Judge our exact custom columns and source links
-                before paying a dollar.
+                Start with a $999 Diagnostic Lite or a $2,500 Executive Diagnostic. Inspect verified
+                proof accounts and live buying signals before committing to a $20,000 90-day pilot.
               </p>
             </div>
             <Link
               href="/pilot"
               className="min-h-[50px] px-7 py-3.5 rounded-xl bg-[#faf9f5] hover:bg-white text-[#141413] text-sm font-medium inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
             >
-              <span>Get 50 Free Accounts</span>
+              <span>Start Your Diagnostic</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

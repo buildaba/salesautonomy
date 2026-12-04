@@ -2,14 +2,15 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ShieldCheck, Check, Mail, AlertCircle } from "lucide-react";
+import { ShieldCheck, Check, Mail, AlertCircle, SlidersHorizontal } from "lucide-react";
 import { TurnstileWidget, isTurnstileClientEnabled } from "@/components/TurnstileWidget";
+import { PrivacyChoicesButton } from "@/components/MetaPixelConsent";
 
 const REQUEST_TYPES = [
   "Remove or suppress my company domain",
   "Correct my company record",
-  "Delete my prior sample, sandbox, or website inquiry",
-  "California CCPA / Delete Act (DROP) inquiry",
+  "Delete my prior diagnostic, sandbox, or website inquiry",
+  "California CCPA / CPRA / Delete Act (DROP) inquiry",
   "Request a signed Data Processing Addendum (DPA)",
 ] as const;
 
@@ -86,12 +87,27 @@ export default function PrivacyPage() {
       <div className="max-w-4xl mx-auto">
         <div className="pb-10 mb-10 border-b border-black/10">
           <p className="text-xs font-medium text-[#2e6f40] mb-3">
-            Company Data Only · Zero Personal Emails Stored · Domain Opt-Out Portal
+            Company Data Only · GPC Honored Automatically · Domain Opt-Out Portal
           </p>
           <h1 className="text-4xl sm:text-5xl font-serif font-medium tracking-tight text-[#141413] mb-3">
             Privacy Policy &amp; Data Request Portal
           </h1>
-          <p className="text-sm text-[#6b665e]">Last Updated: December 3, 2026</p>
+          <p className="text-sm text-[#6b665e]">Last Updated: December 4, 2026</p>
+        </div>
+
+        {/* Instant Browser Privacy Choices Bar */}
+        <div className="bg-[#f5f2ea] border border-black/12 rounded-2xl p-5 sm:p-6 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] mb-1">
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>CPRA Ad Measurement Controls &amp; Global Privacy Control</span>
+            </div>
+            <p className="text-sm text-[#5c5852] leading-relaxed">
+              We honor browser Global Privacy Control (GPC) signals right away. You can also opt
+              out of Meta Pixel and Conversions API measurement in one click.
+            </p>
+          </div>
+          <PrivacyChoicesButton className="min-h-[42px] px-4 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 shrink-0 transition-colors cursor-pointer" />
         </div>
 
         {/* Verified Privacy & Corporate Domain Suppression Form */}
@@ -295,33 +311,40 @@ export default function PrivacyPage() {
               public team pages, and general buyer titles.
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              <strong>Form Submissions:</strong> When you{" "}
+              <strong>Form Submissions &amp; Diagnostics:</strong> When you{" "}
               <Link
                 href="/pilot"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
               >
-                request 50 free sample accounts
+                start a Market Diagnostic
               </Link>
               ,{" "}
               <Link
                 href="/dashboard"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
               >
-                get a free sandbox API key
+                get a sandbox API key
               </Link>
               , or{" "}
               <Link
                 href="/partners"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
               >
-                apply as a partner
+                submit an executive referral
               </Link>
-              , we save the name, work email, company domain, and notes you submit.
+              , we save the name, work email, company domain, and scope notes you submit.
+            </p>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              <strong>Ad Measurement (Meta Pixel &amp; Conversions API):</strong> Unless you opt
+              out or send a Global Privacy Control signal, we run the Meta Pixel and server-side
+              Meta Conversions API (CAPI) to measure our ad campaigns. We share page views,
+              conversion events, click IDs (<code className="text-xs font-mono">_fbc</code>/
+              <code className="text-xs font-mono">_fbp</code>), browser details, and SHA-256 hashed
+              work emails when you submit a form.
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              <strong>Browser Storage:</strong> We use lightweight browser storage to remember
-              dismissed popups and pre-fill your sample form without putting your email in the URL.
-              We never run third-party ad-tracking pixels.
+              <strong>Browser Storage:</strong> We also use lightweight browser storage to save
+              your opt-out choice and remember dismissed modals without exposing your email in URLs.
             </p>
           </div>
 
@@ -330,8 +353,8 @@ export default function PrivacyPage() {
               2. What We Never Store or Resell
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              Sales Autonomy builds verified company databases—we are not a consumer or personal
-              contact broker. Our automated checks block any record containing:
+              Sales Autonomy delivers verified company intelligence—we are not a consumer or
+              personal contact broker. Automated checks block any company dataset record containing:
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#5c5852] leading-relaxed">
               <li>Personal email lists or private webmail addresses (Gmail, Yahoo, iCloud).</li>
@@ -344,20 +367,37 @@ export default function PrivacyPage() {
 
           <div className="bg-white border border-black/10 rounded-2xl p-6 sm:p-7">
             <h2 className="text-lg font-serif font-medium text-[#141413] mb-2">
-              3. California CCPA/CPRA, Delete Act (DROP) &amp; Multi-State Privacy Rights
+              3. California CCPA/CPRA, &ldquo;Sharing&rdquo; Opt-Out &amp; Delete Act (DROP)
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
+              <strong>CPRA &ldquo;Sharing&rdquo; Disclosure &amp; GPC:</strong> We never sell
+              visitor data for money. Under California law (Cal. Civ. Code § 1798.140(ah)), using
+              the Meta Pixel and Conversions API counts as &ldquo;sharing&rdquo; for cross-context
+              behavioral advertising. We detect and honor browser Global Privacy Control
+              (<code className="text-xs font-mono">Sec-GPC: 1</code> and{" "}
+              <code className="text-xs font-mono">navigator.globalPrivacyControl</code>) signals
+              automatically.
+            </p>
+            <div className="mb-3">
+              <PrivacyChoicesButton className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#f0eee6] hover:bg-[#e5e2d9] border border-black/12 text-xs font-medium text-[#141413] transition-colors cursor-pointer" />
+            </div>
+            <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
               <strong>California Delete Act (SB 362 / DROP) &amp; Public Records Basis:</strong>{" "}
-              Under Cal. Civ. Code § 1798.99.80 and § 1798.140(v)(2), Sales Autonomy does not sell
-              or share consumer personal information. Our datasets contain legally public business
-              filings and public company websites only. Even so, any business can permanently opt
-              out its domain using the form above.
+              Under Cal. Civ. Code § 1798.99.80 and § 1798.140(v)(2), our B2B company datasets
+              contain public government filings and company websites only—never consumer profiles.
+              Any company can still suppress its domain using the form above.
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              <strong>Your Rights as a Visitor or Client Contact:</strong> Residents of California
-              and other U.S. states can request access, correction, or deletion for any form or
-              inquiry they submitted. We never discriminate against anyone who makes a privacy
-              request, and we never sell visitor contact details.
+              <strong>Client-Direct BYOK Workflows:</strong> When clients connect third-party
+              contact tools inside their own CRM or Clay workspace, we act strictly as a Service
+              Provider under Cal. Civ. Code § 1798.140(ag). See our{" "}
+              <Link
+                href="/legal/dpa"
+                className="text-[#2e6f40] font-medium underline underline-offset-4"
+              >
+                Standard B2B DPA
+              </Link>{" "}
+              for those binding rules.
             </p>
           </div>
 
@@ -366,7 +406,8 @@ export default function PrivacyPage() {
               4. Subprocessors, Retention &amp; Security
             </h2>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              See our full vendor list, security practices, and live automated checks in our{" "}
+              See our full vendor list (including Stripe, Meta Platforms, and Cloudflare), security
+              practices, and live checks in our{" "}
               <Link
                 href="/trust"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
@@ -384,8 +425,8 @@ export default function PrivacyPage() {
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
               <strong>Retention:</strong> We delete inquiry records within 2 business days of a
-              deletion request. When you cancel, we delete your CRM keys right away and erase
-              workspace logs within 30 days on request. Contact{" "}
+              verified deletion request. When you cancel, we delete your CRM keys right away and
+              erase workspace logs within 30 days on request. Contact{" "}
               <a
                 href="mailto:privacy@salesautonomy.com"
                 className="text-[#2e6f40] font-medium underline underline-offset-4"
