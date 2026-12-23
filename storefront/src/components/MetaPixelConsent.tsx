@@ -169,17 +169,17 @@ export function MetaPixelConsent({ nonce }: { nonce?: string }) {
             aria-modal="true"
             aria-labelledby="privacy-choices-title"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-3xl bg-[#faf9f5] border border-black/15 text-[#141413] p-6 sm:p-8 shadow-[0_24px_64px_rgba(20,20,19,0.22)]"
+            className="w-full max-w-lg rounded-3xl bg-[#f6f4ef] border border-[#1e1c1a]/15 text-[#1e1c1a] p-6 sm:p-8 shadow-[0_24px_64px_rgba(30,28,26,0.22)]"
           >
             <div className="flex items-start justify-between gap-4 mb-5">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] mb-1.5">
+                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#945b3a] mb-1.5">
                   <ShieldCheck className="w-4 h-4" />
                   <span>CPRA &amp; Global Privacy Control</span>
                 </div>
                 <h2
                   id="privacy-choices-title"
-                  className="text-2xl font-serif font-medium tracking-tight text-[#141413]"
+                  className="text-2xl font-serif font-medium tracking-tight text-[#1e1c1a]"
                 >
                   Your Privacy Choices
                 </h2>
@@ -208,11 +208,11 @@ export function MetaPixelConsent({ nonce }: { nonce?: string }) {
                 <span
                   className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
                     gpcActive
-                      ? "bg-[#ecfdf5] text-[#065f46] border border-[#a7f3d0]"
-                      : "bg-[#f0eee6] text-[#5c5852] border border-black/10"
+                      ? "bg-[#f4ebe4] text-[#834e30] border border-[#e3cfc1]"
+                      : "bg-[#edeae2] text-[#5a564f] border border-[#1e1c1a]/10"
                   }`}
                 >
-                  {gpcActive && <Check className="w-3 h-3 text-[#2e6f40]" />}
+                  {gpcActive && <Check className="w-3 h-3 text-[#945b3a]" />}
                   <span>{gpcActive ? "Signal Detected" : "Not Detected"}</span>
                 </span>
               </div>
@@ -242,7 +242,7 @@ export function MetaPixelConsent({ nonce }: { nonce?: string }) {
                   disabled={gpcActive}
                   onClick={handleToggleOptOut}
                   className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-                    effectiveOptOut ? "bg-[#2e6f40]" : "bg-black/20"
+                    effectiveOptOut ? "bg-[#945b3a]" : "bg-black/20"
                   } ${gpcActive ? "opacity-70 cursor-not-allowed" : "cursor-pointer"}`}
                 >
                   <span className="sr-only">Opt out of cross-context ad measurement</span>
@@ -253,7 +253,7 @@ export function MetaPixelConsent({ nonce }: { nonce?: string }) {
                   />
                 </button>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-black/[0.07] text-[11px] font-medium text-[#2e6f40]">
+              <div className="mt-3 pt-2.5 border-t border-black/[0.07] text-[11px] font-medium text-[#945b3a]">
                 {effectiveOptOut
                   ? "Status: Opted out. Zero Meta ad events fire from this browser."
                   : "Status: Standard ad measurement active."}
@@ -265,14 +265,14 @@ export function MetaPixelConsent({ nonce }: { nonce?: string }) {
                 <Link
                   href="/privacy"
                   onClick={() => setModalOpen(false)}
-                  className="text-[#2e6f40] font-medium underline underline-offset-4 hover:text-[#141413]"
+                  className="text-[#945b3a] font-medium underline underline-offset-4 hover:text-[#1e1c1a]"
                 >
                   Privacy Policy
                 </Link>
                 <Link
                   href="/privacy#opt-out"
                   onClick={() => setModalOpen(false)}
-                  className="text-[#2e6f40] font-medium underline underline-offset-4 hover:text-[#141413]"
+                  className="text-[#945b3a] font-medium underline underline-offset-4 hover:text-[#1e1c1a]"
                 >
                   Company Domain Removal
                 </Link>

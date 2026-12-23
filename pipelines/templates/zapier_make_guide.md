@@ -23,7 +23,7 @@ Leave that browser tab open in listen mode.
 Register your webhook URL in `flat_record` mode. Flat JSON maps directly to columns without nested arrays.
 
 ```bash
-curl -X POST https://salesautonomy.com/api/v1/webhooks \
+curl -X POST https://www.salesautonomy.com/api/v1/webhooks \
   -H "x-api-key: sa_live_YOUR_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -45,7 +45,7 @@ Save the returned `id` and `whsec_...` signing secret right away. We show the se
 Now fire one signed test event so Zapier or Make learns every field automatically:
 
 ```bash
-curl -X POST https://salesautonomy.com/api/v1/webhooks/WEBHOOK_ID/test \
+curl -X POST https://www.salesautonomy.com/api/v1/webhooks/WEBHOOK_ID/test \
   -H "x-api-key: sa_live_YOUR_KEY"
 ```
 

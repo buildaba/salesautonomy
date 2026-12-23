@@ -6,7 +6,7 @@ import React from 'react';
 export function SalesAutonomyWordmark({ className = '' }: { className?: string }) {
   return (
     <span
-      className={`font-serif text-[23px] font-medium tracking-[-0.028em] leading-none text-[#141413] lowercase select-none ${className}`}
+      className={`font-serif text-[23px] font-medium tracking-[-0.028em] leading-none text-[#1e1c1a] lowercase select-none ${className}`}
     >
       sales autonomy
     </span>
@@ -25,12 +25,12 @@ export function AutonomyWingLogo({ className = 'w-7 h-7' }: { className?: string
       className={className}
       aria-hidden="true"
     >
-      <rect width="100" height="100" rx="22" fill="#141413" />
+      <rect width="100" height="100" rx="22" fill="#211f1d" />
       <text
         x="50"
         y="65"
         textAnchor="middle"
-        fill="#faf9f5"
+        fill="#f6f4ef"
         fontFamily="Newsreader, Georgia, serif"
         fontSize="52"
         fontWeight="500"

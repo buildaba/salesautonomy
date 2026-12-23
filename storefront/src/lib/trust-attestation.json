@@ -81,5 +81,5 @@
   "signature_key_source": "ephemeral_build_key",
   "signature_verified_on_build": true,
   "signature_base64": "LNnizaPB7UsEixLFO82eSWpiCPZo2Wz3DSzHYixHmItGwZhoV6BQAMwK+388tZZsFGLiku1w50k3YF8e3JP+BA==",
-  "public_key_url": "https://salesautonomy.com/.well-known/salesautonomy-trust.pub"
+  "public_key_url": "https://www.salesautonomy.com/.well-known/salesautonomy-trust.pub"
 }

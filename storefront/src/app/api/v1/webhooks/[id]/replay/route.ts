@@ -129,6 +129,10 @@ export async function POST(
 
   const eventsToReplay: WebhookEventEnvelopeInput[] = [];
   let replayMode: 'after_cursor' | 'failed_attempts' = 'failed_attempts';
+  // Maps event cursor_id -> original failed delivery_attempts row IDs so we resolve them ONLY when all batch cursors succeed
+  const originalAttemptIdsByCursor = new Map<number, string[]>();
+  const pendingCursorsByAttemptId = new Map<string, Set<number>>();
+  const failedAttemptIds = new Set<string>();
 
   if (body.after_cursor !== undefined && body.after_cursor !== null) {
     replayMode = 'after_cursor';
@@ -186,27 +190,37 @@ export async function POST(
           .slice(0, MAX_REPLAY_PER_CALL)
       : null;
 
-    let aq = admin
-      .from('delivery_attempts')
-      .select('id, event_cursor_id, run_id, idempotency_key')
-      .eq('tenant_id', tenant.tenantId)
-      .eq('destination_id', id)
-      .not('event_cursor_id', 'is', null)
-      .order('created_at', { ascending: true })
-      .limit(limit);
+    const buildAttemptsQuery = (selectCols: string) => {
+      let aq = admin
+        .from('delivery_attempts')
+        .select(selectCols)
+        .eq('tenant_id', tenant.tenantId)
+        .eq('destination_id', id)
+        .not('event_cursor_id', 'is', null)
+        .order('created_at', { ascending: true })
+        .limit(limit);
 
-    if (attemptIds && attemptIds.length > 0) {
-      aq = aq.in('id', attemptIds);
-    } else {
-      const statusFilter =
-        typeof body.status === 'string' &&
-        ['dead_lettered', 'retrying', 'pending'].includes(body.status.trim())
-          ? body.status.trim()
-          : 'dead_lettered';
-      aq = aq.eq('status', statusFilter);
+      if (attemptIds && attemptIds.length > 0) {
+        aq = aq.in('id', attemptIds);
+      } else {
+        const statusFilter =
+          typeof body.status === 'string' &&
+          ['dead_lettered', 'retrying', 'pending'].includes(body.status.trim())
+            ? body.status.trim()
+            : 'dead_lettered';
+        aq = aq.eq('status', statusFilter);
+      }
+      return aq;
+    };
+
+    let { data: failedAttempts, error: failErr } = await buildAttemptsQuery(
+      'id, event_cursor_id, batch_cursor_ids, run_id, idempotency_key',
+    );
+    if (failErr && (failErr.code === '42703' || String(failErr.message || '').includes('batch_cursor_ids'))) {
+      const legacy = await buildAttemptsQuery('id, event_cursor_id, run_id, idempotency_key');
+      failedAttempts = legacy.data;
+      failErr = legacy.error;
     }
-
-    const { data: failedAttempts, error: failErr } = await aq;
     if (failErr) {
       return NextResponse.json(
         { status: 'error', error: 'We could not load failed attempts for replay.' },
@@ -214,13 +228,35 @@ export async function POST(
       );
     }
 
-    const cursorIds = Array.from(
-      new Set(
-        (failedAttempts || [])
-          .map((a) => Number(a.event_cursor_id))
-          .filter((n) => Number.isFinite(n) && n > 0),
-      ),
-    );
+    const cursorIdsSet = new Set<number>();
+    for (const rawAttempt of (failedAttempts || []) as unknown as Array<Record<string, unknown>>) {
+      const attemptId = String(rawAttempt.id || '');
+      if (!attemptId) continue;
+      const batchList = Array.isArray(rawAttempt.batch_cursor_ids)
+        ? rawAttempt.batch_cursor_ids
+            .map((n) => Number(n))
+            .filter((n) => Number.isFinite(n) && n > 0)
+        : [];
+      const fallbackCid = Number(rawAttempt.event_cursor_id);
+      const attemptCursors =
+        batchList.length > 0
+          ? batchList
+          : Number.isFinite(fallbackCid) && fallbackCid > 0
+            ? [fallbackCid]
+            : [];
+
+      if (attemptCursors.length === 0) continue;
+      const cursorSet = pendingCursorsByAttemptId.get(attemptId) || new Set<number>();
+      for (const cid of attemptCursors) {
+        cursorIdsSet.add(cid);
+        cursorSet.add(cid);
+        const list = originalAttemptIdsByCursor.get(cid) || [];
+        list.push(attemptId);
+        originalAttemptIdsByCursor.set(cid, list);
+      }
+      pendingCursorsByAttemptId.set(attemptId, cursorSet);
+    }
+    const cursorIds = Array.from(cursorIdsSet).sort((a, b) => a - b);
 
     if (cursorIds.length > 0) {
       const { data: evRows } = await admin
@@ -313,9 +349,43 @@ export async function POST(
     error_message: string | null;
   }> = [];
   const attemptLogs: Array<Record<string, unknown>> = [];
+  const resolvedOriginalAttemptIds = new Set<string>();
   let succeededCount = 0;
   let failedCount = 0;
-  let maxSucceededCursor = Number(dest.last_delivered_cursor || 0);
+  // Advance cursor contiguously only — never skip over an earlier failed event in the batch
+  let contiguousSucceededCursor = Number(dest.last_delivered_cursor || 0);
+  let encounteredFailureInOrder = false;
+
+  const markCursorResult = (cursorId: number | null | undefined, delivered: boolean) => {
+    if (delivered) {
+      if (typeof cursorId === 'number') {
+        if (!encounteredFailureInOrder && cursorId > contiguousSucceededCursor) {
+          contiguousSucceededCursor = cursorId;
+        }
+        const origIds = originalAttemptIdsByCursor.get(cursorId) || [];
+        for (const origId of origIds) {
+          const pending = pendingCursorsByAttemptId.get(origId);
+          if (pending) {
+            pending.delete(cursorId);
+            if (pending.size === 0 && !failedAttemptIds.has(origId)) {
+              resolvedOriginalAttemptIds.add(origId);
+            }
+          } else if (!failedAttemptIds.has(origId)) {
+            resolvedOriginalAttemptIds.add(origId);
+          }
+        }
+      }
+    } else {
+      encounteredFailureInOrder = true;
+      if (typeof cursorId === 'number') {
+        const origIds = originalAttemptIdsByCursor.get(cursorId) || [];
+        for (const origId of origIds) {
+          failedAttemptIds.add(origId);
+          resolvedOriginalAttemptIds.delete(origId);
+        }
+      }
+    }
+  };
 
   if (payloadMode === 'envelope_batch') {
     const batchBody = formatWebhookBody('envelope_batch', eventsToReplay, {
@@ -350,12 +420,10 @@ export async function POST(
     for (const ev of eventsToReplay) {
       if (dispatchRes.delivered) {
         succeededCount += 1;
-        if (typeof ev.cursor_id === 'number' && ev.cursor_id > maxSucceededCursor) {
-          maxSucceededCursor = ev.cursor_id;
-        }
       } else {
         failedCount += 1;
       }
+      markCursorResult(ev.cursor_id, dispatchRes.delivered);
 
       results.push({
         cursor_id: ev.cursor_id ?? null,
@@ -384,6 +452,7 @@ export async function POST(
     for (const ev of eventsToReplay) {
       if (Date.now() - startedAt > MAX_REPLAY_WALL_MS) {
         failedCount += 1;
+        markCursorResult(ev.cursor_id, false);
         results.push({
           cursor_id: ev.cursor_id ?? null,
           event_id: ev.event_id,
@@ -423,12 +492,10 @@ export async function POST(
       const deliveredAt = dispatchRes.delivered ? new Date().toISOString() : null;
       if (dispatchRes.delivered) {
         succeededCount += 1;
-        if (typeof ev.cursor_id === 'number' && ev.cursor_id > maxSucceededCursor) {
-          maxSucceededCursor = ev.cursor_id;
-        }
       } else {
         failedCount += 1;
       }
+      markCursorResult(ev.cursor_id, dispatchRes.delivered);
 
       results.push({
         cursor_id: ev.cursor_id ?? null,
@@ -460,10 +527,24 @@ export async function POST(
       await admin.from('delivery_attempts').insert(attemptLogs);
     }
 
+    // Mark replayed dead-lettered attempts as succeeded so subsequent replays never loop forever
+    if (resolvedOriginalAttemptIds.size > 0) {
+      await admin
+        .from('delivery_attempts')
+        .update({
+          status: 'succeeded',
+          delivered_at: new Date().toISOString(),
+          error_message: null,
+        })
+        .in('id', Array.from(resolvedOriginalAttemptIds))
+        .eq('tenant_id', tenant.tenantId)
+        .eq('destination_id', dest.id);
+    }
+
     await admin
       .from('delivery_destinations')
       .update({
-        last_delivered_cursor: maxSucceededCursor,
+        last_delivered_cursor: contiguousSucceededCursor,
         last_status:
           failedCount === 0
             ? 'replay_succeeded'

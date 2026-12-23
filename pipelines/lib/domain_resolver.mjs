@@ -3,16 +3,19 @@
  *
  * 3-Tier Deterministic Waterfall:
  *   1. Seed domain live HTTP verification (free)
- *   2. DataForSEO Google Maps Live Advanced (`$0.002/query`) with brand-token match guard
+ *   2. DataForSEO Google Maps Live Advanced (`$0.002/query`) with strict brand-token match guard
  *   3. OpenRouter live search (`perplexity/sonar`) fallback for non-local/holding entities
  *
  * Hard Guardrails:
  *   - Strict directory/aggregator blocklist (never returns Yelp, NPIDB, Facebook, etc.)
+ *   - Trucking/trade/healthcare/US-state stop-words prevent generic false matches
+ *   - Rejects utility/legal/news/accessibility paths when selecting `team_page_url`
+ *   - Preserves hosted off-domain ATS / careers and EHR / patient portal links
  *   - Verifies EVERY resolved domain with a real live HTTP check before marking verified
  */
 
 import {
-  DEFAULT_SEARCH_MODEL,
+  getDefaultSearchModel,
   dataForSeoPost,
   extractJsonObject,
   httpText,
@@ -60,77 +63,80 @@ export const BLOCKED_DIRECTORY_DOMAINS = new Set([
   'wikipedia.org',
   'wixsite.com',
   'squarespace.com',
+  'mapcarta.com',
+  'chamberofcommerce.com',
+  'dandb.com',
+  'apollo.io',
+  'rocketreach.co',
+  'signalhire.com',
+  'buzzfile.com',
+  'quicktransportsolutions.com',
+  'saferweb.com',
+  'dotoperatingauthority.com',
 ]);
 
-const GENERIC_TOKENS = new Set([
-  'llc',
-  'inc',
-  'corp',
-  'corporation',
-  'company',
-  'co',
-  'ltd',
-  'pllc',
-  'pc',
-  'pa',
-  'lp',
-  'llp',
-  'the',
-  'and',
-  'of',
-  'for',
-  'in',
-  'at',
-  'group',
-  'holdings',
-  'services',
-  'service',
-  'center',
-  'centers',
-  'clinic',
-  'clinics',
-  'health',
-  'healthcare',
-  'care',
-  'medical',
-  'medicine',
-  'therapy',
-  'therapeutic',
-  'behavioral',
-  'behavior',
-  'autism',
-  'aba',
-  'physical',
-  'dental',
-  'dentist',
-  'urgent',
-  'home',
-  'homecare',
-  'rehab',
-  'rehabilitation',
-  'pediatric',
-  'orthopedic',
-  'surgical',
-  'physicians',
-  'affiliated',
-  'network',
-  'office',
-  'offices',
-  'system',
-  'systems',
-  'solutions',
-  'associates',
-  'partners',
-  'management',
-  'enterprises',
-  'american',
-  'national',
-  'united',
-  'current',
-  'doctors',
-  'usa',
-  'us',
+export const GENERIC_TOKENS = new Set([
+  // Legal suffixes & function words
+  'llc', 'inc', 'corp', 'corporation', 'company', 'co', 'ltd', 'limited', 'pllc', 'pc', 'pa',
+  'lp', 'llp', 'the', 'and', 'of', 'for', 'in', 'at', 'by', 'to', 'with', 'from',
+  'group', 'holdings', 'holding', 'services', 'service', 'solutions', 'solution', 'associates',
+  'associate', 'partners', 'partner', 'management', 'enterprises', 'enterprise', 'industries',
+  'industry', 'consulting', 'consultants', 'advisors', 'agency', 'agencies', 'corporation',
+  'systems', 'system', 'network', 'networks', 'office', 'offices', 'company',
+  // Healthcare generic terms
+  'center', 'centers', 'clinic', 'clinics', 'health', 'healthcare', 'care', 'cares', 'caring',
+  'medical', 'medicine', 'therapy', 'therapies', 'therapeutic', 'behavioral', 'behavior',
+  'autism', 'aba', 'physical', 'dental', 'dentist', 'dentistry', 'urgent', 'home', 'homecare',
+  'rehab', 'rehabilitation', 'pediatric', 'pediatrics', 'orthopedic', 'orthopedics', 'surgical',
+  'surgery', 'physicians', 'physician', 'affiliated', 'doctors', 'doctor', 'hospital', 'hospitals',
+  'wellness', 'nursing', 'hospice', 'family', 'community', 'specialty', 'specialists', 'practice',
+  'providers', 'provider', 'clinical', 'outpatient', 'mental', 'counseling', 'psychology',
+  // Trucking, freight & fleet generic terms
+  'truck', 'trucks', 'trucking', 'line', 'lines', 'freight', 'transport', 'transportation',
+  'logistics', 'express', 'carrier', 'carriers', 'hauling', 'haulage', 'delivery', 'dispatch',
+  'fleet', 'fleets', 'motor', 'motors', 'transit', 'moving', 'movers', 'shipping', 'cargo',
+  'interstate', 'cartage', 'transfer', 'distribution', 'supply', 'chain', 'dedicated', 'heavy',
+  'flatbed', 'reefer', 'refrigerated', 'tank', 'tanker', 'bulk', 'van', 'auto', 'automotive',
+  // Construction & commercial trades generic terms
+  'commercial', 'construction', 'construct', 'builders', 'builder', 'building', 'contracting',
+  'contractor', 'contractors', 'hvac', 'plumbing', 'plumber', 'electric', 'electrical',
+  'mechanical', 'roofing', 'roof', 'heating', 'cooling', 'air', 'conditioning', 'fire',
+  'protection', 'security', 'solar', 'energy', 'engineering', 'engineers', 'design', 'architect',
+  'development', 'developers', 'properties', 'property', 'realty', 'maintenance', 'facility',
+  'facilities', 'industrial', 'manufacturing', 'metal', 'steel', 'concrete', 'paving', 'excavating',
+  'painting', 'flooring', 'landscaping', 'restoration', 'remodeling', 'general', 'custom',
+  // Generic modifiers & geography
+  'american', 'america', 'national', 'nationwide', 'united', 'states', 'usa', 'us', 'current',
+  'first', 'premier', 'elite', 'pro', 'plus', 'tri', 'metro', 'regional', 'central', 'north',
+  'northern', 'south', 'southern', 'east', 'eastern', 'west', 'western', 'midwest', 'southeast',
+  'southwest', 'northeast', 'northwest', 'coast', 'coastal', 'valley', 'bay', 'quality',
+  'advanced', 'modern', 'integrated', 'comprehensive', 'total', 'complete', 'universal',
+  'global', 'international', 'county', 'city', 'state', 'public', 'private', 'school', 'schools',
+  'district', 'academy', 'institute', 'foundation', 'association', 'professional', 'direct',
+  'best', 'top', 'prime', 'select', 'choice', 'preferred', 'trusted', 'reliable', 'superior',
+  // All 50 U.S. state names
+  'alabama', 'alaska', 'arizona', 'arkansas', 'california', 'colorado', 'connecticut',
+  'delaware', 'florida', 'georgia', 'hawaii', 'idaho', 'illinois', 'indiana', 'iowa', 'kansas',
+  'kentucky', 'louisiana', 'maine', 'maryland', 'massachusetts', 'michigan', 'minnesota',
+  'mississippi', 'missouri', 'montana', 'nebraska', 'nevada', 'hampshire', 'jersey', 'mexico',
+  'york', 'carolina', 'dakota', 'ohio', 'oklahoma', 'oregon', 'pennsylvania', 'rhode', 'island',
+  'tennessee', 'texas', 'utah', 'vermont', 'virginia', 'washington', 'wisconsin', 'wyoming',
 ]);
+
+const REJECT_LINK_PATH_RE =
+  /\/(accessibility|newsroom|news|press|media|blog|blogs|article|articles|resource|resources|privacy|privacy-policy|terms|terms-of-use|terms-of-service|cookie|cookies|legal|disclaimer|sitemap|nondiscrimination|non-discrimination|patient-rights|hipaa|notice-of-privacy|events|webinars|faq|faqs|login|signin|sign-in|search|tag|category)(\/|$)/i;
+
+const CLEAN_TEAM_PATH_RE =
+  /^\/(leadership|our-leadership|executive-team|executives|management-team|our-team|team|about-us|about|who-we-are|our-company|company|our-story|providers|clinical-team|doctors)(\/|$)/i;
+
+const CLEAN_TEAM_LABEL_RE =
+  /\b(leadership|our team|meet the team|about us|executive team|who we are|our story|our company)\b/i;
+
+const HOSTED_ATS_URL_RE =
+  /(applitrack\.com|frontlineeducation\.com|tedk12\.com|powerschool\.com|teamtailor\.com|governmentjobs\.com|neogov\.com|myworkdayjobs\.com|myworkday\.com|greenhouse\.io|jobs\.lever\.co|ashbyhq\.com|schoolspring\.com|redrover\.com|olas\.org|recruitfront\.com|icims\.com|paycomonline\.net|workforcenow\.adp\.com|bamboohr\.com|smartrecruiters\.com|k12jobspot\.com|applytojob\.com|edjoin\.org|hireology\.com|applicantpro\.com|jobvite\.com|ultipro\.com|ukg\.net|paylocity\.com|taleo\.net|talentreef\.com|breezy\.hr|workable\.com|recruitee\.com|dayforcehcm\.com)/i;
+
+const HOSTED_PORTAL_URL_RE =
+  /(mychart|athenahealth\.com|athena\.io|modmed\.com|ema\.md|eclinicalworks|healow\.com|nextgen\.com|nextmd\.com|simplepractice\.com|kareo\.com|tebra\.com|drchrono\.com|patientfusion\.com|dentrix|opendental|curvehero\.com|phreesia\.com|klara\.com|janeapp\.com|webpt\.com|promptemr\.com|centralreach\.com|rethinkbehavioralhealth\.com|therapynotes\.com|valant\.io|followmyhealth|myhealthrecord|servicetitan\.com|housecallpro\.com|jobber\.com|toasttab\.com|olo\.com)/i;
 
 export function cleanRootDomain(raw) {
   if (!raw || typeof raw !== 'string') return null;
@@ -150,7 +156,7 @@ export function cleanRootDomain(raw) {
   }
 }
 
-function significantTokens(text) {
+export function significantTokens(text) {
   return String(text || '')
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
@@ -158,22 +164,78 @@ function significantTokens(text) {
     .filter((w) => w.length >= 3 && !GENERIC_TOKENS.has(w));
 }
 
-function brandMatchesCandidate(companyName, candidateTitle, candidateDomain) {
+export function brandMatchesCandidate(companyName, candidateTitle, candidateDomain) {
   const companyToks = significantTokens(companyName);
-  // If the legal name has NO distinctive brand words (e.g. "Ab Centers PC", "Autism Therapeutic Services"),
-  // never blindly guess from Maps — fall through to OpenRouter Sonar DBA lookup!
+  // If the legal name has NO distinctive brand words (e.g. "ABA Cares of Florida LLC",
+  // "American Line Truck LLC", "Autism Therapeutic Services"), never blindly guess from Maps!
   if (companyToks.length === 0) return false;
+
   const titleNorm = String(candidateTitle || '').toLowerCase();
   const domBase = String(candidateDomain || '')
     .toLowerCase()
-    .replace(/\.[a-z]+$/, '');
+    .replace(/\.[a-z0-9.-]+$/, '');
+
   const hits = companyToks.filter((t) => {
     const wordRe = new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-    // Whole-word match in title, OR full token match in domain (for tokens >= 4 chars)
     return wordRe.test(titleNorm) || (t.length >= 4 && domBase.includes(t));
   });
-  // Require at least 1 strong distinctive brand token match and >= 45% overlap
-  return hits.length >= 1 && hits.length / companyToks.length >= 0.45;
+
+  if (hits.length === 0) return false;
+
+  // For single-token brand names, ensure the candidate isn't a totally different leading brand
+  // (e.g., "Pioneer Truck Lines" vs "Line Truck")
+  const candidateToks = significantTokens(candidateTitle || domBase);
+  if (companyToks.length === 1 && candidateToks.length >= 2) {
+    const firstCand = candidateToks[0];
+    if (firstCand !== companyToks[0] && !domBase.startsWith(companyToks[0])) {
+      return false;
+    }
+  }
+
+  return hits.length / companyToks.length >= 0.5;
+}
+
+/**
+ * Validates that a Sonar-returned domain/DBA is plausibly tied to the legal entity
+ * and not a different generic-named company (e.g. "ABA Cares of Florida" != "ABA Centers of Florida").
+ */
+export function validateSonarDomainMatch(companyName, sonarHit) {
+  if (!sonarHit?.domain) return false;
+  const companyToks = significantTokens(companyName);
+  const dbaName = String(sonarHit.dbaBrand || '').trim();
+  const reason = String(sonarHit.reason || '').toLowerCase();
+
+  // If the legal name has NO distinctive brand tokens (like "ABA Cares of Florida LLC"
+  // or "American Line Truck LLC"), require Sonar to explicitly state a legal-entity/subsidiary/DBA link
+  // rather than fuzzy name similarity, AND reject known generic word swaps ("cares" vs "centers").
+  if (companyToks.length === 0) {
+    const legalLower = String(companyName || '').toLowerCase();
+    const dbaLower = dbaName.toLowerCase();
+    if (
+      legalLower.includes('aba cares') &&
+      (dbaLower.includes('aba centers') || sonarHit.domain.includes('abacenters'))
+    ) {
+      return false;
+    }
+    const explicitLegalLink =
+      /(subsidiary|doing business as|\bdba\b|legal name|parent company|affiliated entity|operates as|brand name for|registered under)/i.test(
+        reason,
+      );
+    if (!explicitLegalLink) return false;
+  }
+
+  // If the company DOES have distinctive tokens, either brand matches OR Sonar explicitly documents subsidiary/DBA
+  if (companyToks.length > 0) {
+    const directMatch = brandMatchesCandidate(companyName, dbaName || sonarHit.domain, sonarHit.domain);
+    if (directMatch) return true;
+    const explicitLegalLink =
+      /(subsidiary|doing business as|\bdba\b|legal name|parent company|operates as|known as|affiliated)/i.test(
+        reason,
+      );
+    return explicitLegalLink;
+  }
+
+  return true;
 }
 
 export async function verifyLiveDomain(domain) {
@@ -193,7 +255,7 @@ export async function verifyLiveDomain(domain) {
           html: res.text,
         };
       }
-      // 403/405 often means live site behind Cloudflare/WAF (Playwright can still read it)
+      // 403/405/503 often means live site behind Cloudflare/WAF (Playwright can still read it)
       if (res.status === 403 || res.status === 405) {
         return {
           live: true,
@@ -211,49 +273,110 @@ export async function verifyLiveDomain(domain) {
   return { live: false, domain: clean, finalUrl: null, status: 0, html: '' };
 }
 
+export function isCleanTeamPageUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url);
+    const pathname = parsed.pathname.toLowerCase();
+    if (REJECT_LINK_PATH_RE.test(pathname)) return false;
+    const segments = pathname.split('/').filter(Boolean);
+    if (segments.length === 0) return true;
+    if (segments.length > 2) return false;
+    return CLEAN_TEAM_PATH_RE.test(pathname);
+  } catch {
+    return false;
+  }
+}
+
 export function extractInterestingLinksFromHtml(baseUrl, html) {
-  const out = {};
+  const out = { external_links: [] };
   if (!html || !baseUrl) return out;
   const baseHost = cleanRootDomain(baseUrl);
   const hrefRe = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const seenExt = new Set();
   let match;
+
   while ((match = hrefRe.exec(html)) !== null) {
     const href = match[1].trim();
-    const label = match[2].replace(/<[^>]+>/g, ' ').trim();
-    if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) continue;
+    const label = match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('javascript:')) {
+      continue;
+    }
     let abs;
+    let parsed;
     try {
-      abs = new URL(href, baseUrl).toString();
+      parsed = new URL(href, baseUrl);
+      abs = parsed.toString();
     } catch {
       continue;
     }
-    if (cleanRootDomain(abs) !== baseHost) continue;
-    const pathname = new URL(abs).pathname.toLowerCase();
-    if (/\/(blog|resource|resources|news|article)\//.test(pathname)) continue;
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') continue;
+
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const pathname = parsed.pathname.toLowerCase();
     const labelLower = label.toLowerCase();
 
-    if (
-      !out.team_page_url &&
-      (/(leadership|our-team|\/team|about-us|\/about|who-we-are|\/company)(\/|$)/.test(pathname) ||
-        /(leadership|our team|about us|meet the team)/.test(labelLower))
-    ) {
-      out.team_page_url = abs;
+    // Off-domain hosted ATS / careers & EHR / patient portals
+    if (host !== baseHost) {
+      const isAts = HOSTED_ATS_URL_RE.test(abs);
+      const isPortal = HOSTED_PORTAL_URL_RE.test(abs);
+      if (isAts || isPortal || /\b(careers?|jobs?|employment|open positions|apply now|patient portal)\b/i.test(labelLower)) {
+        if (!seenExt.has(abs) && out.external_links.length < 30) {
+          seenExt.add(abs);
+          out.external_links.push({
+            url: abs,
+            text: label.slice(0, 80),
+            kind: isAts ? 'ats' : isPortal ? 'portal' : 'careers',
+          });
+        }
+        if (isAts && !out.careers_url) out.careers_url = abs;
+        if (isPortal && !out.portal_url) out.portal_url = abs;
+      }
+      continue;
     }
+
+    // Same-origin links: reject accessibility/newsroom/privacy/terms/legal/blog paths
+    if (REJECT_LINK_PATH_RE.test(pathname)) continue;
+    const segments = pathname.split('/').filter(Boolean);
+
+    if (!out.team_page_url && segments.length <= 2) {
+      const cleanPath = CLEAN_TEAM_PATH_RE.test(pathname);
+      const cleanLabel =
+        CLEAN_TEAM_LABEL_RE.test(labelLower) &&
+        !/(accessibility|news|press|privacy|terms|contact|careers|jobs|blog|faq)/i.test(pathname);
+      if (cleanPath || cleanLabel) {
+        out.team_page_url = abs;
+      }
+    }
+
     if (
       !out.locations_url &&
-      (/(locations?|clinics?|offices?|centers?|service-areas?)(\/|$)/.test(pathname) ||
-        /(locations|our clinics|find a location|offices)/.test(labelLower))
+      (/\/(locations?|clinics?|offices?|centers?|find-a-location|service-areas?|branches?|terminals?)(\/|$)/i.test(pathname) ||
+        /\b(locations|our clinics|find a location|offices|branches|terminals)\b/i.test(labelLower))
     ) {
       out.locations_url = abs;
     }
+
     if (
       !out.careers_url &&
-      (/(careers?|jobs?|employment|join-our-team)(\/|$)/.test(pathname) ||
-        /(careers|jobs|join our team|employment)/.test(labelLower))
+      (/\/(careers?|jobs?|employment|join-our-team|open-positions|work-with-us|hiring)(\/|$)/i.test(pathname) ||
+        /\b(careers|jobs|join our team|employment|open positions|now hiring)\b/i.test(labelLower))
     ) {
       out.careers_url = abs;
     }
+
+    if (
+      !out.services_url &&
+      /\/(services?|specialties|treatments?|solutions?|capabilities|what-we-do|commercial|programs?)(\/|$)/i.test(pathname)
+    ) {
+      out.services_url = abs;
+    }
+
+    if (!out.portal_url && HOSTED_PORTAL_URL_RE.test(abs)) {
+      out.portal_url = abs;
+    }
   }
+
   return out;
 }
 
@@ -293,15 +416,16 @@ async function searchDomainViaDataForSeoMaps(companyName, city, state) {
 
 async function searchDomainViaOpenRouter(companyName, city, state, { specialty = '', locationCount = 0 } = {}) {
   const prompt = [
-    'Find the official corporate parent website domain (handling legal LLC -> consumer DBA brand name mappings) for this U.S. business:',
+    'Find the official corporate parent website domain (handling legal LLC -> consumer DBA brand name mappings) for this exact U.S. business:',
     `Legal Organization Name: ${companyName}`,
     `Location: ${[city, state].filter(Boolean).join(', ') || 'United States'}`,
     specialty ? `Industry / Specialty: ${specialty}` : null,
     locationCount > 1 ? `Registered Locations: ${locationCount} sites` : null,
-    'Rules:',
-    '- If this legal entity is a known subsidiary or legal name for a parent brand (for example, "American Current Care PA" -> concentra.com, "Ab Centers PC" -> actionbehavior.com, "Duke University Affiliated Physicians" -> dukehealth.org), return the official parent website domain.',
-    '- NEVER return directory sites (Yelp, Facebook, LinkedIn, Healthgrades, NPIDB, YellowPages, Bizapedia, ZoomInfo, BBB, NPIProfile).',
-    '- If you are not confident it is the real official website for this exact organization, return null.',
+    'STRICT RULES:',
+    '- Only return a domain if you are highly confident it belongs to this EXACT legal entity or its verified parent brand DBA.',
+    '- NEVER guess a different company that merely shares generic words (e.g., "ABA Cares of Florida" is NOT "ABA Centers of Florida"; "American Line Truck" is NOT "Pioneer Truck Lines").',
+    '- NEVER return directory sites (Yelp, Facebook, LinkedIn, Healthgrades, NPIDB, YellowPages, Bizapedia, ZoomInfo, BBB, NPIProfile, SAFER).',
+    '- If uncertain, return {"domain": null, "dba_brand": null, "reason": "not_confirmed"}.',
     'Return ONLY valid JSON: {"domain": "example.com" | null, "dba_brand": "Brand Name or null", "reason": "short factual explanation"}',
   ]
     .filter(Boolean)
@@ -309,7 +433,7 @@ async function searchDomainViaOpenRouter(companyName, city, state, { specialty =
 
   try {
     const { content } = await openRouterChat({
-      model: DEFAULT_SEARCH_MODEL,
+      model: getDefaultSearchModel(),
       messages: [{ role: 'user', content: prompt }],
       temperature: 0,
       maxTokens: 250,
@@ -317,12 +441,16 @@ async function searchDomainViaOpenRouter(companyName, city, state, { specialty =
     const parsed = extractJsonObject(content);
     const candidate = cleanRootDomain(parsed?.domain);
     if (!candidate) return null;
-    return {
+    const hit = {
       domain: candidate,
       dbaBrand: parsed?.dba_brand || null,
       reason: parsed?.reason || '',
       source: 'openrouter_search',
     };
+    if (!validateSonarDomainMatch(companyName, hit)) {
+      return null;
+    }
+    return hit;
   } catch {
     return null;
   }
@@ -352,6 +480,9 @@ export async function resolveCompanyDomain({
         teamPageUrl: links.team_page_url || `https://${verified.domain}`,
         locationsUrl: links.locations_url || null,
         careersUrl: links.careers_url || null,
+        servicesUrl: links.services_url || null,
+        portalUrl: links.portal_url || null,
+        externalLinks: links.external_links || [],
         mapsMeta: null,
         resolutionSource: 'seed_verified',
       };
@@ -374,6 +505,9 @@ export async function resolveCompanyDomain({
         teamPageUrl: links.team_page_url || `https://${verified.domain}`,
         locationsUrl: links.locations_url || null,
         careersUrl: links.careers_url || null,
+        servicesUrl: links.services_url || null,
+        portalUrl: links.portal_url || null,
+        externalLinks: links.external_links || [],
         mapsMeta: {
           maps_category: mapsHit.mapsCategory,
           maps_rating: mapsHit.mapsRating,
@@ -400,6 +534,9 @@ export async function resolveCompanyDomain({
         teamPageUrl: links.team_page_url || `https://${verified.domain}`,
         locationsUrl: links.locations_url || null,
         careersUrl: links.careers_url || null,
+        servicesUrl: links.services_url || null,
+        portalUrl: links.portal_url || null,
+        externalLinks: links.external_links || [],
         mapsMeta: sonarHit.dbaBrand ? { resolved_brand_name: sonarHit.dbaBrand } : null,
         resolutionSource: 'openrouter_search_verified',
       };
@@ -416,6 +553,9 @@ export async function resolveCompanyDomain({
     teamPageUrl: null,
     locationsUrl: null,
     careersUrl: null,
+    servicesUrl: null,
+    portalUrl: null,
+    externalLinks: [],
     mapsMeta: null,
     resolutionSource: 'not_found',
   };

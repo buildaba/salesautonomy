@@ -1,19 +1,19 @@
 {
   "template_name": "Sales Autonomy — Clay HTTP Lookup & Monitor Webhook Template",
   "purpose": "Pull verified corporate accounts, proof links, and buyer titles into Clay with zero Clay data credits and zero personal PII.",
-  "api_base_url": "https://salesautonomy.com/api/v1",
-  "openapi_spec_url": "https://salesautonomy.com/api/v1/openapi.json",
+  "api_base_url": "https://www.salesautonomy.com/api/v1",
+  "openapi_spec_url": "https://www.salesautonomy.com/api/v1/openapi.json",
   "auth_policy": "Send your key in header x-api-key (or Authorization: Bearer). Query parameter ?api_key= is disabled.",
   "setup_steps": [
     "1. Open a Clay table that has a Domain column.",
     "2. Click Add Column -> Add Enrichment -> HTTP API.",
-    "3. Set Method to GET and Endpoint to https://salesautonomy.com/api/v1/accounts/lookup?domain={{Domain}}.",
+    "3. Set Method to GET and Endpoint to https://www.salesautonomy.com/api/v1/accounts/lookup?domain={{Domain}}.",
     "4. Add header x-api-key with your private sa_live_YOUR_KEY value.",
     "5. Click Save & Run on 5 rows, then pin the exact JSON paths below as columns."
   ],
   "clay_http_api_config": {
     "method": "GET",
-    "endpoint": "https://salesautonomy.com/api/v1/accounts/lookup?domain={{Domain}}",
+    "endpoint": "https://www.salesautonomy.com/api/v1/accounts/lookup?domain={{Domain}}",
     "headers": {
       "x-api-key": "sa_live_YOUR_KEY"
     },
@@ -21,10 +21,10 @@
       "Authorization": "Bearer sa_live_YOUR_KEY"
     },
     "optional_lookup_query_params": {
-      "ein": "https://salesautonomy.com/api/v1/accounts/lookup?ein={{EIN}}",
-      "npi": "https://salesautonomy.com/api/v1/accounts/lookup?npi={{NPI}}",
-      "usdot": "https://salesautonomy.com/api/v1/accounts/lookup?usdot={{USDOT}}",
-      "external_account_id": "https://salesautonomy.com/api/v1/accounts/lookup?external_account_id={{Account ID}}"
+      "ein": "https://www.salesautonomy.com/api/v1/accounts/lookup?ein={{EIN}}",
+      "npi": "https://www.salesautonomy.com/api/v1/accounts/lookup?npi={{NPI}}",
+      "usdot": "https://www.salesautonomy.com/api/v1/accounts/lookup?usdot={{USDOT}}",
+      "external_account_id": "https://www.salesautonomy.com/api/v1/accounts/lookup?external_account_id={{Account ID}}"
     },
     "define_outputs_to_map": {
       "found": "found",
@@ -50,7 +50,7 @@
   "batch_lookup_note": {
     "summary": "Enrich up to 100 domains in one call from scripts, n8n, Make, or backend jobs.",
     "method": "POST",
-    "endpoint": "https://salesautonomy.com/api/v1/accounts/lookup",
+    "endpoint": "https://www.salesautonomy.com/api/v1/accounts/lookup",
     "headers": {
       "Content-Type": "application/json",
       "x-api-key": "sa_live_YOUR_KEY"
@@ -69,13 +69,13 @@
     "steps": [
       "1. Open a blank Clay table and click Add Source -> Monitor Webhook.",
       "2. Copy the Clay Webhook URL.",
-      "3. Register it via POST https://salesautonomy.com/api/v1/webhooks with payload_mode set to flat_record.",
+      "3. Register it via POST https://www.salesautonomy.com/api/v1/webhooks with payload_mode set to flat_record.",
       "4. Save the returned whsec_... signing secret once.",
-      "5. Call POST https://salesautonomy.com/api/v1/webhooks/:id/test to push one sample row so Clay creates all columns instantly."
+      "5. Call POST https://www.salesautonomy.com/api/v1/webhooks/:id/test to push one sample row so Clay creates all columns instantly."
     ],
     "register_webhook_request": {
       "method": "POST",
-      "endpoint": "https://salesautonomy.com/api/v1/webhooks",
+      "endpoint": "https://www.salesautonomy.com/api/v1/webhooks",
       "headers": {
         "Content-Type": "application/json",
         "x-api-key": "sa_live_YOUR_KEY"
@@ -95,7 +95,7 @@
     },
     "test_webhook_request": {
       "method": "POST",
-      "endpoint": "https://salesautonomy.com/api/v1/webhooks/:id/test",
+      "endpoint": "https://www.salesautonomy.com/api/v1/webhooks/:id/test",
       "headers": {
         "x-api-key": "sa_live_YOUR_KEY"
       }

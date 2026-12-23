@@ -5,8 +5,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/api/rooms', '/api/connect/', '/connect/'],
+      disallow: ['/api/rooms', '/api/connect/', '/connect/', '/radar', '/api/radar'],
     },
-    sitemap: 'https://salesautonomy.com/sitemap.xml',
+    sitemap: 'https://www.salesautonomy.com/sitemap.xml',
   };
 }

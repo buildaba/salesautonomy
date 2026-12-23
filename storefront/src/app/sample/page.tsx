@@ -16,6 +16,7 @@ import {
 import { PremiumPill } from "@/components/ui/PremiumPill";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import {
+  EXCLUDED_HOSPITAL_SYSTEM_EXAMPLES,
   LIVE_HEALTHCARE_SAMPLE,
   LIVE_SAMPLE_CHECKED_AT,
   type LiveSampleAccount,
@@ -154,10 +155,10 @@ export default function LiveSamplePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-28 pb-24 relative overflow-hidden paper-grain">
+    <div className="min-h-screen bg-[#f6f4ef] text-[#1e1c1a] pt-28 pb-24 relative overflow-hidden paper-grain">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[920px] h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(46,111,64,0.045)_0%,transparent_70%)]"
+        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[920px] h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(148,91,58,0.06)_0%,transparent_70%)]"
       />
 
       <div className="relative z-10 max-w-6xl mx-auto px-6">
@@ -166,14 +167,15 @@ export default function LiveSamplePage() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 pb-8 border-b border-black/[0.09]">
             <div className="max-w-2xl">
               <PremiumPill className="mb-4">
-                Live Verified Proof &middot; No Form Required
+                Expansion Tier Proof &middot; Custom Target Market Database
               </PremiumPill>
               <h1 className="text-4xl sm:text-5xl font-serif tracking-[-0.024em] leading-[1.06] text-[#141413] font-medium mb-3">
-                Inspect 18 real multi-site clinic groups.
+                Example: custom buyer database for multi-site healthcare.
               </h1>
               <p className="text-base text-[#5c5852] leading-relaxed">
-                We pull every company below from live public records, roll up local sites under one
-                parent, and verify each live website. Zero personal emails or phones.
+                This is one live example of Pillar 2 (Custom Account Data &amp; Outbound). We build
+                private databases like this from scratch for your specific market, verify every
+                company against live public records, and sync updates weekly to your CRM.
               </p>
             </div>
 
@@ -194,11 +196,11 @@ export default function LiveSamplePage() {
                 <ExternalLink className="w-4 h-4 text-[#2e6f40]" />
               </Link>
               <Link
-                href="/pilot"
-                className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-sm font-medium inline-flex items-center gap-2 transition-colors"
+                href="/start?offer=full-revenue-engine"
+                className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#211f1d] hover:bg-[#312e2b] text-[#f6f4ef] text-sm font-medium inline-flex items-center gap-2 transition-colors"
               >
-                <span>Start Your Diagnostic</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>Scope Full Revenue Engine</span>
+                <ArrowRight className="w-4 h-4 text-[#d8b796]" />
               </Link>
             </div>
           </div>
@@ -214,16 +216,16 @@ export default function LiveSamplePage() {
               <Check className="w-4 h-4 text-[#2e6f40] shrink-0 mt-0.5 sm:mt-0" />
               <span>
                 Downloaded {csvDownloadedCount} verified{" "}
-                {csvDownloadedCount === 1 ? "row" : "rows"}. Ready to audit your market with 50–100
-                proof accounts and live buying signals?
+                {csvDownloadedCount === 1 ? "row" : "rows"}. Want custom buyer data like this built
+                for your market inside your sales engine?
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
               <Link
-                href="/pilot"
+                href="/pilot?pillar=outbound-data"
                 className="px-4 py-2 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
-                <span>Start Diagnostic ($999 / $2,500)</span>
+                <span>Start Assessment ($2,500)</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <button
@@ -535,30 +537,66 @@ export default function LiveSamplePage() {
           </div>
         </ScrollReveal>
 
+        {/* Transparent Hospital Exclusion Gate Proof */}
+        <ScrollReveal delay={0.08}>
+          <div className="mb-10 rounded-2xl bg-[#f5f2ea] border border-black/[0.09] p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div className="text-xs font-semibold text-[#141413]">
+                Filtered Out Automatically by Our Hospital Exclusion Gate
+              </div>
+              <span className="text-[11px] font-medium text-[#2e6f40]">
+                Excluded from active buyer tables
+              </span>
+            </div>
+            <p className="text-xs text-[#5c5852] leading-relaxed mb-3">
+              Generic lists mix university health systems into independent outpatient tables. Our
+              pipeline drops hospital networks automatically before delivery. Examples removed from
+              this run:
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              {EXCLUDED_HOSPITAL_SYSTEM_EXAMPLES.map((ex) => (
+                <div
+                  key={ex.id}
+                  className="rounded-xl bg-white border border-black/[0.08] px-3.5 py-2.5 flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="font-medium text-[#141413]">{ex.parentCompany}</div>
+                    <div className="text-[11px] text-[#6b665e]">
+                      {ex.hq} · {ex.domain} · {ex.specialty}
+                    </div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-md bg-[#fef2f2] border border-[#fecaca] text-[10px] font-medium text-[#991b1b] shrink-0">
+                    Excluded
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </ScrollReveal>
+
         {/* Bottom CTA */}
         <ScrollReveal delay={0.1}>
-          <div className="bg-[#141413] text-[#faf9f5] rounded-3xl p-8 sm:p-11 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[0_18px_44px_rgba(20,20,19,0.16)]">
+          <div className="bg-[#22201e] text-[#f6f4ef] rounded-3xl p-8 sm:p-11 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[0_18px_44px_rgba(30,28,26,0.16)]">
             <div className="max-w-xl">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#86efac] mb-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#d8b796] mb-2">
                 <ShieldCheck className="w-4 h-4" />
-                <span>Paid Market Diagnostic &middot; 4 Slots Per Month &middot; Zero Cold Calls</span>
+                <span>Expansion Tier &middot; Full B2B Revenue Engine</span>
               </div>
               <h2 className="text-3xl font-serif font-medium text-white mb-2">
-                Audit your exact target market in 5&ndash;10 days.
+                Want custom buyer data like this built for your market?
               </h2>
               <p className="text-sm text-white/75 leading-relaxed">
-                Start with a $999 Diagnostic Lite (50 proof accounts and a TAM Gap Scorecard). Or
-                pick the $2,500 Executive Diagnostic for 100 accounts, 10&ndash;20 live signals, 3
-                briefs, and 100% pilot credit.
+                Start with our 60-second fit check or a $2,500 Revenue Assessment (100% credited
+                toward your 90-Day Build Pilot).
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 shrink-0">
               <Link
-                href="/pilot"
-                className="min-h-[48px] px-6 py-3 rounded-xl bg-[#faf9f5] hover:bg-white text-[#141413] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+                href="/start?offer=full-revenue-engine"
+                className="min-h-[48px] px-6 py-3 rounded-xl bg-[#f6f4ef] hover:bg-white text-[#1e1c1a] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <span>Start Your Diagnostic</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>Check Fit Now</span>
+                <ArrowRight className="w-4 h-4 text-[#945b3a]" />
               </Link>
               <Link
                 href="/brief/demo-healthcare"

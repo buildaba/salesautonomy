@@ -21,6 +21,7 @@ interface ConnectTokenRow {
   tenant_id: string;
   organization_name: string;
   allowed_providers: string[];
+  connected_providers?: string[] | null;
   white_label_brand: string | null;
   white_label_prefix: string | null;
   expires_at: string;
@@ -33,7 +34,7 @@ function hashToken(raw: string): string {
 }
 
 async function fetchActiveToken(rawToken: string): Promise<
-  | { ok: true; row: ConnectTokenRow }
+  | { ok: true; row: ConnectTokenRow; supportsMultiProvider: boolean }
   | { ok: false; status: number; error: string }
 > {
   const cleaned = rawToken.trim();
@@ -51,13 +52,27 @@ async function fetchActiveToken(rawToken: string): Promise<
   }
 
   const tokenHash = hashToken(cleaned);
-  const { data, error } = await admin
+  let supportsMultiProvider = true;
+  let { data, error } = await admin
     .from('client_connect_tokens')
     .select(
-      'id, tenant_id, organization_name, allowed_providers, white_label_brand, white_label_prefix, expires_at, used_at, used_provider',
+      'id, tenant_id, organization_name, allowed_providers, connected_providers, white_label_brand, white_label_prefix, expires_at, used_at, used_provider',
     )
     .eq('token_hash', tokenHash)
     .maybeSingle();
+
+  if (error && (error.code === '42703' || String(error.message || '').includes('connected_providers'))) {
+    supportsMultiProvider = false;
+    const legacy = await admin
+      .from('client_connect_tokens')
+      .select(
+        'id, tenant_id, organization_name, allowed_providers, white_label_brand, white_label_prefix, expires_at, used_at, used_provider',
+      )
+      .eq('token_hash', tokenHash)
+      .maybeSingle();
+    data = legacy.data ? { ...legacy.data, connected_providers: [] } : null;
+    error = legacy.error;
+  }
 
   if (error || !data) {
     return { ok: false, status: 404, error: 'This connection link is invalid or was revoked.' };
@@ -67,7 +82,7 @@ async function fetchActiveToken(rawToken: string): Promise<
     return {
       ok: false,
       status: 410,
-      error: 'This one-time link has already been used. Ask your team for a fresh link to update credentials.',
+      error: 'This setup link is locked. Ask your team for a fresh link to rotate credentials.',
     };
   }
 
@@ -79,7 +94,7 @@ async function fetchActiveToken(rawToken: string): Promise<
     };
   }
 
-  return { ok: true, row: data as ConnectTokenRow };
+  return { ok: true, row: data as ConnectTokenRow, supportsMultiProvider };
 }
 
 async function testHubSpotConnection(accessToken: string): Promise<{ ok: boolean; detail: string }> {
@@ -315,7 +330,7 @@ async function testWebhookConnection(params: {
           priority_score: 92,
           raw_fact: 'Connection test payload from Sales Autonomy encrypted setup link.',
           fit_rule_passed: 'Sample verified account schema for instant column mapping.',
-          source_url: 'https://salesautonomy.com/accuracy',
+          source_url: 'https://www.salesautonomy.com/accuracy',
           custom_fit_fields: {
             ownership_type: 'Independent Group',
             active_locations: 6,
@@ -367,19 +382,109 @@ async function testWebhookConnection(params: {
 
 async function claimConnectTokenAtomically(
   admin: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
-  tokenId: string,
-  provider: ProviderKind,
+  row: ConnectTokenRow,
+  provider: ProviderKind | 'locked',
   nowIso: string,
-): Promise<boolean> {
+  options: { supportsMultiProvider: boolean; forceLock?: boolean },
+): Promise<{ claimed: boolean; linkLocked: boolean; connectedProviders: string[] }> {
+  const existing = Array.isArray(row.connected_providers) ? row.connected_providers : [];
+  const nextConnected =
+    provider === 'locked' ? existing : Array.from(new Set([...existing, provider]));
+  const allAllowedConnected =
+    row.allowed_providers.length > 0 &&
+    row.allowed_providers.every((p) => nextConnected.includes(p));
+  const shouldLock = Boolean(options.forceLock) || !options.supportsMultiProvider || allAllowedConnected;
+
+  if (!options.supportsMultiProvider) {
+    const { data, error } = await admin
+      .from('client_connect_tokens')
+      .update({ used_at: nowIso, used_provider: provider })
+      .eq('id', row.id)
+      .is('used_at', null)
+      .select('id')
+      .maybeSingle();
+    return {
+      claimed: !error && Boolean(data?.id),
+      linkLocked: true,
+      connectedProviders: nextConnected,
+    };
+  }
+
+  // Multi-provider safe atomic update: refuses if token already locked (`used_at IS NULL`)
+  const updatePayload: Record<string, unknown> = {
+    connected_providers: nextConnected,
+    used_provider: provider === 'locked' ? row.used_provider || 'locked' : provider,
+    ...(shouldLock ? { used_at: nowIso } : {}),
+  };
+
   const { data, error } = await admin
     .from('client_connect_tokens')
-    .update({ used_at: nowIso, used_provider: provider })
-    .eq('id', tokenId)
+    .update(updatePayload)
+    .eq('id', row.id)
     .is('used_at', null)
     .select('id')
     .maybeSingle();
 
-  return !error && Boolean(data?.id);
+  return {
+    claimed: !error && Boolean(data?.id),
+    linkLocked: shouldLock,
+    connectedProviders: nextConnected,
+  };
+}
+
+/**
+ * Upserts a tenant delivery destination by (tenant_id, destination_type) so reconnecting
+ * or rotating credentials never leaves duplicate active Monday destinations behind.
+ */
+async function upsertDeliveryDestination(
+  admin: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  tenantId: string,
+  destinationType: string,
+  payload: Record<string, unknown>,
+): Promise<{ id: string | null; error: string | null }> {
+  const { data: existing } = await admin
+    .from('delivery_destinations')
+    .select('id')
+    .eq('tenant_id', tenantId)
+    .eq('destination_type', destinationType)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (existing?.id) {
+    const nowIso = new Date().toISOString();
+    const { error } = await admin
+      .from('delivery_destinations')
+      .update({
+        ...payload,
+        is_active: true,
+        updated_at: nowIso,
+      })
+      .eq('id', existing.id)
+      .eq('tenant_id', tenantId);
+    if (!error) {
+      // Deactivate any older duplicate rows for the same (tenant_id, destination_type)
+      await admin
+        .from('delivery_destinations')
+        .update({ is_active: false, updated_at: nowIso })
+        .eq('tenant_id', tenantId)
+        .eq('destination_type', destinationType)
+        .neq('id', existing.id);
+    }
+    return { id: String(existing.id), error: error ? error.message : null };
+  }
+
+  const { data: inserted, error } = await admin
+    .from('delivery_destinations')
+    .insert({
+      tenant_id: tenantId,
+      destination_type: destinationType,
+      is_active: true,
+      ...payload,
+    })
+    .select('id')
+    .single();
+  return { id: inserted?.id ? String(inserted.id) : null, error: error ? error.message : null };
 }
 
 export async function GET(
@@ -442,7 +547,7 @@ export async function POST(
     return NextResponse.json({ status: 'error', error: resolved.error }, { status: resolved.status });
   }
 
-  const { row } = resolved;
+  const { row, supportsMultiProvider } = resolved;
   let body: Record<string, unknown>;
   try {
     body = (await req.json()) as Record<string, unknown>;
@@ -450,7 +555,30 @@ export async function POST(
     return NextResponse.json({ status: 'error', error: 'Invalid JSON body.' }, { status: 400 });
   }
 
+  const admin = getSupabaseAdmin();
+  if (!admin) {
+    return NextResponse.json(
+      { status: 'error', error: 'Credential vault is unavailable.' },
+      { status: 503 },
+    );
+  }
+
+  // Allow user to explicitly lock the multi-provider link once finished
+  if (body.action === 'lock') {
+    const nowIso = new Date().toISOString();
+    await claimConnectTokenAtomically(admin, row, 'locked', nowIso, {
+      supportsMultiProvider,
+      forceLock: true,
+    });
+    return NextResponse.json({
+      status: 'ok',
+      locked: true,
+      message: 'Your setup link is now locked.',
+    });
+  }
+
   const action = body.action === 'save' ? 'save' : 'test';
+  const forceLock = body.lock_link === true;
   const provider = String(body.provider || '') as ProviderKind;
 
   if (!['hubspot', 'salesforce', 'clay_webhook', 'webhook'].includes(provider)) {
@@ -460,14 +588,6 @@ export async function POST(
     return NextResponse.json(
       { status: 'error', error: `Provider "${provider}" is not enabled on this setup link.` },
       { status: 403 },
-    );
-  }
-
-  const admin = getSupabaseAdmin();
-  if (!admin) {
-    return NextResponse.json(
-      { status: 'error', error: 'Credential vault is unavailable.' },
-      { status: 503 },
     );
   }
 
@@ -486,10 +606,13 @@ export async function POST(
     const encrypted = encryptSecret(JSON.stringify({ access_token: accessToken }));
     const nowIso = new Date().toISOString();
 
-    const claimed = await claimConnectTokenAtomically(admin, row.id, 'hubspot', nowIso);
-    if (!claimed) {
+    const claim = await claimConnectTokenAtomically(admin, row, 'hubspot', nowIso, {
+      supportsMultiProvider,
+      forceLock,
+    });
+    if (!claim.claimed) {
       return NextResponse.json(
-        { status: 'error', error: 'This one-time setup link has already been used.' },
+        { status: 'error', error: 'This setup link has already been locked.' },
         { status: 410 },
       );
     }
@@ -503,7 +626,7 @@ export async function POST(
         key_version: 'v1',
         metadata: {
           prefix: row.white_label_prefix || 'sa',
-          connected_via: 'one_time_connect_link',
+          connected_via: 'connect_link',
         },
         is_active: true,
         last_verified_at: nowIso,
@@ -515,11 +638,8 @@ export async function POST(
       return NextResponse.json({ status: 'error', error: 'Could not save encrypted HubSpot credential.' }, { status: 500 });
     }
 
-    await admin.from('delivery_destinations').insert({
-      tenant_id: row.tenant_id,
+    const destRes = await upsertDeliveryDestination(admin, row.tenant_id, 'hubspot', {
       name: 'HubSpot CRM Sync',
-      destination_type: 'hubspot',
-      is_active: true,
       payload_mode: 'envelope_single',
       config: {
         delta_only: true,
@@ -527,17 +647,20 @@ export async function POST(
         prefix: row.white_label_prefix || 'sa',
       },
     });
-
-    await admin
-      .from('client_connect_tokens')
-      .update({ used_at: nowIso, used_provider: 'hubspot' })
-      .eq('id', row.id);
+    if (destRes.error) {
+      return NextResponse.json({ status: 'error', error: 'Could not register HubSpot destination.' }, { status: 500 });
+    }
 
     return NextResponse.json({
       status: 'ok',
       saved: true,
       provider: 'hubspot',
-      message: 'HubSpot connected and encrypted. Your one-time setup link is now locked.',
+      destination_id: destRes.id,
+      link_locked: claim.linkLocked,
+      connected_providers: claim.connectedProviders,
+      message: claim.linkLocked
+        ? 'HubSpot connected and encrypted. Your setup link is now locked.'
+        : 'HubSpot connected and encrypted. You can connect another destination below or lock this link.',
     });
   }
 
@@ -564,10 +687,13 @@ export async function POST(
     );
     const nowIso = new Date().toISOString();
 
-    const claimed = await claimConnectTokenAtomically(admin, row.id, 'salesforce', nowIso);
-    if (!claimed) {
+    const claim = await claimConnectTokenAtomically(admin, row, 'salesforce', nowIso, {
+      supportsMultiProvider,
+      forceLock,
+    });
+    if (!claim.claimed) {
       return NextResponse.json(
-        { status: 'error', error: 'This one-time setup link has already been used.' },
+        { status: 'error', error: 'This setup link has already been locked.' },
         { status: 410 },
       );
     }
@@ -582,7 +708,7 @@ export async function POST(
         metadata: {
           instance_url: finalInstanceUrl,
           prefix: row.white_label_prefix || 'SA',
-          connected_via: 'one_time_connect_link',
+          connected_via: 'connect_link',
         },
         is_active: true,
         last_verified_at: nowIso,
@@ -594,11 +720,8 @@ export async function POST(
       return NextResponse.json({ status: 'error', error: 'Could not save encrypted Salesforce credential.' }, { status: 500 });
     }
 
-    await admin.from('delivery_destinations').insert({
-      tenant_id: row.tenant_id,
+    const destRes = await upsertDeliveryDestination(admin, row.tenant_id, 'salesforce', {
       name: 'Salesforce CRM Sync',
-      destination_type: 'salesforce',
-      is_active: true,
       target_url: finalInstanceUrl,
       payload_mode: 'envelope_single',
       config: {
@@ -606,17 +729,20 @@ export async function POST(
         prefix: row.white_label_prefix || 'SA',
       },
     });
-
-    await admin
-      .from('client_connect_tokens')
-      .update({ used_at: nowIso, used_provider: 'salesforce' })
-      .eq('id', row.id);
+    if (destRes.error) {
+      return NextResponse.json({ status: 'error', error: 'Could not register Salesforce destination.' }, { status: 500 });
+    }
 
     return NextResponse.json({
       status: 'ok',
       saved: true,
       provider: 'salesforce',
-      message: 'Salesforce OAuth connected and encrypted. Your one-time setup link is now locked.',
+      destination_id: destRes.id,
+      link_locked: claim.linkLocked,
+      connected_providers: claim.connectedProviders,
+      message: claim.linkLocked
+        ? 'Salesforce OAuth connected and encrypted. Your setup link is now locked.'
+        : 'Salesforce OAuth connected and encrypted. You can connect another destination below or lock this link.',
     });
   }
 
@@ -657,10 +783,13 @@ export async function POST(
 
   const nowIso = new Date().toISOString();
 
-  const claimed = await claimConnectTokenAtomically(admin, row.id, provider, nowIso);
-  if (!claimed) {
+  const claim = await claimConnectTokenAtomically(admin, row, provider, nowIso, {
+    supportsMultiProvider,
+    forceLock,
+  });
+  if (!claim.claimed) {
     return NextResponse.json(
-      { status: 'error', error: 'This one-time setup link has already been used.' },
+      { status: 'error', error: 'This setup link has already been locked.' },
       { status: 410 },
     );
   }
@@ -671,43 +800,34 @@ export async function POST(
       ? encryptSecret(JSON.stringify({ [customAuthHeaderName]: customAuthHeaderValue }))
       : null;
 
-  const { data: destRow, error: destErr } = await admin
-    .from('delivery_destinations')
-    .insert({
-      tenant_id: row.tenant_id,
-      name: destinationName,
-      destination_type: provider,
-      is_active: true,
-      target_url: targetUrl,
-      payload_mode: payloadMode,
-      signing_secret_encrypted: encryptedSecret,
-      custom_headers_encrypted: encryptedCustomHeaders,
-      config: {
-        header_prefix: headerPrefix,
-        connected_via: 'one_time_connect_link',
-      },
-      last_status: 'succeeded',
-      last_delivered_at: nowIso,
-    })
-    .select('id')
-    .single();
+  const destRes = await upsertDeliveryDestination(admin, row.tenant_id, provider, {
+    name: destinationName,
+    target_url: targetUrl,
+    payload_mode: payloadMode,
+    signing_secret_encrypted: encryptedSecret,
+    custom_headers_encrypted: encryptedCustomHeaders,
+    config: {
+      header_prefix: headerPrefix,
+      connected_via: 'connect_link',
+    },
+    last_status: 'succeeded',
+    last_delivered_at: nowIso,
+  });
 
-  if (destErr) {
+  if (destRes.error) {
     return NextResponse.json({ status: 'error', error: 'Could not save webhook destination.' }, { status: 500 });
   }
-
-  await admin
-    .from('client_connect_tokens')
-    .update({ used_at: nowIso, used_provider: provider })
-    .eq('id', row.id);
 
   return NextResponse.json({
     status: 'ok',
     saved: true,
     provider,
-    destination_id: destRow?.id || null,
+    destination_id: destRes.id,
     signing_secret: signingSecret,
-    message:
-      'Webhook verified, encrypted, and saved. Copy your signing secret below—we will not show it again.',
+    link_locked: claim.linkLocked,
+    connected_providers: claim.connectedProviders,
+    message: claim.linkLocked
+      ? 'Webhook verified, encrypted, and saved. Copy your signing secret below—we will not show it again.'
+      : 'Webhook verified, encrypted, and saved. Copy your signing secret below, then connect another destination or lock this link.',
   });
 }

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       all_active:
-        description: 'Run all active weekly_sync workspaces instead of a single config'
+        description: 'Run all active weekly_sync workspaces in parallel matrix instead of a single config'
         type: boolean
         default: false
       config_path:
@@ -22,14 +22,21 @@ on:
         description: 'Push to configured Supabase/CRM/Webhook/Digest targets after QA passes'
         type: boolean
         default: false
+      replay_dlq:
+        description: 'Replay dead-lettered webhook/CRM/digest attempts after sync'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 jobs:
-  run-pipeline:
+  discover-tenants:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.build-matrix.outputs.matrix }}
+      has_tenants: ${{ steps.build-matrix.outputs.has_tenants }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,47 +46,33 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Setup Python 3.11 & Playwright Chromium
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install Playwright Chromium for JS-rendered company sites
-        run: |
-          pip install --quiet playwright
-          python -m playwright install chromium --with-deps
-
-      - name: Run Client Delivery Pipeline (Ingest -> Live Snapshot Diff -> Verify -> QA Gate -> Sync)
+      - name: Discover Active Tenant Matrix
+        id: build-matrix
         env:
-          SA_VAULT_MASTER_KEY: ${{ secrets.SA_VAULT_MASTER_KEY }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          DATAFORSEO_LOGIN: ${{ secrets.DATAFORSEO_LOGIN }}
-          DATAFORSEO_PASSWORD: ${{ secrets.DATAFORSEO_PASSWORD }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          HUBSPOT_ACCESS_TOKEN: ${{ secrets.HUBSPOT_ACCESS_TOKEN }}
-          SALESFORCE_INSTANCE_URL: ${{ secrets.SALESFORCE_INSTANCE_URL }}
-          SALESFORCE_CLIENT_ID: ${{ secrets.SALESFORCE_CLIENT_ID }}
-          SALESFORCE_CLIENT_SECRET: ${{ secrets.SALESFORCE_CLIENT_SECRET }}
-          SALESFORCE_REFRESH_TOKEN: ${{ secrets.SALESFORCE_REFRESH_TOKEN }}
-          SALESFORCE_ACCESS_TOKEN: ${{ secrets.SALESFORCE_ACCESS_TOKEN }}
           INPUT_EVENT_NAME: ${{ github.event_name }}
           INPUT_ALL_ACTIVE: ${{ github.event.inputs.all_active }}
           INPUT_CONFIG_PATH: ${{ github.event.inputs.config_path }}
-          INPUT_LIMIT: ${{ github.event.inputs.limit }}
           INPUT_DELIVER: ${{ github.event.inputs.deliver }}
         run: |
           set -euo pipefail
 
-          if [ "$INPUT_EVENT_NAME" = "schedule" ]; then
-            node pipelines/run_client_pipeline.mjs --all-active --deliver --out-dir ./out/ci_run
-            exit 0
-          fi
-
-          ARGS=(--out-dir ./out/ci_run)
-          if [ "$INPUT_ALL_ACTIVE" = "true" ]; then
-            ARGS+=(--all-active)
+          if [ "$INPUT_EVENT_NAME" = "schedule" ] || [ "$INPUT_ALL_ACTIVE" = "true" ]; then
+            RAW_JSON="$(node pipelines/run_client_pipeline.mjs --list-workspaces-json)"
+            MATRIX_JSON="$(node -e '
+              const rows = JSON.parse(process.argv[1] || "[]");
+              const deliver = process.argv[2] === "schedule" || process.argv[3] === "true";
+              const out = rows
+                .filter((r) => r && r.tenant_id)
+                .map((r) => ({
+                  mode: "tenant",
+                  tenant_id: String(r.tenant_id),
+                  config_path: "",
+                  deliver: deliver ? "true" : "false",
+                }));
+              process.stdout.write(JSON.stringify(out));
+            ' "$RAW_JSON" "$INPUT_EVENT_NAME" "$INPUT_DELIVER")"
           else
             CONFIG="${INPUT_CONFIG_PATH:-clients/example_healthcare_sample.json}"
             case "$CONFIG" in
@@ -89,7 +82,117 @@ jobs:
                 exit 1
                 ;;
             esac
-            ARGS+=(--config "$CONFIG")
+            MATRIX_JSON="$(node -e '
+              const cfg = process.argv[1];
+              const deliver = process.argv[2] === "true";
+              const slug = cfg.replace(/^clients\//, "").replace(/\.json$/, "");
+              process.stdout.write(JSON.stringify([{
+                mode: "config",
+                tenant_id: slug,
+                config_path: cfg,
+                deliver: deliver ? "true" : "false",
+              }]));
+            ' "$CONFIG" "$INPUT_DELIVER")"
+          fi
+
+          COUNT="$(node -e 'process.stdout.write(String(JSON.parse(process.argv[1] || "[]").length));' "$MATRIX_JSON")"
+          echo "matrix=$MATRIX_JSON" >> "$GITHUB_OUTPUT"
+          if [ "$COUNT" -gt 0 ]; then
+            echo "has_tenants=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_tenants=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  sync-tenant:
+    needs: discover-tenants
+    if: needs.discover-tenants.outputs.has_tenants == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include: ${{ fromJson(needs.discover-tenants.outputs.matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python Playwright Package
+        id: pw-pkg
+        run: |
+          pip install --quiet playwright
+          PW_VER="$(python -c 'import importlib.metadata; print(importlib.metadata.version("playwright"))')"
+          echo "version=$PW_VER" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright Chromium Browser Cache
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ms-playwright-${{ runner.os }}-py311-${{ steps.pw-pkg.outputs.version }}
+
+      - name: Install Chromium Browser & System Dependencies
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            python -m playwright install chromium --with-deps
+          else
+            python -m playwright install-deps chromium
+          fi
+
+      - name: Run Per-Tenant Delivery Pipeline (Ingest -> Snapshot Diff -> Verify -> QA -> Sync)
+        env:
+          SA_VAULT_MASTER_KEY: ${{ secrets.SA_VAULT_MASTER_KEY }}
+          SA_ROLLUP_HASH_SALT: ${{ secrets.SA_ROLLUP_HASH_SALT }}
+          SA_PROXY_URL: ${{ secrets.SA_PROXY_URL }}
+          SAM_API_KEY: ${{ secrets.SAM_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          DATAFORSEO_LOGIN: ${{ secrets.DATAFORSEO_LOGIN }}
+          DATAFORSEO_PASSWORD: ${{ secrets.DATAFORSEO_PASSWORD }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL || secrets.OPENROUTER_MODEL }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          HUBSPOT_ACCESS_TOKEN: ${{ secrets.HUBSPOT_ACCESS_TOKEN }}
+          SALESFORCE_INSTANCE_URL: ${{ secrets.SALESFORCE_INSTANCE_URL }}
+          SALESFORCE_CLIENT_ID: ${{ secrets.SALESFORCE_CLIENT_ID }}
+          SALESFORCE_CLIENT_SECRET: ${{ secrets.SALESFORCE_CLIENT_SECRET }}
+          SALESFORCE_REFRESH_TOKEN: ${{ secrets.SALESFORCE_REFRESH_TOKEN }}
+          SALESFORCE_ACCESS_TOKEN: ${{ secrets.SALESFORCE_ACCESS_TOKEN }}
+          OPS_ALERT_WEBHOOK_URL: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
+          OPS_ALERT_EMAIL: ${{ secrets.OPS_ALERT_EMAIL }}
+          TARGET_MODE: ${{ matrix.mode }}
+          TARGET_TENANT: ${{ matrix.tenant_id }}
+          TARGET_CONFIG: ${{ matrix.config_path }}
+          TARGET_DELIVER: ${{ matrix.deliver }}
+          INPUT_LIMIT: ${{ github.event.inputs.limit }}
+        run: |
+          set -euo pipefail
+
+          OUT_DIR="./out/ci_run/${TARGET_TENANT}"
+          ARGS=(--out-dir "$OUT_DIR")
+
+          if [ "$TARGET_MODE" = "tenant" ]; then
+            ARGS+=(--tenant "$TARGET_TENANT")
+          else
+            case "$TARGET_CONFIG" in
+              clients/*.json) ;;
+              *)
+                echo "Rejected invalid config_path: must match clients/*.json" >&2
+                exit 1
+                ;;
+            esac
+            ARGS+=(--config "$TARGET_CONFIG")
           fi
 
           if [ -n "$INPUT_LIMIT" ]; then
@@ -100,7 +203,7 @@ jobs:
             ARGS+=(--limit "$INPUT_LIMIT")
           fi
 
-          if [ "$INPUT_DELIVER" = "true" ]; then
+          if [ "$TARGET_DELIVER" = "true" ]; then
             ARGS+=(--deliver)
           else
             ARGS+=(--dry-run)
@@ -108,11 +211,49 @@ jobs:
 
           node pipelines/run_client_pipeline.mjs "${ARGS[@]}"
 
+      - name: Replay Dead-Lettered Deliveries (When Deliver Enabled)
+        if: matrix.deliver == 'true' && matrix.mode == 'tenant'
+        env:
+          SA_VAULT_MASTER_KEY: ${{ secrets.SA_VAULT_MASTER_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPS_ALERT_WEBHOOK_URL: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
+          OPS_ALERT_EMAIL: ${{ secrets.OPS_ALERT_EMAIL }}
+          TARGET_TENANT: ${{ matrix.tenant_id }}
+          INPUT_REPLAY_DLQ: ${{ github.event.inputs.replay_dlq }}
+          INPUT_EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$INPUT_EVENT_NAME" = "schedule" ] || [ "$INPUT_REPLAY_DLQ" = "true" ]; then
+            node pipelines/dispatch_deliveries.mjs --tenant "$TARGET_TENANT" --replay-dlq || true
+          fi
+
+      - name: Emit Failure Ops Alert
+        if: failure()
+        env:
+          OPS_ALERT_WEBHOOK_URL: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
+          OPS_ALERT_EMAIL: ${{ secrets.OPS_ALERT_EMAIL }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          TARGET_TENANT: ${{ matrix.tenant_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node -e '
+            import("./pipelines/lib/ops_alert.mjs").then(({ sendOpsAlert }) =>
+              sendOpsAlert({
+                severity: "critical",
+                title: `Weekly Client Sync failed for ${process.env.TARGET_TENANT}`,
+                tenantId: process.env.TARGET_TENANT,
+                details: { run_url: process.env.RUN_URL },
+              }),
+            ).catch(() => {});
+          '
+
       - name: Upload QA Audit Summaries Only (Zero Client Export CSVs in CI Artifacts)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: weekly-qa-audit-summaries
+          name: weekly-qa-audit-${{ matrix.tenant_id }}
           retention-days: 14
           if-no-files-found: ignore
           path: |

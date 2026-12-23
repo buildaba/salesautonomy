@@ -321,7 +321,17 @@ function mapDeltaToEventType(delta) {
   return 'account.updated';
 }
 
-function buildCanonicalEvents({ tenantId, runId, vertical, accounts, deltas, summaryMarkdown, counts, todayIso }) {
+export function buildCanonicalEvents({
+  tenantId,
+  runId,
+  runMode = 'weekly_sync',
+  vertical,
+  accounts,
+  deltas,
+  summaryMarkdown,
+  counts,
+  todayIso,
+}) {
   const acctById = new Map(accounts.map((a) => [a.external_account_id, a]));
   const events = [];
 
@@ -347,7 +357,10 @@ function buildCanonicalEvents({ tenantId, runId, vertical, accounts, deltas, sum
         team_page_url: acct.team_page_url || null,
         target_buyer_titles: Array.isArray(acct.target_buyer_titles) ? acct.target_buyer_titles : [],
         custom_fit_fields: acct.custom_fit_fields || {},
+        custom_fit_evidence: acct.custom_fit_evidence || {},
         identifiers: acct.identifiers || {},
+        signal_events: Array.isArray(acct.signal_events) ? acct.signal_events : [],
+        score_breakdown: acct.score_breakdown || null,
         raw_fact: d.raw_fact || acct.raw_fact || '',
         fit_rule_passed: acct.fit_rule_passed || d.why_it_matters || '',
         why_it_matters: d.why_it_matters || '',
@@ -371,11 +384,12 @@ function buildCanonicalEvents({ tenantId, runId, vertical, accounts, deltas, sum
         changed_fields: d.changed_fields && typeof d.changed_fields === 'object' ? d.changed_fields : {},
       });
     }
-  } else {
+  } else if (runMode === 'initial_build') {
+    // P1 fix: emit account.created for the full table ONLY on initial_build — NEVER on quiet weekly_sync runs!
     for (const acct of accounts) {
       const hashSeed = acct.payload_sha256 || sha256(JSON.stringify(acct));
       const idempotencyKey = sha256(
-        `${tenantId}|account.created|${acct.external_account_id}|${hashSeed}|${todayIso}`,
+        `${tenantId}|account.created|${acct.external_account_id}|${hashSeed}|initial_build`,
       );
       events.push({
         tenant_id: tenantId,
@@ -395,7 +409,10 @@ function buildCanonicalEvents({ tenantId, runId, vertical, accounts, deltas, sum
           team_page_url: acct.team_page_url || null,
           target_buyer_titles: Array.isArray(acct.target_buyer_titles) ? acct.target_buyer_titles : [],
           custom_fit_fields: acct.custom_fit_fields || {},
+          custom_fit_evidence: acct.custom_fit_evidence || {},
           identifiers: acct.identifiers || {},
+          signal_events: Array.isArray(acct.signal_events) ? acct.signal_events : [],
+          score_breakdown: acct.score_breakdown || null,
           raw_fact: acct.raw_fact || '',
           fit_rule_passed: acct.fit_rule_passed || '',
           why_it_matters: acct.fit_rule_passed || '',
@@ -613,11 +630,29 @@ async function main() {
       ['expansion', 'ownership_shift', 'permit', 'tech_change'].includes(d.change_type),
     ).length,
   };
-  if (rawDeltas.length === 0 && accounts.length > 0) {
+  if (rawDeltas.length === 0 && accounts.length > 0 && runMode === 'initial_build') {
     counts.accounts_created = accounts.length;
   }
 
-  const accountRows = accounts.map((a) => ({
+  const existingIds = new Set(accounts.map((a) => a.external_account_id));
+  const closedFromDeltas = rawDeltas
+    .filter(
+      (d) =>
+        d.change_type === 'closed' &&
+        d.account &&
+        d.account.record_status === 'closed' &&
+        d.external_account_id &&
+        !existingIds.has(d.external_account_id),
+    )
+    .map((d) => ({
+      ...d.account,
+      external_account_id: d.external_account_id,
+      record_status: 'closed',
+      raw_fact: d.raw_fact || d.account.raw_fact || 'Account marked closed.',
+      payload_sha256: d.payload_sha256 || d.account.payload_sha256,
+    }));
+
+  const accountRows = [...accounts, ...closedFromDeltas].map((a) => ({
     tenant_id: tenantId,
     external_account_id: a.external_account_id,
     vertical: a.vertical || vertical,
@@ -630,8 +665,13 @@ async function main() {
     team_page_url: a.team_page_url || null,
     target_buyer_titles: Array.isArray(a.target_buyer_titles) ? a.target_buyer_titles : [],
     custom_fit_fields: a.custom_fit_fields || {},
+    custom_fit_evidence: a.custom_fit_evidence || {},
     pipeline_meta: a.pipeline_meta || {},
     identifiers: a.identifiers || {},
+    signal_events: Array.isArray(a.signal_events) ? a.signal_events : [],
+    score_breakdown: a.score_breakdown || null,
+    consecutive_misses: Number(a.consecutive_misses || 0),
+    exclusion_reason: a.exclusion_reason || null,
     raw_fact: a.raw_fact || '',
     fit_rule_passed: a.fit_rule_passed || '',
     source_url: a.source_url || null,
@@ -655,6 +695,7 @@ async function main() {
     const previewEvents = buildCanonicalEvents({
       tenantId,
       runId: previewRunId,
+      runMode,
       vertical,
       accounts,
       deltas: rawDeltas,
@@ -688,12 +729,29 @@ async function main() {
 
   const { baseUrl, serviceKey } = requireSupabaseEnv();
 
-  // 1. Upsert client_accounts (gracefully strip pipeline_meta & identifiers once if legacy DB)
-  let legacyAccountsSchema = false;
+  // 1. Upsert client_accounts (gracefully strip newer optional columns if DB not yet migrated)
+  const stripP1Columns = (rows) =>
+    rows.map(
+      ({
+        signal_events: _se,
+        score_breakdown: _sb,
+        custom_fit_evidence: _cfe,
+        consecutive_misses: _cm,
+        exclusion_reason: _er,
+        ...rest
+      }) => rest,
+    );
+  const stripLegacyColumns = (rows) =>
+    stripP1Columns(rows).map(({ pipeline_meta: _pm, identifiers: _id, ...rest }) => rest);
+
+  let schemaFallbackLevel = 0; // 0 = full, 1 = no p1 cols, 2 = legacy base cols
   for (const batch of chunk(accountRows, batchSize)) {
-    const payload = legacyAccountsSchema
-      ? batch.map(({ pipeline_meta: _pm, identifiers: _id, ...rest }) => rest)
-      : batch;
+    const payload =
+      schemaFallbackLevel === 2
+        ? stripLegacyColumns(batch)
+        : schemaFallbackLevel === 1
+          ? stripP1Columns(batch)
+          : batch;
     try {
       await supabaseRest(
         baseUrl,
@@ -708,18 +766,58 @@ async function main() {
     } catch (err) {
       const msg = err.bodyText || err.message || '';
       if (
-        !legacyAccountsSchema &&
+        schemaFallbackLevel === 0 &&
+        (msg.includes('signal_events') ||
+          msg.includes('score_breakdown') ||
+          msg.includes('custom_fit_evidence') ||
+          msg.includes('consecutive_misses') ||
+          msg.includes('exclusion_reason') ||
+          msg.includes('PGRST204'))
+      ) {
+        schemaFallbackLevel = 1;
+        try {
+          await supabaseRest(
+            baseUrl,
+            serviceKey,
+            'POST',
+            'client_accounts?on_conflict=tenant_id,external_account_id',
+            {
+              body: stripP1Columns(batch),
+              prefer: 'resolution=merge-duplicates,return=minimal',
+            },
+          );
+          continue;
+        } catch (err2) {
+          const msg2 = err2.bodyText || err2.message || '';
+          if (msg2.includes('pipeline_meta') || msg2.includes('identifiers') || msg2.includes('PGRST204')) {
+            schemaFallbackLevel = 2;
+            await supabaseRest(
+              baseUrl,
+              serviceKey,
+              'POST',
+              'client_accounts?on_conflict=tenant_id,external_account_id',
+              {
+                body: stripLegacyColumns(batch),
+                prefer: 'resolution=merge-duplicates,return=minimal',
+              },
+            );
+            continue;
+          }
+          throw err2;
+        }
+      }
+      if (
+        schemaFallbackLevel < 2 &&
         (msg.includes('pipeline_meta') || msg.includes('identifiers') || msg.includes('PGRST204'))
       ) {
-        legacyAccountsSchema = true;
-        const stripped = batch.map(({ pipeline_meta: _pm, identifiers: _id, ...rest }) => rest);
+        schemaFallbackLevel = 2;
         await supabaseRest(
           baseUrl,
           serviceKey,
           'POST',
           'client_accounts?on_conflict=tenant_id,external_account_id',
           {
-            body: stripped,
+            body: stripLegacyColumns(batch),
             prefer: 'resolution=merge-duplicates,return=minimal',
           },
         );
@@ -728,6 +826,7 @@ async function main() {
       }
     }
   }
+  const legacyAccountsSchema = schemaFallbackLevel > 0;
 
   // 2. Create canonical sync_runs ledger row
   let runId = crypto.randomUUID();
@@ -803,6 +902,7 @@ async function main() {
     const eventRows = buildCanonicalEvents({
       tenantId,
       runId,
+      runMode,
       vertical,
       accounts,
       deltas: rawDeltas,

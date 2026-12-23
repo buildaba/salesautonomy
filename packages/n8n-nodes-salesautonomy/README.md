@@ -37,8 +37,8 @@ Restart your n8n instance after installing.
 ## Connect and Test Credentials
 
 1. Open **Credentials > Add Credential** and pick **Sales Autonomy API**.
-2. Paste your API key from [salesautonomy.com/dashboard](https://salesautonomy.com/dashboard).
-3. Keep `https://salesautonomy.com` as the **Base URL** unless you point to staging.
+2. Paste your API key from [www.salesautonomy.com/dashboard](https://www.salesautonomy.com/dashboard).
+3. Keep `https://www.salesautonomy.com` as the **Base URL** unless you point to staging.
 4. Click **Test**.
 
 The connection test sends `X-API-Key` to `GET /api/v1/usage`. It checks your key live and charges 0 credits.

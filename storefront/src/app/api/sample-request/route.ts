@@ -31,6 +31,7 @@ const DiagnosticRequestSchema = z.object({
   dealAcv: z.string().trim().max(40).optional().default(''),
   salesTeamSize: z.string().trim().max(40).optional().default(''),
   crmStack: z.string().trim().max(120).optional().default(''),
+  selectedModules: z.array(z.string().trim().max(80)).max(6).optional().default([]),
   selectedColumns: z.array(z.string().trim().max(100)).max(5).optional().default([]),
   targetBuyers: z
     .string()
@@ -111,6 +112,7 @@ async function sendFounderAlertEmail(payload: {
   dealAcv: string;
   salesTeamSize: string;
   crmStack: string;
+  selectedModules: string[];
   targetBuyers: string;
   deliveryMethod: string;
   qualified: boolean;
@@ -135,6 +137,7 @@ async function sendFounderAlertEmail(payload: {
         <tr><td style="padding: 6px 0; color: #5c5852; width: 150px;">Work Email</td><td style="padding: 6px 0;"><strong>${escapeHtml(payload.contactEmail)}</strong></td></tr>
         <tr><td style="padding: 6px 0; color: #5c5852;">Website</td><td style="padding: 6px 0;">${escapeHtml(normalizeWebsite(payload.companyWebsite))}</td></tr>
         <tr><td style="padding: 6px 0; color: #5c5852;">Diagnostic Tier</td><td style="padding: 6px 0;"><strong>${escapeHtml(payload.projectOption)}</strong></td></tr>
+        ${payload.selectedModules.length > 0 ? `<tr><td style="padding: 6px 0; color: #5c5852;">Target Modules</td><td style="padding: 6px 0;"><strong>${escapeHtml(payload.selectedModules.join(', '))}</strong></td></tr>` : ''}
         <tr><td style="padding: 6px 0; color: #5c5852;">Deal ACV</td><td style="padding: 6px 0;">${escapeHtml(payload.dealAcv || 'Not specified')}</td></tr>
         <tr><td style="padding: 6px 0; color: #5c5852;">Sales Team</td><td style="padding: 6px 0;">${escapeHtml(payload.salesTeamSize || 'Not specified')}</td></tr>
         <tr><td style="padding: 6px 0; color: #5c5852;">CRM / Stack</td><td style="padding: 6px 0;">${escapeHtml(payload.crmStack || payload.deliveryMethod)}</td></tr>
@@ -235,6 +238,9 @@ export async function POST(req: NextRequest) {
               data.dealAcv ? `Deal ACV: ${data.dealAcv}` : null,
               data.salesTeamSize ? `Sales Team: ${data.salesTeamSize}` : null,
               `CRM Stack: ${stackLabel}`,
+              data.selectedModules.length > 0
+                ? `Modules: ${data.selectedModules.join(', ')}`
+                : null,
               data.dreamCustomers ? `Dream Accounts: ${data.dreamCustomers}` : null,
               data.selectedColumns.length > 0
                 ? `Columns: ${data.selectedColumns.join(', ')}`
@@ -253,6 +259,7 @@ export async function POST(req: NextRequest) {
               qualified,
               is_agency: data.isAgency,
               dream_customers: data.dreamCustomers || null,
+              selected_modules: data.selectedModules,
               selected_columns: data.selectedColumns,
               target_buyers: data.targetBuyers,
               delivery_method: stackLabel,
@@ -298,6 +305,7 @@ export async function POST(req: NextRequest) {
       dealAcv: data.dealAcv,
       salesTeamSize: data.salesTeamSize,
       crmStack: stackLabel,
+      selectedModules: data.selectedModules,
       targetBuyers: data.targetBuyers,
       deliveryMethod: stackLabel,
       qualified,
@@ -313,7 +321,7 @@ export async function POST(req: NextRequest) {
           signal: AbortSignal.timeout(4000),
           body: JSON.stringify({
             text: sanitizeAlertText(
-              `New Market Diagnostic (${qualified ? 'Qualified' : 'Review'}): ${data.contactName} (${data.contactEmail}) | ${data.projectOption} | ACV ${data.dealAcv || 'n/a'} | ${stackLabel}\nTarget: ${data.targetBuyers}`,
+              `New Market Diagnostic (${qualified ? 'Qualified' : 'Review'}): ${data.contactName} (${data.contactEmail}) | ${data.projectOption}${data.selectedModules.length > 0 ? ` | Modules: ${data.selectedModules.join(', ')}` : ''} | ACV ${data.dealAcv || 'n/a'} | ${stackLabel}\nTarget: ${data.targetBuyers}`,
             ),
             lead_id: leadId,
           }),

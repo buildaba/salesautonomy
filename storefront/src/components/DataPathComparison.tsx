@@ -7,55 +7,67 @@ import {
   X,
   Check,
   RefreshCw,
-  Filter,
-  Database,
-  Globe,
+  Compass,
+  Building2,
+  ShieldCheck,
   Layers,
 } from 'lucide-react';
 
 const OLD_WAY_STEPS = [
   {
     step: '01',
-    title: 'Rented Lists & Messy CRM',
-    desc: 'Shared vendor exports, annual lock-in, and local sites scattered across duplicate records.',
+    title: 'Rented Agency Retainers',
+    desc: 'Your campaigns, landing pages, and scripts live inside an agency account. Stop paying and you walk away with nothing.',
   },
   {
     step: '02',
-    title: 'Hours of Manual Digging',
-    desc: 'Reps bounce between websites, browser tabs, and stale tools trying to verify who actually fits.',
+    title: 'Stale, Shared Contact Lists',
+    desc: 'Annual data contracts hand your reps the exact same outdated companies every competitor already emailed.',
   },
   {
     step: '03',
-    title: 'Bad Fits & Missed Accounts',
-    desc: 'Outdated info clogs sequences while real high-value companies stay invisible to your team.',
+    title: 'Guesswork & Manual Busywork',
+    desc: 'You cannot tell which ads drive real pipeline, while your team spends half the week on manual research and follow-up.',
   },
 ];
 
-const SOURCES = [
-  'Public registries, state licenses & filings',
-  'Live company websites & career pages',
-  'Major-metro permits & expansion signals',
-  'Verified domains & public leadership pages',
+const PLAN_ITEMS = [
+  'Audit your website, ads, data, and daily sales workflows',
+  'Pinpoint the exact leaks costing you qualified calls',
+  'Verify missed target companies in your real market',
+  'Deliver a plain-English 90-day build plan with fixed pricing',
 ];
 
-const ENGINE_RULES = [
-  'Group all locations under true parent company',
-  'Verify custom facts that qualify each buyer',
-  'Separate raw facts from qualification notes',
-  'Flag uncertain fields cleanly—never guess',
+const BUILD_RULES = [
+  'Built inside accounts your company owns from Day 1',
+  'Custom account data included in the services engagement',
+  'Clear tracking from first click or email to booked calls',
+  'Human 1-click approvals before AI sends or posts anything',
 ];
 
-const DESTINATIONS = [
-  { name: 'HubSpot & Salesforce', note: 'Safe CRM updates—never overwrites rep notes' },
-  { name: 'Your Own DB (Postgres / Supabase)', note: 'Full enriched tables you own with zero lock-in' },
-  { name: 'Clay, Webhooks & REST / MCP', note: 'Live sync for ops workflows and AI agents' },
-  { name: 'Monday Digest & CSV', note: 'Clear summary of every weekly market change' },
+const OUTCOMES = [
+  {
+    name: 'Inbound That Books Calls',
+    note: 'Conversion site, instant lead recovery, visitor visibility, and tracked ads',
+  },
+  {
+    name: 'Custom Account Data & Outbound',
+    note: 'Private buyer lists synced weekly to your CRM plus safe cold outreach',
+  },
+  {
+    name: 'Custom AI Workflows & Skills',
+    note: 'Automated prep, content drafts, lead triage, and Monday executive briefs',
+  },
+  {
+    name: 'Keep Us On, or Take the Keys',
+    note: 'Continue with monthly growth management or graduate your internal team',
+  },
 ];
 
 export function DataPathComparison() {
   return (
     <div className="space-y-4">
-      {/* TRACK 1: THE OLD WAY TODAY */}
+      {/* TRACK 1: THE OLD WAY */}
       <motion.div
         initial={{ opacity: 0, y: 14 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -66,9 +78,9 @@ export function DataPathComparison() {
         <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <div className="inline-flex items-center gap-2 text-xs font-medium text-[#6b665e]">
             <span className="w-2 h-2 rounded-full bg-[#b91c1c]/65" />
-            <span>The Old Way Today · Rented Lists &amp; Manual Digging</span>
+            <span>The Old Way &middot; Renting Agencies &amp; Disconnected Tools</span>
           </div>
-          <span className="text-xs text-[#6b665e]">What most sales teams burn hours doing</span>
+          <span className="text-xs text-[#6b665e]">High monthly burn, nothing owned when you stop</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr_auto_1fr] gap-3 items-stretch">
@@ -101,7 +113,7 @@ export function DataPathComparison() {
         <div className="w-px h-4 bg-black/15" />
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-black/[0.11] text-[11px] font-medium text-[#141413] shadow-[0_2px_8px_rgba(20,20,19,0.04)]">
           <ArrowDown className="w-3 h-3 text-[#2e6f40]" />
-          <span>The clean path with sales autonomy</span>
+          <span>The owned path with sales autonomy</span>
         </div>
         <div className="w-px h-4 bg-black/15" />
       </div>
@@ -117,35 +129,35 @@ export function DataPathComparison() {
         <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-black/[0.08]">
           <div className="inline-flex items-center gap-2 text-xs font-medium text-[#141413]">
             <span className="w-2 h-2 rounded-full bg-[#2e6f40]" />
-            <span>With sales autonomy · A Live Account Database You Own</span>
+            <span>With sales autonomy &middot; A Sales Engine Built Inside Your Business</span>
           </div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.08] text-xs font-medium text-[#141413]">
-            <RefreshCw className="w-3.5 h-3.5 text-[#2e6f40]" />
-            <span>Verified &amp; synced every Monday</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-[#2e6f40]" />
+            <span>100% yours to keep</span>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr_auto_1fr] gap-3.5 items-stretch">
-          {/* STAGE 1: DISPARATE SOURCES */}
+          {/* STAGE 1: WE BRING THE PLAN */}
           <div className="rounded-2xl bg-[#faf9f5] border border-black/[0.08] p-5 flex flex-col justify-between">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5c5852] mb-3">
-                <Globe className="w-3.5 h-3.5 text-[#141413]" />
-                <span>1. Public Sources &amp; Live Web</span>
+                <Compass className="w-3.5 h-3.5 text-[#141413]" />
+                <span>1. Assessment &amp; Clear Plan</span>
               </div>
               <div className="space-y-2">
-                {SOURCES.map((source) => (
+                {PLAN_ITEMS.map((item) => (
                   <div
-                    key={source}
+                    key={item}
                     className="px-3 py-2 rounded-xl bg-white border border-black/[0.07] text-xs text-[#141413] leading-snug"
                   >
-                    {source}
+                    {item}
                   </div>
                 ))}
               </div>
             </div>
             <div className="pt-3 mt-4 border-t border-black/[0.07] text-[11px] text-[#6b665e]">
-              Pulled from scratch for your market
+              Delivered in 7&ndash;10 days &middot; 100% credited
             </div>
           </div>
 
@@ -158,18 +170,18 @@ export function DataPathComparison() {
             <ArrowDown className="lg:hidden w-5 h-5" />
           </div>
 
-          {/* STAGE 2: SALES AUTONOMY ENGINE (HERO DARK CARD) */}
+          {/* STAGE 2: 90-DAY BUILD PILOT (HERO DARK CARD) */}
           <div className="rounded-2xl bg-[#141413] text-[#faf9f5] border border-black p-5 flex flex-col justify-between shadow-[0_14px_34px_rgba(20,20,19,0.16)]">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#faf9f5]/70 mb-2.5">
-                <Filter className="w-3.5 h-3.5 text-[#86efac]" />
-                <span>2. Clean, Group &amp; Verify</span>
+                <Layers className="w-3.5 h-3.5 text-[#86efac]" />
+                <span>2. 90-Day Build Pilot</span>
               </div>
               <h3 className="text-lg font-serif font-medium text-white mb-3 leading-snug">
-                Only enriched, qualified accounts get through.
+                We build the exact systems that move revenue first.
               </h3>
               <ul className="space-y-2.5 text-xs text-[#faf9f5]/90">
-                {ENGINE_RULES.map((rule) => (
+                {BUILD_RULES.map((rule) => (
                   <li key={rule} className="flex items-start gap-2 leading-snug">
                     <Check className="w-3.5 h-3.5 text-[#86efac] shrink-0 mt-0.5" />
                     <span>{rule}</span>
@@ -178,8 +190,8 @@ export function DataPathComparison() {
               </ul>
             </div>
             <div className="pt-3 mt-4 border-t border-white/12 text-[11px] text-[#faf9f5]/75 font-medium flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-[#86efac] shrink-0" />
-              <span>Verified company data only. Zero filler.</span>
+              <ShieldCheck className="w-3.5 h-3.5 text-[#86efac] shrink-0" />
+              <span>Integrated services engagement. Data included.</span>
             </div>
           </div>
 
@@ -192,15 +204,15 @@ export function DataPathComparison() {
             <ArrowDown className="lg:hidden w-5 h-5" />
           </div>
 
-          {/* STAGE 3: YOUR OWN LIVE DATABASE */}
+          {/* STAGE 3: OWNED REVENUE SYSTEMS */}
           <div className="rounded-2xl bg-[#faf9f5] border border-black/[0.08] p-5 flex flex-col justify-between">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5c5852] mb-3">
-                <Database className="w-3.5 h-3.5 text-[#141413]" />
-                <span>3. Your Own Live Database</span>
+                <Building2 className="w-3.5 h-3.5 text-[#141413]" />
+                <span>3. Systems Your Business Owns</span>
               </div>
               <div className="space-y-2">
-                {DESTINATIONS.map((dest) => (
+                {OUTCOMES.map((dest) => (
                   <div
                     key={dest.name}
                     className="px-3 py-2 rounded-xl bg-white border border-black/[0.07]"
@@ -212,22 +224,22 @@ export function DataPathComparison() {
               </div>
             </div>
             <div className="pt-3 mt-4 border-t border-black/[0.07] text-[11px] text-[#6b665e]">
-              Yours to keep—no new dashboard to learn
+              Every account, list, and playbook stays yours
             </div>
           </div>
         </div>
 
-        {/* CONTINUOUS WEEKLY LOOP FOOTER */}
+        {/* BOTTOM STRIP */}
         <div className="mt-6 pt-4 border-t border-black/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#5c5852]">
           <div className="flex items-start sm:items-center gap-2">
             <RefreshCw className="w-3.5 h-3.5 text-[#2e6f40] shrink-0 mt-0.5 sm:mt-0" />
             <span>
-              <strong className="text-[#141413] font-medium">Weekly auto-updates:</strong> New
-              openings, permits, software changes, and acquisitions refresh your database every
-              Monday.
+              <strong className="text-[#141413] font-medium">No vendor lock-in:</strong> Keep us on
+              as your ongoing growth partner after Day 90, or have us train your team to run
+              everything in-house.
             </span>
           </div>
-          <span className="text-[#141413] font-medium shrink-0">100% yours to keep</span>
+          <span className="text-[#141413] font-medium shrink-0">Built to stay yours</span>
         </div>
       </motion.div>
     </div>

@@ -4,23 +4,23 @@ import Link from "next/link";
 import Script from "next/script";
 import { NavWrapper } from "@/components/NavWrapper";
 import { Header } from "@/components/Header";
-import { ExitIntentModal } from "@/components/ExitIntentModal";
 import { SalesAutonomyWordmark } from "@/components/AutonomyWingLogo";
 import { MetaPixelConsent, PrivacyChoicesButton } from "@/components/MetaPixelConsent";
+import { TrafficRadar } from "@/components/TrafficRadar";
 import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.salesautonomy.com"),
   title: {
-    default: "sales autonomy — Revenue Intelligence & Custom Account Data",
+    default: "sales autonomy | AI-Native Paid Acquisition & Owned Revenue Systems",
     template: "%s | sales autonomy",
   },
   description:
-    "Chicago revenue intelligence and GTM engineering for healthcare and niche B2B teams. Start with a paid Market Diagnostic—zero cold discovery calls.",
+    "You bring the offer and buyer stage. We install and run your qualification funnel, ad creatives, Meta/LinkedIn campaigns, tracking, and follow-up inside accounts you own.",
   openGraph: {
-    title: "sales autonomy — Revenue Intelligence & Custom Account Data",
+    title: "sales autonomy | Own the Acquisition Engine That Books Your Sales Calls",
     description:
-      "Chicago revenue intelligence and GTM engineering for healthcare and niche B2B teams. Start with a paid Market Diagnostic—zero cold discovery calls.",
+      "AI-native paid acquisition and owned B2B revenue systems installed in 14–21 days with daily ad guardrails, weekly funnel A/B tests, and 1-click human approvals.",
     url: "https://www.salesautonomy.com",
     siteName: "sales autonomy",
     locale: "en_US",
@@ -28,9 +28,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "sales autonomy — Revenue Intelligence & Custom Account Data",
+    title: "sales autonomy | Own the Acquisition Engine That Books Your Sales Calls",
     description:
-      "Chicago revenue intelligence and GTM engineering for healthcare and niche B2B teams. Start with a paid Market Diagnostic—zero cold discovery calls.",
+      "Qualification funnels, ad creatives, Meta/LinkedIn campaigns, split-pixel CAPI, and autonomous optimization routines inside accounts you own.",
   },
 };
 
@@ -53,7 +53,8 @@ export default async function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="font-sans bg-[#faf9f5] text-[#141413] antialiased min-h-screen flex flex-col tracking-[-0.012em] selection:bg-[#e5e2d9] selection:text-[#141413]">
+      <body className="font-sans bg-[#f6f4ef] text-[#1e1c1a] antialiased min-h-screen flex flex-col tracking-[-0.012em] selection:bg-[#e5dfd4] selection:text-[#1e1c1a]">
+        <TrafficRadar />
         <MetaPixelConsent nonce={nonce} />
         {turnstileEnabled && (
           <Script
@@ -64,15 +65,14 @@ export default async function RootLayout({
         )}
         <NavWrapper>
           <Header />
-          <ExitIntentModal />
         </NavWrapper>
 
         <main className="flex-grow">{children}</main>
 
         <NavWrapper>
-          <footer className="bg-[#f5f2ea] border-t border-black/[0.09] pt-20 pb-12">
+          <footer className="bg-[#edeae2] border-t border-[#1e1c1a]/[0.08] pt-16 pb-12">
             <div className="max-w-6xl mx-auto px-6">
-              <div className="flex flex-col md:flex-row justify-between items-start gap-12 pb-14 border-b border-black/[0.09]">
+              <div className="flex flex-col md:flex-row justify-between items-start gap-12 pb-12 border-b border-[#1e1c1a]/[0.08]">
                 <div className="max-w-sm">
                   <Link
                     href="/"
@@ -80,28 +80,22 @@ export default async function RootLayout({
                   >
                     <SalesAutonomyWordmark className="text-[22px]" />
                   </Link>
-                  <p className="text-sm text-[#5c5852] leading-relaxed mb-5">
-                    Chicago revenue intelligence and GTM engineering for healthcare and niche B2B
-                    teams. We build custom account data, live buying signals, and CRM routing you
-                    own.
+                  <p className="text-sm text-[#5a564f] leading-relaxed mb-5">
+                    AI-native paid acquisition and owned revenue systems for B2B founders, advisors,
+                    and sales teams. Installed inside accounts you control.
                   </p>
                   <Link
-                    href="/pilot"
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] hover:text-[#141413] transition-colors"
+                    href="/start"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#945b3a] hover:text-[#1e1c1a] transition-colors"
                   >
-                    <span>Start your Market Diagnostic &rarr;</span>
+                    <span>See If You Qualify &rarr;</span>
                   </Link>
                 </div>
 
-                <div className="flex flex-wrap gap-12 text-sm">
+                <div className="flex flex-wrap gap-14 text-sm">
                   <div>
-                    <div className="text-xs font-semibold text-[#141413] mb-3.5">Explore</div>
+                    <div className="text-xs font-semibold text-[#141413] mb-3.5">Agency</div>
                     <ul className="space-y-2.5 text-[#5c5852]">
-                      <li>
-                        <Link href="/use-cases" className="hover:text-[#141413] transition-colors">
-                          Use Cases
-                        </Link>
-                      </li>
                       <li>
                         <Link
                           href="/how-it-works"
@@ -111,57 +105,21 @@ export default async function RootLayout({
                         </Link>
                       </li>
                       <li>
-                        <Link href="/sample" className="hover:text-[#141413] transition-colors">
-                          Live Account Proof
-                        </Link>
-                      </li>
-                      <li>
-                        <Link
-                          href="/brief/demo-healthcare"
-                          className="hover:text-[#141413] transition-colors"
-                        >
-                          Example Readout Room
-                        </Link>
-                      </li>
-                      <li>
-                        <Link href="/accuracy" className="hover:text-[#141413] transition-colors">
-                          Data Accuracy
-                        </Link>
-                      </li>
-                      <li>
                         <Link href="/pricing" className="hover:text-[#141413] transition-colors">
                           Pricing
                         </Link>
                       </li>
-                    </ul>
-                  </div>
-
-                  <div>
-                    <div className="text-xs font-semibold text-[#141413] mb-3.5">Get Started</div>
-                    <ul className="space-y-2.5 text-[#5c5852]">
                       <li>
-                        <Link href="/pilot" className="hover:text-[#141413] transition-colors">
-                          Start Diagnostic ($999 / $2,500)
+                        <Link
+                          href="/#live-proof"
+                          className="hover:text-[#141413] transition-colors"
+                        >
+                          Live Proof
                         </Link>
                       </li>
                       <li>
-                        <Link href="/kickoff" className="hover:text-[#141413] transition-colors">
-                          Diagnostic Scope Intake
-                        </Link>
-                      </li>
-                      <li>
-                        <Link href="/dashboard" className="hover:text-[#141413] transition-colors">
-                          API &amp; Workspace Console
-                        </Link>
-                      </li>
-                      <li>
-                        <Link href="/api/mcp" className="hover:text-[#141413] transition-colors">
-                          API &amp; MCP Spec
-                        </Link>
-                      </li>
-                      <li>
-                        <Link href="/api/health" className="hover:text-[#141413] transition-colors">
-                          System Status
+                        <Link href="/start" className="hover:text-[#141413] transition-colors">
+                          See If You Qualify
                         </Link>
                       </li>
                     </ul>
@@ -174,28 +132,12 @@ export default async function RootLayout({
                     <ul className="space-y-2.5 text-[#5c5852]">
                       <li>
                         <Link href="/trust" className="hover:text-[#141413] transition-colors">
-                          Trust &amp; Security Center
+                          Trust &amp; Security
                         </Link>
                       </li>
                       <li>
-                        <PrivacyChoicesButton className="hover:text-[#141413] transition-colors text-left" />
-                      </li>
-                      <li>
-                        <Link href="/legal/dpa" className="hover:text-[#141413] transition-colors">
-                          Data Processing Addendum
-                        </Link>
-                      </li>
-                      <li>
-                        <Link href="/legal/aup" className="hover:text-[#141413] transition-colors">
-                          Acceptable Use Policy
-                        </Link>
-                      </li>
-                      <li>
-                        <Link
-                          href="/legal/refund"
-                          className="hover:text-[#141413] transition-colors"
-                        >
-                          Refund &amp; Delivery Guarantee
+                        <Link href="/privacy" className="hover:text-[#141413] transition-colors">
+                          Privacy Policy
                         </Link>
                       </li>
                       <li>
@@ -204,9 +146,7 @@ export default async function RootLayout({
                         </Link>
                       </li>
                       <li>
-                        <Link href="/privacy" className="hover:text-[#141413] transition-colors">
-                          Privacy Policy
-                        </Link>
+                        <PrivacyChoicesButton className="hover:text-[#141413] transition-colors text-left" />
                       </li>
                     </ul>
                   </div>
@@ -214,14 +154,8 @@ export default async function RootLayout({
               </div>
 
               <div className="pt-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs text-[#6b665e]">
-                <p>
-                  &copy; {new Date().getFullYear()} sales autonomy &middot; Chicago Revenue
-                  Intelligence &amp; GTM Engineering &middot; B2B Research Only (Non-FCRA).
-                </p>
-                <p>
-                  Client-owned infrastructure for HubSpot, Salesforce, Postgres/Supabase, Clay,
-                  CSV, API, and MCP.
-                </p>
+                <p>&copy; {new Date().getFullYear()} sales autonomy</p>
+                <p>Built and operated inside accounts your company owns.</p>
               </div>
             </div>
           </footer>

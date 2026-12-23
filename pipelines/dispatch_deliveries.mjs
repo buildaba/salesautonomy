@@ -41,6 +41,7 @@ import {
   signWebhookPayload,
 } from './lib/crypto_vault.mjs';
 import { curlRequest, loadProjectEnv } from './lib/http_client.mjs';
+import { sendOpsAlert } from './lib/ops_alert.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -294,10 +295,10 @@ function parseRetryAfterMs(headerVal, fallbackMs) {
 
 async function createOrUpdateAttempt(supaEnv, existingAttemptId, row) {
   if (!supaEnv) return existingAttemptId || null;
-  try {
+  const writeRow = async (payload) => {
     if (!existingAttemptId) {
       const inserted = await supabaseRest(supaEnv, 'POST', 'delivery_attempts', {
-        body: row,
+        body: payload,
         prefer: 'return=representation',
       });
       return Array.isArray(inserted) && inserted[0]?.id ? inserted[0].id : null;
@@ -307,12 +308,27 @@ async function createOrUpdateAttempt(supaEnv, existingAttemptId, row) {
       'PATCH',
       `delivery_attempts?id=eq.${encodeURIComponent(existingAttemptId)}`,
       {
-        body: { ...row, updated_at: new Date().toISOString() },
+        body: { ...payload, updated_at: new Date().toISOString() },
         prefer: 'return=minimal',
       },
     );
     return existingAttemptId;
-  } catch {
+  };
+
+  try {
+    return await writeRow(row);
+  } catch (err) {
+    const msg = err.bodyText || err.message || '';
+    if ('batch_cursor_ids' in row && (msg.includes('batch_cursor_ids') || msg.includes('PGRST204'))) {
+      const { batch_cursor_ids: _ignored, ...stripped } = row;
+      try {
+        return await writeRow(stripped);
+      } catch (err2) {
+        console.error('[dispatch_deliveries] Failed writing delivery_attempts:', err2.message);
+        return existingAttemptId || null;
+      }
+    }
+    console.error('[dispatch_deliveries] Failed writing delivery_attempts:', err.message);
     return existingAttemptId || null;
   }
 }
@@ -344,6 +360,7 @@ async function deliverWebhookRequest({
   destination,
   runId,
   eventCursorId,
+  batchCursorIds = null,
   eventType,
   eventId,
   idempotencyKey,
@@ -393,8 +410,9 @@ async function deliverWebhookRequest({
           destination_id: destination.id,
           run_id: runId || null,
           event_cursor_id: eventCursorId ?? null,
+          ...(Array.isArray(batchCursorIds) && batchCursorIds.length > 0 ? { batch_cursor_ids: batchCursorIds } : {}),
           idempotency_key: idempotencyKey,
-          status: 'dead_letter',
+          status: 'dead_lettered',
           attempt_count: attempt,
           max_attempts: maxAttempts,
           http_status: httpStatus,
@@ -415,6 +433,7 @@ async function deliverWebhookRequest({
           destination_id: destination.id,
           run_id: runId || null,
           event_cursor_id: eventCursorId ?? null,
+          ...(Array.isArray(batchCursorIds) && batchCursorIds.length > 0 ? { batch_cursor_ids: batchCursorIds } : {}),
           idempotency_key: idempotencyKey,
           status: 'succeeded',
           attempt_count: attempt,
@@ -445,6 +464,7 @@ async function deliverWebhookRequest({
       destination_id: destination.id,
       run_id: runId || null,
       event_cursor_id: eventCursorId ?? null,
+      ...(Array.isArray(batchCursorIds) && batchCursorIds.length > 0 ? { batch_cursor_ids: batchCursorIds } : {}),
       idempotency_key: idempotencyKey,
       status: willRetry ? 'retrying' : 'dead_lettered',
       attempt_count: attempt,
@@ -548,13 +568,15 @@ async function dispatchWebhookDestination({
         tenantId,
         sourceTag,
       });
-      const lastCursorInBatch = Number(batchEvents[batchEvents.length - 1]?.cursor_id || 0);
+      const batchCursors = batchEvents.map((e) => Number(e.cursor_id || 0)).filter((n) => n > 0);
+      const lastCursorInBatch = batchCursors.length > 0 ? batchCursors[batchCursors.length - 1] : 0;
       const res = await deliverWebhookRequest({
         supaEnv,
         tenantId,
         destination,
         runId,
         eventCursorId: lastCursorInBatch || null,
+        batchCursorIds: batchCursors,
         eventType: 'sync.batch',
         eventId: batchId,
         idempotencyKey,
@@ -662,6 +684,7 @@ async function dispatchHubspotDestination({
   runId,
   runDir,
   cred,
+  workspace,
   whiteLabel,
   dryRun,
 }) {
@@ -681,10 +704,16 @@ async function dispatchHubspotDestination({
     destination.config?.group_label ||
     whiteLabel?.hubspot_group_label ||
     (prefix === 'sa' ? 'Sales Autonomy Account Data' : undefined);
+  const requestedColumns = Array.isArray(destination.config?.requested_columns)
+    ? destination.config.requested_columns
+    : Array.isArray(workspace?.pipeline_config?.requested_columns)
+      ? workspace.pipeline_config.requested_columns
+      : [];
 
   const scriptArgs = ['--input', tmpFile, '--prefix', prefix];
   if (groupLabel) scriptArgs.push('--group-label', groupLabel);
   if (destination.config?.provision_fields !== false) scriptArgs.push('--provision-fields');
+  if (requestedColumns.length > 0) scriptArgs.push('--requested-columns', requestedColumns.join(','));
   if (runDir) scriptArgs.push('--report', path.join(runDir, `hubspot_match_${destination.id.slice(0, 8)}.json`));
   if (dryRun) scriptArgs.push('--dry-run');
 
@@ -694,7 +723,8 @@ async function dispatchHubspotDestination({
     childEnv.HUBSPOT_ACCESS_TOKEN = cred.access_token || cred.token;
   }
 
-  const maxCursor = Math.max(...accountEvents.map((e) => Number(e.cursor_id || 0)), 0);
+  const batchCursors = accountEvents.map((e) => Number(e.cursor_id || 0)).filter((n) => n > 0);
+  const maxCursor = batchCursors.length > 0 ? Math.max(...batchCursors) : 0;
   const idemKey = sha256(`${tenantId}|hubspot|${destination.id}|${runId || maxCursor}`);
 
   try {
@@ -704,6 +734,35 @@ async function dispatchHubspotDestination({
       env: childEnv,
     });
     const parsed = JSON.parse(stdout.trim());
+    const batchErrors = Number(parsed.batch_errors || 0);
+
+    if (batchErrors > 0) {
+      const errMsg = `HubSpot batch reported ${batchErrors} failed record(s); cursor NOT advanced.`;
+      if (!dryRun) {
+        await createOrUpdateAttempt(supaEnv, null, {
+          tenant_id: tenantId,
+          destination_id: destination.id,
+          run_id: runId || null,
+          event_cursor_id: maxCursor || null,
+          batch_cursor_ids: batchCursors,
+          idempotency_key: idemKey,
+          status: 'dead_lettered',
+          attempt_count: 1,
+          max_attempts: 1,
+          http_status: 207,
+          error_message: errMsg,
+        });
+        await updateDestinationStatus(supaEnv, destination.id, { last_status: 'partial_failure' });
+      }
+      return {
+        destination_id: destination.id,
+        name: destination.name,
+        type: 'hubspot',
+        status: dryRun ? 'dry_run' : 'partial_failure',
+        error: errMsg,
+        result: parsed,
+      };
+    }
 
     if (!dryRun) {
       await createOrUpdateAttempt(supaEnv, null, {
@@ -711,6 +770,7 @@ async function dispatchHubspotDestination({
         destination_id: destination.id,
         run_id: runId || null,
         event_cursor_id: maxCursor || null,
+        batch_cursor_ids: batchCursors,
         idempotency_key: idemKey,
         status: 'succeeded',
         attempt_count: 1,
@@ -737,27 +797,42 @@ async function dispatchHubspotDestination({
       result: parsed,
     };
   } catch (err) {
-    const errMsg = (err.stderr || err.message || 'HubSpot dispatch failed').slice(0, 300);
+    let parsedErrStdout = null;
+    try {
+      if (err.stdout) parsedErrStdout = JSON.parse(String(err.stdout).trim());
+    } catch {
+      // ignore non-JSON stdout
+    }
+    const batchErrors = Number(parsedErrStdout?.batch_errors || 0);
+    const isPartialBatch = batchErrors > 0;
+    const errMsg = isPartialBatch
+      ? `HubSpot batch reported ${batchErrors} failed record(s); cursor NOT advanced.`
+      : (err.stderr || err.message || 'HubSpot dispatch failed').slice(0, 300);
     if (!dryRun) {
       await createOrUpdateAttempt(supaEnv, null, {
         tenant_id: tenantId,
         destination_id: destination.id,
         run_id: runId || null,
         event_cursor_id: maxCursor || null,
+        batch_cursor_ids: batchCursors,
         idempotency_key: idemKey,
         status: 'dead_lettered',
         attempt_count: 1,
         max_attempts: 1,
+        http_status: isPartialBatch ? 207 : null,
         error_message: errMsg,
       });
-      await updateDestinationStatus(supaEnv, destination.id, { last_status: 'failed' });
+      await updateDestinationStatus(supaEnv, destination.id, {
+        last_status: isPartialBatch ? 'partial_failure' : 'failed',
+      });
     }
     return {
       destination_id: destination.id,
       name: destination.name,
       type: 'hubspot',
-      status: 'failed',
+      status: isPartialBatch ? 'partial_failure' : 'failed',
       error: errMsg,
+      ...(parsedErrStdout ? { result: parsedErrStdout } : {}),
     };
   } finally {
     try {
@@ -776,6 +851,7 @@ async function dispatchSalesforceDestination({
   runId,
   runDir,
   cred,
+  workspace,
   whiteLabel,
   dryRun,
 }) {
@@ -793,9 +869,15 @@ async function dispatchSalesforceDestination({
   const prefix = destination.config?.prefix || whiteLabel?.salesforce_prefix || 'SA';
   const extField =
     destination.config?.external_id_field || whiteLabel?.salesforce_external_id_field || '';
+  const requestedColumns = Array.isArray(destination.config?.requested_columns)
+    ? destination.config.requested_columns
+    : Array.isArray(workspace?.pipeline_config?.requested_columns)
+      ? workspace.pipeline_config.requested_columns
+      : [];
 
   const scriptArgs = ['--input', tmpFile, '--prefix', prefix];
   if (extField) scriptArgs.push('--external-id-field', extField);
+  if (requestedColumns.length > 0) scriptArgs.push('--requested-columns', requestedColumns.join(','));
   if (runDir) scriptArgs.push('--report', path.join(runDir, `salesforce_match_${destination.id.slice(0, 8)}.json`));
   if (dryRun) scriptArgs.push('--dry-run');
 
@@ -817,7 +899,8 @@ async function dispatchSalesforceDestination({
     if (cred.access_token) childEnv.SALESFORCE_ACCESS_TOKEN = cred.access_token;
   }
 
-  const maxCursor = Math.max(...accountEvents.map((e) => Number(e.cursor_id || 0)), 0);
+  const batchCursors = accountEvents.map((e) => Number(e.cursor_id || 0)).filter((n) => n > 0);
+  const maxCursor = batchCursors.length > 0 ? Math.max(...batchCursors) : 0;
   const idemKey = sha256(`${tenantId}|salesforce|${destination.id}|${runId || maxCursor}`);
 
   try {
@@ -827,6 +910,35 @@ async function dispatchSalesforceDestination({
       env: childEnv,
     });
     const parsed = JSON.parse(stdout.trim());
+    const batchErrors = Number(parsed.batch_errors || 0);
+
+    if (batchErrors > 0) {
+      const errMsg = `Salesforce composite sync reported ${batchErrors} failed record(s); cursor NOT advanced.`;
+      if (!dryRun) {
+        await createOrUpdateAttempt(supaEnv, null, {
+          tenant_id: tenantId,
+          destination_id: destination.id,
+          run_id: runId || null,
+          event_cursor_id: maxCursor || null,
+          batch_cursor_ids: batchCursors,
+          idempotency_key: idemKey,
+          status: 'dead_lettered',
+          attempt_count: 1,
+          max_attempts: 1,
+          http_status: 207,
+          error_message: errMsg,
+        });
+        await updateDestinationStatus(supaEnv, destination.id, { last_status: 'partial_failure' });
+      }
+      return {
+        destination_id: destination.id,
+        name: destination.name,
+        type: 'salesforce',
+        status: dryRun ? 'dry_run' : 'partial_failure',
+        error: errMsg,
+        result: parsed,
+      };
+    }
 
     if (!dryRun) {
       await createOrUpdateAttempt(supaEnv, null, {
@@ -834,6 +946,7 @@ async function dispatchSalesforceDestination({
         destination_id: destination.id,
         run_id: runId || null,
         event_cursor_id: maxCursor || null,
+        batch_cursor_ids: batchCursors,
         idempotency_key: idemKey,
         status: 'succeeded',
         attempt_count: 1,
@@ -860,27 +973,42 @@ async function dispatchSalesforceDestination({
       result: parsed,
     };
   } catch (err) {
-    const errMsg = (err.stderr || err.message || 'Salesforce dispatch failed').slice(0, 300);
+    let parsedErrStdout = null;
+    try {
+      if (err.stdout) parsedErrStdout = JSON.parse(String(err.stdout).trim());
+    } catch {
+      // ignore non-JSON stdout
+    }
+    const batchErrors = Number(parsedErrStdout?.batch_errors || 0);
+    const isPartialBatch = batchErrors > 0;
+    const errMsg = isPartialBatch
+      ? `Salesforce composite sync reported ${batchErrors} failed record(s); cursor NOT advanced.`
+      : (err.stderr || err.message || 'Salesforce dispatch failed').slice(0, 300);
     if (!dryRun) {
       await createOrUpdateAttempt(supaEnv, null, {
         tenant_id: tenantId,
         destination_id: destination.id,
         run_id: runId || null,
         event_cursor_id: maxCursor || null,
+        batch_cursor_ids: batchCursors,
         idempotency_key: idemKey,
         status: 'dead_lettered',
         attempt_count: 1,
         max_attempts: 1,
+        http_status: isPartialBatch ? 207 : null,
         error_message: errMsg,
       });
-      await updateDestinationStatus(supaEnv, destination.id, { last_status: 'failed' });
+      await updateDestinationStatus(supaEnv, destination.id, {
+        last_status: isPartialBatch ? 'partial_failure' : 'failed',
+      });
     }
     return {
       destination_id: destination.id,
       name: destination.name,
       type: 'salesforce',
-      status: 'failed',
+      status: isPartialBatch ? 'partial_failure' : 'failed',
       error: errMsg,
+      ...(parsedErrStdout ? { result: parsedErrStdout } : {}),
     };
   } finally {
     try {
@@ -902,6 +1030,7 @@ async function dispatchEmailDigestDestination({
   workspace,
   whiteLabel,
   dryRun,
+  recordAttempt = true,
 }) {
   const recipients = Array.isArray(destination.config?.recipients) && destination.config.recipients.length > 0
     ? destination.config.recipients
@@ -973,7 +1102,8 @@ async function dispatchEmailDigestDestination({
   if (fromEmail) scriptArgs.push('--from', fromEmail);
   if (dryRun) scriptArgs.push('--dry-run');
 
-  const maxCursor = Math.max(...events.map((e) => Number(e.cursor_id || 0)), 0);
+  const batchCursors = events.map((e) => Number(e.cursor_id || 0)).filter((n) => n > 0);
+  const maxCursor = batchCursors.length > 0 ? Math.max(...batchCursors) : 0;
   const idemKey = sha256(`${tenantId}|email_digest|${destination.id}|${runId || maxCursor}`);
 
   try {
@@ -984,12 +1114,13 @@ async function dispatchEmailDigestDestination({
     });
     const parsed = JSON.parse(stdout.trim());
 
-    if (!dryRun) {
+    if (!dryRun && recordAttempt) {
       await createOrUpdateAttempt(supaEnv, null, {
         tenant_id: tenantId,
         destination_id: destination.id,
         run_id: runId || null,
         event_cursor_id: maxCursor || null,
+        batch_cursor_ids: batchCursors,
         idempotency_key: idemKey,
         status: 'succeeded',
         attempt_count: 1,
@@ -1014,12 +1145,13 @@ async function dispatchEmailDigestDestination({
     };
   } catch (err) {
     const errMsg = (err.stderr || err.message || 'Email digest failed').slice(0, 300);
-    if (!dryRun) {
+    if (!dryRun && recordAttempt) {
       await createOrUpdateAttempt(supaEnv, null, {
         tenant_id: tenantId,
         destination_id: destination.id,
         run_id: runId || null,
         event_cursor_id: maxCursor || null,
+        batch_cursor_ids: batchCursors,
         idempotency_key: idemKey,
         status: 'dead_lettered',
         attempt_count: 1,
@@ -1206,85 +1338,273 @@ async function handleReplayDlq(supaEnv, tenantId, destFilter, { fastRetry, dryRu
     return;
   }
 
-  const destRows =
-    (await supabaseRest(
-      supaEnv,
-      'GET',
-      `delivery_destinations?tenant_id=eq.${encodeURIComponent(tenantId)}`,
-    )) || [];
-  const destById = new Map(destRows.map((d) => [d.id, d]));
-
-  const wsRows = await supabaseRest(
-    supaEnv,
-    'GET',
-    `workspaces?tenant_id=eq.${encodeURIComponent(tenantId)}&limit=1`,
-  ).catch(() => []);
-  const whiteLabel = (Array.isArray(wsRows) && wsRows[0]?.white_label_config) || {};
+  const [destRows, credRows, wsRows] = await Promise.all([
+    supabaseRest(supaEnv, 'GET', `delivery_destinations?tenant_id=eq.${encodeURIComponent(tenantId)}`),
+    supabaseRest(supaEnv, 'GET', `tenant_credentials?tenant_id=eq.${encodeURIComponent(tenantId)}&is_active=eq.true`).catch(() => []),
+    supabaseRest(supaEnv, 'GET', `workspaces?tenant_id=eq.${encodeURIComponent(tenantId)}&limit=1`).catch(() => []),
+  ]);
+  const destById = new Map((destRows || []).map((d) => [d.id, d]));
+  const credsByProvider = new Map();
+  for (const row of Array.isArray(credRows) ? credRows : []) {
+    try {
+      credsByProvider.set(row.provider, parseCredentialPayload(row));
+    } catch (err) {
+      credsByProvider.set(row.provider, { _decryptError: err.message });
+    }
+  }
+  const workspace = Array.isArray(wsRows) ? wsRows[0] || {} : {};
+  const whiteLabel = workspace.white_label_config || {};
 
   let succeeded = 0;
   let failed = 0;
   const details = [];
+  const contiguousByDest = new Map();
 
   for (const att of deadAttempts) {
     const dest = destById.get(att.destination_id);
-    if (!dest || !['webhook', 'clay_webhook'].includes(dest.destination_type)) continue;
-    if (!att.event_cursor_id) continue;
+    if (!dest) continue;
 
-    const evRows = await supabaseRest(
-      supaEnv,
-      'GET',
-      `sync_events?tenant_id=eq.${encodeURIComponent(tenantId)}&cursor_id=eq.${att.event_cursor_id}&limit=1`,
-    );
-    const ev = Array.isArray(evRows) ? evRows[0] : null;
-    if (!ev) continue;
+    // Collect full batch of cursors if recorded in batch_cursor_ids, otherwise fall back to event_cursor_id
+    const cursorList = Array.isArray(att.batch_cursor_ids) && att.batch_cursor_ids.length > 0
+      ? att.batch_cursor_ids.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0)
+      : att.event_cursor_id
+        ? [Number(att.event_cursor_id)]
+        : [];
+
+    let evRows = [];
+    if (cursorList.length > 0) {
+      const inList = cursorList.join(',');
+      evRows =
+        (await supabaseRest(
+          supaEnv,
+          'GET',
+          `sync_events?tenant_id=eq.${encodeURIComponent(tenantId)}&cursor_id=in.(${inList})&order=cursor_id.asc`,
+        )) || [];
+    } else if (att.run_id) {
+      evRows =
+        (await supabaseRest(
+          supaEnv,
+          'GET',
+          `sync_events?tenant_id=eq.${encodeURIComponent(tenantId)}&run_id=eq.${encodeURIComponent(att.run_id)}&order=cursor_id.asc&limit=500`,
+        )) || [];
+    }
+    if (evRows.length === 0) continue;
+
+    const maxCursorForAttempt = Math.max(...evRows.map((e) => Number(e.cursor_id || 0)), 0);
 
     if (dryRun) {
-      details.push({ attempt_id: att.id, destination: dest.name, cursor_id: ev.cursor_id, action: 'would_replay' });
+      details.push({
+        attempt_id: att.id,
+        destination: dest.name,
+        type: dest.destination_type,
+        events_in_attempt: evRows.length,
+        max_cursor_id: maxCursorForAttempt,
+        action: 'would_replay',
+      });
       continue;
     }
 
-    await assertSafeWebhookUrl(dest.target_url);
-    const signingSecret = dest.signing_secret_encrypted
-      ? decryptSecret(dest.signing_secret_encrypted)
-      : null;
-    const customHeaders = parseCustomHeaders(dest.custom_headers_encrypted);
-    const sourceTag = dest.config?.source_tag || whiteLabel?.source_tag || 'sales_autonomy';
-    const headerPrefix = dest.config?.header_prefix || whiteLabel?.header_prefix || 'X-SalesAutonomy';
-    const payloadMode = dest.payload_mode || 'flat_record';
-    const payload =
-      payloadMode === 'envelope_batch'
-        ? formatEnvelopeBatch([ev], { tenantId, sourceTag }).payload
-        : payloadMode === 'envelope_single'
-          ? formatEnvelopeSingle(ev, sourceTag)
-          : formatFlatRecord(ev, sourceTag);
+    let ok = false;
+    let httpStatus = null;
+    let errMsg = null;
 
-    const res = await deliverWebhookRequest({
-      supaEnv,
-      tenantId,
-      destination: dest,
-      runId: att.run_id,
-      eventCursorId: ev.cursor_id,
-      eventType: payloadMode === 'envelope_batch' ? 'sync.batch' : ev.event_type,
-      eventId: ev.event_id,
-      idempotencyKey: att.idempotency_key,
-      payload,
-      signingSecret,
-      customHeaders,
-      headerPrefix,
-      fastRetry,
-      existingAttemptId: att.id,
-    });
+    try {
+      if (['webhook', 'clay_webhook'].includes(dest.destination_type)) {
+        await assertSafeWebhookUrl(dest.target_url);
+        const signingSecret = dest.signing_secret_encrypted
+          ? decryptSecret(dest.signing_secret_encrypted)
+          : null;
+        const customHeaders = parseCustomHeaders(dest.custom_headers_encrypted);
+        const sourceTag = dest.config?.source_tag || whiteLabel?.source_tag || 'sales_autonomy';
+        const headerPrefix = dest.config?.header_prefix || whiteLabel?.header_prefix || 'X-SalesAutonomy';
+        const payloadMode = dest.payload_mode || 'flat_record';
 
-    if (res.ok) succeeded += 1;
-    else failed += 1;
+        if (payloadMode === 'envelope_batch') {
+          const batch = formatEnvelopeBatch(evRows, { tenantId, sourceTag });
+          const res = await deliverWebhookRequest({
+            supaEnv,
+            tenantId,
+            destination: dest,
+            runId: att.run_id,
+            eventCursorId: maxCursorForAttempt || null,
+            batchCursorIds: cursorList,
+            eventType: 'sync.batch',
+            eventId: batch.batchId,
+            idempotencyKey: att.idempotency_key,
+            payload: batch.payload,
+            signingSecret,
+            customHeaders,
+            headerPrefix,
+            fastRetry,
+            existingAttemptId: att.id,
+          });
+          ok = res.ok;
+          httpStatus = res.status;
+          errMsg = res.error || null;
+        } else {
+          const ev = evRows[0];
+          const payload =
+            payloadMode === 'envelope_single'
+              ? formatEnvelopeSingle(ev, sourceTag)
+              : formatFlatRecord(ev, sourceTag);
+          const res = await deliverWebhookRequest({
+            supaEnv,
+            tenantId,
+            destination: dest,
+            runId: att.run_id,
+            eventCursorId: ev.cursor_id,
+            eventType: ev.event_type,
+            eventId: ev.event_id,
+            idempotencyKey: att.idempotency_key,
+            payload,
+            signingSecret,
+            customHeaders,
+            headerPrefix,
+            fastRetry,
+            existingAttemptId: att.id,
+          });
+          ok = res.ok;
+          httpStatus = res.status;
+          errMsg = res.error || null;
+        }
+      } else if (dest.destination_type === 'hubspot') {
+        const cred = credsByProvider.get('hubspot');
+        const res = await dispatchHubspotDestination({
+          supaEnv: null,
+          tenantId,
+          destination: dest,
+          events: evRows,
+          runId: att.run_id,
+          runDir: null,
+          cred,
+          workspace,
+          whiteLabel,
+          dryRun: false,
+        });
+        ok = res.status === 'succeeded';
+        httpStatus = ok ? 200 : res.status === 'partial_failure' ? 207 : 500;
+        errMsg = res.error || null;
+        await createOrUpdateAttempt(supaEnv, att.id, {
+          status: ok ? 'succeeded' : 'dead_lettered',
+          attempt_count: Number(att.attempt_count || 1) + 1,
+          http_status: httpStatus,
+          error_message: errMsg,
+          delivered_at: ok ? new Date().toISOString() : null,
+        });
+      } else if (dest.destination_type === 'salesforce') {
+        const cred = credsByProvider.get('salesforce');
+        const res = await dispatchSalesforceDestination({
+          supaEnv: null,
+          tenantId,
+          destination: dest,
+          events: evRows,
+          runId: att.run_id,
+          runDir: null,
+          cred,
+          workspace,
+          whiteLabel,
+          dryRun: false,
+        });
+        ok = res.status === 'succeeded';
+        httpStatus = ok ? 200 : res.status === 'partial_failure' ? 207 : 500;
+        errMsg = res.error || null;
+        await createOrUpdateAttempt(supaEnv, att.id, {
+          status: ok ? 'succeeded' : 'dead_lettered',
+          attempt_count: Number(att.attempt_count || 1) + 1,
+          http_status: httpStatus,
+          error_message: errMsg,
+          delivered_at: ok ? new Date().toISOString() : null,
+        });
+      } else if (dest.destination_type === 'email_digest') {
+        const syncRunRows = att.run_id
+          ? await supabaseRest(supaEnv, 'GET', `sync_runs?id=eq.${encodeURIComponent(att.run_id)}&limit=1`).catch(() => [])
+          : [];
+        const res = await dispatchEmailDigestDestination({
+          supaEnv,
+          tenantId,
+          destination: dest,
+          events: evRows,
+          runId: att.run_id,
+          runDir: null,
+          syncRun: Array.isArray(syncRunRows) ? syncRunRows[0] || null : null,
+          workspace,
+          whiteLabel,
+          dryRun: false,
+          recordAttempt: false,
+        });
+        ok = res.status === 'succeeded';
+        httpStatus = ok ? 200 : 500;
+        errMsg = res.error || null;
+        await createOrUpdateAttempt(supaEnv, att.id, {
+          status: ok ? 'succeeded' : 'dead_lettered',
+          attempt_count: Number(att.attempt_count || 1) + 1,
+          http_status: httpStatus,
+          error_message: errMsg,
+          delivered_at: ok ? new Date().toISOString() : null,
+        });
+      } else {
+        continue;
+      }
+    } catch (err) {
+      ok = false;
+      httpStatus = null;
+      errMsg = String(err?.message || 'DLQ replay error').slice(0, 300);
+      await createOrUpdateAttempt(supaEnv, att.id, {
+        status: 'dead_lettered',
+        attempt_count: Number(att.attempt_count || 1) + 1,
+        error_message: errMsg,
+      });
+    }
+
+    const tracker = contiguousByDest.get(dest.id) || {
+      dest,
+      highestContiguous: Number(dest.last_delivered_cursor || 0),
+      blocked: false,
+      anySucceeded: false,
+    };
+
+    if (ok) {
+      succeeded += 1;
+      tracker.anySucceeded = true;
+      if (!tracker.blocked && maxCursorForAttempt > tracker.highestContiguous) {
+        tracker.highestContiguous = maxCursorForAttempt;
+      }
+    } else {
+      failed += 1;
+      tracker.blocked = true;
+    }
+    contiguousByDest.set(dest.id, tracker);
+
     details.push({
       attempt_id: att.id,
       destination: dest.name,
-      cursor_id: ev.cursor_id,
-      ok: res.ok,
-      http_status: res.status,
-      error: res.error || null,
+      type: dest.destination_type,
+      events_replayed: evRows.length,
+      max_cursor_id: maxCursorForAttempt,
+      ok,
+      http_status: httpStatus,
+      error: errMsg,
     });
+  }
+
+  // Advance destination cursors contiguously for all replayed destinations
+  if (!dryRun) {
+    for (const tracker of contiguousByDest.values()) {
+      await updateDestinationStatus(supaEnv, tracker.dest.id, {
+        last_delivered_cursor: tracker.highestContiguous,
+        last_status: !tracker.blocked ? 'succeeded' : tracker.anySucceeded ? 'partial_failure' : 'failed',
+        ...(tracker.anySucceeded ? { last_delivered_at: new Date().toISOString() } : {}),
+      });
+    }
+    if (failed > 0) {
+      await sendOpsAlert({
+        severity: 'error',
+        title: `DLQ Replay Partial Failure (${failed} remaining)`,
+        tenantId,
+        summary: `Replayed ${details.length} dead-lettered attempts: ${succeeded} succeeded, ${failed} still failing.`,
+        details: details.filter((d) => !d.ok).slice(0, 5),
+      }).catch(() => {});
+    }
   }
 
   console.log(
@@ -1565,6 +1885,7 @@ async function main() {
           runId,
           runDir,
           cred,
+          workspace,
           whiteLabel,
           dryRun,
         });
@@ -1579,6 +1900,7 @@ async function main() {
           runId,
           runDir,
           cred,
+          workspace,
           whiteLabel,
           dryRun,
         });
@@ -1624,6 +1946,13 @@ async function main() {
     await supabaseRest(supaEnv, 'PATCH', `sync_runs?id=eq.${encodeURIComponent(runId)}`, {
       body: { status: 'partial_delivery_failure' },
       prefer: 'return=minimal',
+    }).catch(() => {});
+    await sendOpsAlert({
+      severity: 'error',
+      title: `Delivery Dispatch Failure (${tenantId})`,
+      tenantId,
+      summary: `${results.filter((r) => r.status === 'failed' || r.status === 'partial_failure').length} destination(s) failed during run ${runId}.`,
+      details: results.filter((r) => r.status === 'failed' || r.status === 'partial_failure'),
     }).catch(() => {});
   }
 

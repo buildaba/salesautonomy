@@ -10,7 +10,7 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError } from 'n8n-workflow';
 
-const DEFAULT_BASE_URL = 'https://salesautonomy.com';
+const DEFAULT_BASE_URL = 'https://www.salesautonomy.com';
 
 function normalizeBaseUrl(rawUrl: unknown): string {
 	const value = typeof rawUrl === 'string' ? rawUrl.trim() : '';

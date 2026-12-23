@@ -253,6 +253,21 @@ export function VerticalCatalogBuilder() {
                       <span className="inline-block px-2.5 py-1 rounded-md bg-[#f0eee6] border border-black/[0.08] text-xs font-medium text-[#141413]">
                         {item.badge}
                       </span>
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-medium border ${
+                          item.readiness === 'ready'
+                            ? 'bg-[#ecfdf5] border-[#a7f3d0] text-[#065f46]'
+                            : item.readiness === 'pilot_scope'
+                              ? 'bg-[#faf9f5] border-black/12 text-[#5c5852]'
+                              : 'bg-[#fef3c7]/70 border-[#fde68a] text-[#92400e]'
+                        }`}
+                      >
+                        {item.readiness === 'ready'
+                          ? 'Ready · 5–7 Days'
+                          : item.readiness === 'pilot_scope'
+                            ? 'Pilot Scope · 7–10 Days'
+                            : 'Custom Scope · 14–21 Days'}
+                      </span>
                       {isSelected && (
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#141413] text-[#faf9f5] text-[11px] font-medium">
                           <Check className="w-3 h-3" />

@@ -64,7 +64,9 @@ export default function ClientConnectPage() {
     message: string;
     signingSecret?: string;
     provider: ProviderId;
+    linkLocked: boolean;
   } | null>(null);
+  const [locking, setLocking] = useState(false);
   const [copiedSecret, setCopiedSecret] = useState(false);
 
   useEffect(() => {
@@ -137,10 +139,24 @@ export default function ClientConnectPage() {
       const data = await res.json();
 
       if (action === "save" && res.ok && data.saved) {
+        const nextConnected = Array.isArray(data.connected_providers)
+          ? (data.connected_providers as string[])
+          : [provider];
+        setWorkspace((prev) =>
+          prev
+            ? {
+                ...prev,
+                already_connected: Array.from(
+                  new Set([...(prev.already_connected || []), ...nextConnected]),
+                ),
+              }
+            : prev,
+        );
         setSavedResult({
           message: data.message,
           signingSecret: data.signing_secret,
           provider,
+          linkLocked: Boolean(data.link_locked),
         });
       } else {
         setTestResult({
@@ -156,6 +172,30 @@ export default function ClientConnectPage() {
     } finally {
       setTesting(false);
       setSaving(false);
+    }
+  }
+
+  async function lockSetupLink() {
+    setLocking(true);
+    try {
+      const res = await fetch(`/api/connect/${encodeURIComponent(token)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "lock" }),
+      });
+      if (res.ok) {
+        setSavedResult((prev) =>
+          prev
+            ? { ...prev, linkLocked: true, message: "All connections saved and your setup link is locked." }
+            : {
+                message: "All connections saved and your setup link is locked.",
+                provider,
+                linkLocked: true,
+              },
+        );
+      }
+    } finally {
+      setLocking(false);
     }
   }
 
@@ -240,9 +280,32 @@ export default function ClientConnectPage() {
               </div>
             )}
 
-            <p className="text-xs text-[#6b665e] mt-6">
-              You can close this tab. Your database is ready to sync automatically.
-            </p>
+            {!savedResult.linkLocked ? (
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSavedResult(null);
+                    setTestResult(null);
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-[#141413] hover:bg-[#2a2927] text-[#faf9f5] text-xs sm:text-sm font-medium transition-colors cursor-pointer"
+                >
+                  Connect Another Destination (e.g. Clay + CRM)
+                </button>
+                <button
+                  type="button"
+                  disabled={locking}
+                  onClick={() => void lockSetupLink()}
+                  className="px-4 py-2.5 rounded-xl bg-[#faf9f5] hover:bg-[#f0eee6] border border-black/15 text-[#141413] text-xs sm:text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {locking ? "Locking link..." : "Finish & Lock Setup Link"}
+                </button>
+              </div>
+            ) : (
+              <p className="text-xs text-[#6b665e] mt-6">
+                You can close this tab. Your database is ready to sync automatically.
+              </p>
+            )}
           </div>
         )}
 
@@ -263,6 +326,7 @@ export default function ClientConnectPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {visibleTabs.map((tab) => {
                 const active = provider === tab.id;
+                const isConnected = workspace.already_connected?.includes(tab.id);
                 return (
                   <button
                     key={tab.id}
@@ -277,13 +341,22 @@ export default function ClientConnectPage() {
                         : "bg-white text-[#141413] border-black/10 hover:border-black/25"
                     }`}
                   >
-                    <div className="text-xs font-medium">{tab.label}</div>
+                    <div className="flex items-center justify-between gap-1 text-xs font-medium">
+                      <span>{tab.label}</span>
+                      {isConnected && (
+                        <CheckCircle2
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            active ? "text-[#86efac]" : "text-[#2e6f40]"
+                          }`}
+                        />
+                      )}
+                    </div>
                     <div
                       className={`text-[11px] mt-0.5 ${
                         active ? "text-white/70" : "text-[#6b665e]"
                       }`}
                     >
-                      {tab.timeHint}
+                      {isConnected ? "Connected · Update" : tab.timeHint}
                     </div>
                   </button>
                 );

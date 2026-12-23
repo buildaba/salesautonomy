@@ -100,6 +100,139 @@ const SKIP_COHERENCE_TOKENS = new Set([
   'LLC', 'INC', 'CORP', 'PLLC', 'PC', 'PA', 'THE', 'AND', 'FOR', 'OF', 'CENTER', 'CLINIC', 'HEALTH', 'CARE', 'SERVICES', 'GROUP',
 ]);
 
+// P0 deterministic hospital, university health system & national mega-chain exclusion patterns
+export const EXCLUDED_HOSPITAL_TAXONOMY_PREFIXES = [
+  '282N', // General Acute Care Hospital
+  '281P', // Chronic Disease Hospital
+  '283Q', // Psychiatric Hospital
+  '2843', // Special Hospital
+  '2865', // Military Hospital
+  '2873', // Christian Science Sanitorium
+  '273R', // Psychiatric Hospital Unit
+  '273Y', // Rehabilitation Hospital Unit
+];
+
+export const EXCLUDED_HOSPITAL_NAME_RE = new RegExp(
+  [
+    '\\bhospital\\b',
+    '\\bhospitals\\b',
+    '\\bhealth\\s+system\\b',
+    '\\bmedical\\s+center\\b',
+    '\\buniversity\\s+(?:health|medical|affiliated|physicians|hospital)\\b',
+    '\\badventhealth\\b',
+    '\\badventist\\s+health\\b',
+    '\\bduke\\s+(?:health|university)\\b',
+    '\\batrium\\s+health\\b',
+    '\\bhca\\s+(?:health|healthcare|florida|houston|midwest|mountain|virginia)\\b',
+    '\\bmayo\\s+clinic\\b',
+    '\\bcleveland\\s+clinic\\b',
+    '\\bkaiser\\s+(?:permanente|foundation)\\b',
+    '\\bascension\\s+(?:health|medical|st\\.)\\b',
+    '\\bcommonspirit\\b',
+    '\\bcatholic\\s+health\\b',
+    '\\bchristus\\s+(?:health|spohn|santa|st\\.)\\b',
+    '\\bprovidence\\s+(?:health|st\\.|medical|urgent)\\b',
+    '\\bbanner\\s+(?:health|urgent|medical|physicians)\\b',
+    '\\bintermountain\\s+(?:health|healthcare|medical)\\b',
+    '\\bsutter\\s+(?:health|medical|pacific)\\b',
+    '\\bbaylor\\s+scott\\b',
+    '\\bnorthwell\\s+health\\b',
+    '\\bmount\\s+sinai\\b',
+    '\\bnyu\\s+langone\\b',
+    '\\bmass\\s+general\\b',
+    '\\bbrigham\\s+and\\s+women\\b',
+    '\\bupmc\\b',
+    '\\bnovant\\s+(?:health|medical)\\b',
+    '\\bsentara\\b',
+    '\\bcorewell\\s+health\\b',
+    '\\bspectrum\\s+health\\b',
+    '\\bhenry\\s+ford\\s+health\\b',
+    '\\bjohns\\s+hopkins\\b',
+    '\\bcedars[- ]sinai\\b',
+    '\\bstanford\\s+health\\b',
+    '\\bucla\\s+health\\b',
+    '\\bmemorial\\s+hermann\\b',
+    '\\btexas\\s+health\\s+(?:physicians|resources|presbyterian|harris)\\b',
+    '\\bmercy\\s+(?:health|clinic|medical|urgent)\\b',
+    '\\bpiedmont\\s+(?:healthcare|health|physicians|urgent)\\b',
+    '\\bwellstar\\b',
+    '\\bgeisinger\\b',
+    '\\bmedstar\\b',
+    '\\bhackensack\\s+meridian\\b',
+    '\\brwjbarnabas\\b',
+    '\\bsharp\\s+(?:health|rees|memorial)\\b',
+    '\\bscripps\\s+(?:health|clinic|coastal)\\b',
+    '\\binova\\s+(?:health|medical|urgent)\\b',
+    '\\bochsner\\b',
+    '\\bemory\\s+(?:healthcare|clinic|university)\\b',
+    '\\bvanderbilt\\s+(?:university|health|medical)\\b',
+    '\\btrinity\\s+health\\b',
+    '\\bbon\\s+secours\\b',
+    '\\bssm\\s+health\\b',
+    '\\badvocate\\s+(?:health|aurora|medical)\\b',
+    '\\baurora\\s+health\\b',
+    '\\ballina\\s+health\\b',
+    '\\bhealthpartners\\b',
+    '\\bsanford\\s+(?:health|clinic)\\b',
+    '\\bveterans\\s+affairs\\b',
+    '\\bcounty\\s+(?:health|hospital|department)\\b',
+    '\\bbon\\s+secours\\b',
+    '\\btrinity\\s+health\\b',
+    '\\btenet\\s+health\\b',
+    '\\bva\\s+medical\\b',
+    '\\bveterans\\s+affairs\\b',
+    '\\bdepartment\\s+of\\s+(?:health|veterans)\\b',
+    '\\bcounty\\s+health\\b',
+    '\\bpublic\\s+health\\s+(?:department|district)\\b',
+    '\\bchildren\'?s\\s+hospital\\b',
+    '\\bshriners\\b',
+    '\\bmethodist\\s+(?:health|hospital)\\b',
+    '\\bbaptist\\s+(?:health|hospital)\\b',
+    '\\bsaint\\s+lukes?\\s+health\\b',
+    '\\bwellstar\\b',
+    '\\bgeisinger\\b',
+    '\\bochsner\\b',
+    '\\bintermountain\\b',
+    '\\buchealth\\b',
+    '\\bprisma\\s+health\\b',
+    '\\borlando\\s+health\\b',
+    '\\btexas\\s+health\\s+resources\\b',
+    '\\bhenry\\s+ford\\s+health\\b',
+    '\\bspectrum\\s+health\\b',
+    '\\binova\\s+health\\b',
+    '\\bchristus\\s+health\\b',
+    '\\bsanford\\s+health\\b',
+    '\\bavera\\s+health\\b',
+    '\\bfairview\\s+health\\b',
+    '\\ballina\\s+health\\b',
+    '\\bmulticare\\s+health\\b',
+    '\\bpeacehealth\\b',
+    '\\bfranciscan\\s+health\\b',
+    '\\bpenn\\s+medicine\\b',
+    '\\bjefferson\\s+health\\b',
+    '\\btemple\\s+health\\b',
+    '\\bmedstar\\s+health\\b',
+    '\\bemory\\s+healthcare\\b',
+    '\\bpiedmont\\s+healthcare\\b',
+    '\\buab\\s+health\\b',
+    '\\bvanderbilt\\s+(?:health|university)\\b',
+    '\\bohs?u\\s+health\\b',
+    '\\bamerican\\s+current\\s+care\\b',
+    '\\bconcentra\\b',
+  ].join('|'),
+  'i',
+);
+
+export function isExcludedHospitalSystem(orgName, taxonomyCode = '') {
+  const code = String(taxonomyCode || '').trim().toUpperCase();
+  if (code && EXCLUDED_HOSPITAL_TAXONOMY_PREFIXES.some((p) => code.startsWith(p))) {
+    return true;
+  }
+  const name = String(orgName || '').trim();
+  if (!name) return false;
+  return EXCLUDED_HOSPITAL_NAME_RE.test(name);
+}
+
 function normPhone(p) {
   let d = String(p || '').replace(/\D/g, '');
   if (d.length === 11 && d.startsWith('1')) d = d.slice(1);
@@ -128,9 +261,15 @@ function normLegalStem(s) {
     .join(' ');
 }
 
-function pickCleanParentName(names) {
-  const sorted = [...names].sort((a, b) => a.length - b.length);
-  return titleCase(sorted[0]);
+/**
+ * Picks a deterministic, stable display parent name anchored on the oldest (founding)
+ * clinic registration rather than shortest string (so opening a shorter-named clinic
+ * never mutates the display name or external_account_id across weekly runs).
+ */
+function pickStableParentName(sortedNewestFirst) {
+  if (!Array.isArray(sortedNewestFirst) || sortedNewestFirst.length === 0) return '';
+  const oldest = sortedNewestFirst[sortedNewestFirst.length - 1];
+  return titleCase(oldest.orgName || sortedNewestFirst[0].orgName);
 }
 
 /**
@@ -374,6 +513,8 @@ export async function ingestFromNppesCsv({
   states = null,
   queries = DEFAULT_TAXONOMIES,
   allTaxonomies = false,
+  includeHospitals = false,
+  allowMissingAo = false,
 }) {
   const resolved = path.resolve(csvPath);
   if (!fs.existsSync(resolved)) {
@@ -503,7 +644,8 @@ export async function ingestFromNppesCsv({
     const aoFirst = idx.aoFirst >= 0 ? String(cols[idx.aoFirst] || '').trim() : '';
     const aoLast = idx.aoLast >= 0 ? String(cols[idx.aoLast] || '').trim() : '';
     const aoPhone = idx.aoPhone >= 0 ? normPhone(cols[idx.aoPhone]) : '';
-    if (!aoFirst || !aoLast || !aoPhone) continue;
+    const hasAo = Boolean(aoFirst && aoLast && aoPhone);
+    if (!hasAo && !allowMissingAo) continue;
 
     // Pick primary taxonomy (or first populated taxonomy slot)
     let primaryCode = '';
@@ -552,7 +694,11 @@ export async function ingestFromNppesCsv({
       if (!matchedQuery) continue;
     }
 
-    const rollupKey = `${normText(`${aoFirst} ${aoLast}`)}::${aoPhone}`;
+    if (!includeHospitals && isExcludedHospitalSystem(orgName, primaryCode)) continue;
+
+    const rollupKey = hasAo
+      ? `${normText(`${aoFirst} ${aoLast}`)}::${aoPhone}`
+      : `stem::${normLegalStem(orgName)}::${state}`;
     const rollupHash = computeRollupHash(rollupKey);
 
     allOrgs.set(npi, {
@@ -578,11 +724,18 @@ export async function ingestFromNppesCsv({
  */
 export function buildParentGroups(
   allOrgs,
-  { minSites = 2, priorSnapshot = null, referenceDate = new Date() } = {},
+  {
+    minSites = 2,
+    priorSnapshot = null,
+    referenceDate = new Date(),
+    includeHospitals = false,
+    minCoherence = 0.35,
+  } = {},
 ) {
   // Deterministic parent rollup by one-way rollup_hash (zero raw PII stored)
   const clusters = new Map();
   for (const rec of allOrgs.values()) {
+    if (!includeHospitals && isExcludedHospitalSystem(rec.orgName, rec.taxonomyCode)) continue;
     if (!clusters.has(rec.rollupHash)) clusters.set(rec.rollupHash, []);
     clusters.get(rec.rollupHash).push(rec);
   }
@@ -603,27 +756,33 @@ export function buildParentGroups(
     const members = [...memberMap.values()];
     if (members.length < minSites) continue;
 
-    const sorted = [...members].sort((a, b) => (b.enumerationDate || '').localeCompare(a.enumerationDate || ''));
-    // Guard against third-party billing agencies by checking brand token coherence
+    const sorted = [...members].sort(
+      (a, b) =>
+        (b.enumerationDate || '').localeCompare(a.enumerationDate || '') ||
+        String(a.npi).localeCompare(String(b.npi)),
+    );
+    // Guard against third-party billing agencies while keeping legitimate multi-brand MSOs
+    const distinctRollupHashes = new Set(members.map((m) => m.rollupHash));
     const anchorTokens = new Set(
       normText(sorted[0].orgName)
         .split(' ')
         .filter((w) => w.length > 2 && !SKIP_COHERENCE_TOKENS.has(w)),
     );
-    if (anchorTokens.size > 0) {
+    if (anchorTokens.size > 0 && distinctRollupHashes.size > 1) {
       const coherent = members.filter((m) =>
         normText(m.orgName)
           .split(' ')
           .some((t) => anchorTokens.has(t)),
       ).length;
-      if (coherent / members.length < 0.5) continue;
+      if (coherent / members.length < minCoherence) continue;
     }
 
     const operatingStates = [...new Set(members.map((m) => m.state))].sort();
     const hq = sorted[sorted.length - 1];
     const newestOpening = sorted[0].enumerationDate || '';
     const oldestOpening = hq.enumerationDate || '';
-    const parentName = pickCleanParentName(members.map((m) => m.orgName));
+    const parentName = pickStableParentName(sorted);
+    if (!includeHospitals && isExcludedHospitalSystem(parentName, sorted[0].taxonomyCode)) continue;
 
     // Majority specialty across linked clinics
     const catCounts = new Map();
@@ -686,6 +845,7 @@ export function buildParentGroups(
     }
 
     groups.push({
+      external_account_id: `sa_nppes_${clusterRollupHash}`,
       company_name: parentName,
       domain: '',
       city: titleCase(hq.city),
@@ -752,6 +912,9 @@ async function main() {
   const limit = Math.max(1, Number.parseInt(String(args.limit || '50'), 10) || 50);
   const maxPerQuery = Math.max(1, Number.parseInt(String(args['max-per-query'] || '600'), 10) || 600);
   const allTaxonomies = Boolean(args['all-taxonomies']);
+  const includeHospitals = Boolean(args['include-hospitals']);
+  const allowMissingAo = Boolean(args['allow-missing-ao']);
+  const minCoherence = args['min-coherence'] !== undefined ? Number(args['min-coherence']) : 0.35;
   const priorSnapshot = args['prior-snapshot'] ? loadPriorSnapshot(String(args['prior-snapshot'])) : null;
 
   let allOrgs = new Map();
@@ -763,6 +926,8 @@ async function main() {
       states,
       queries,
       allTaxonomies,
+      includeHospitals,
+      allowMissingAo,
     });
     allOrgs = bulk.allOrgs;
     csvRowsScanned = bulk.rowsScanned;
@@ -787,7 +952,8 @@ async function main() {
               const aoFirst = String(basic.authorized_official_first_name || '').trim();
               const aoLast = String(basic.authorized_official_last_name || '').trim();
               const aoPhone = normPhone(basic.authorized_official_telephone_number);
-              if (!npi || !orgName || !aoFirst || !aoLast || !aoPhone) continue;
+              const hasAo = Boolean(aoFirst && aoLast && aoPhone);
+              if (!npi || !orgName || (!hasAo && !allowMissingAo)) continue;
 
               const addrs = r.addresses || [];
               const loc = addrs.find((a) => a.address_purpose === 'LOCATION') || addrs[0] || {};
@@ -797,9 +963,12 @@ async function main() {
 
               const taxes = r.taxonomies || [];
               const primaryTax = taxes.find((x) => x.primary) || taxes[0] || {};
+              if (!includeHospitals && isExcludedHospitalSystem(orgName, primaryTax.code || '')) continue;
 
               // Transient officer rollup key hashed immediately — never persisted
-              const rollupKey = `${normText(`${aoFirst} ${aoLast}`)}::${aoPhone}`;
+              const rollupKey = hasAo
+                ? `${normText(`${aoFirst} ${aoLast}`)}::${aoPhone}`
+                : `stem::${normLegalStem(orgName)}::${state}`;
               const rollupHash = computeRollupHash(rollupKey);
 
               allOrgs.set(npi, {
@@ -832,10 +1001,13 @@ async function main() {
     minSites,
     priorSnapshot,
     referenceDate: new Date(),
+    includeHospitals,
+    minCoherence,
   });
 
   const selected = groups.slice(0, limit);
   const headers = [
+    'external_account_id',
     'company_name',
     'domain',
     'city',

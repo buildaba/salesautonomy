@@ -48,8 +48,13 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/pilot",
+        destination: "/start",
+        permanent: true,
+      },
+      {
         source: "/hire/apply",
-        destination: "/pilot",
+        destination: "/start",
         permanent: true,
       },
       {
@@ -59,7 +64,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/academy/apply",
-        destination: "/pilot",
+        destination: "/start",
         permanent: true,
       },
       {

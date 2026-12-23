@@ -13,13 +13,13 @@ Send net-new accounts, Monday updates, disqualifications, and signals directly t
 
 ### Register & Test Any Webhook (2 Minutes)
 
-1. Register your destination URL via `POST https://salesautonomy.com/api/v1/webhooks` using header `x-api-key: sa_live_YOUR_KEY`.
+1. Register your destination URL via `POST https://www.salesautonomy.com/api/v1/webhooks` using header `x-api-key: sa_live_YOUR_KEY`.
 2. Choose your `payload_mode`:
    - `flat_record`: One flat JSON object per event. Best for **Clay**, **Zapier**, and **Make**.
    - `envelope_single`: Structured event wrapper with metadata + `account` object. Best for custom apps and **n8n**.
    - `envelope_batch`: Batched event array for high-volume listeners.
 3. Save the returned `whsec_...` signing secret right away. We show it only once.
-4. Call `POST https://salesautonomy.com/api/v1/webhooks/:id/test` to send one instant signed event so your tool captures every column automatically.
+4. Call `POST https://www.salesautonomy.com/api/v1/webhooks/:id/test` to send one instant signed event so your tool captures every column automatically.
 
 ### Webhook Security & Routing Headers
 
@@ -36,8 +36,8 @@ Agencies can override the header prefix (for example, `X-Webhook-*`) for white-l
 
 - **Clay (Monitor Webhook + On-Demand Lookup):**
   - **Weekly Push:** Create a blank table, click **Add Source -> Monitor Webhook**, register it in `flat_record` mode, and fire `/test`. Clay builds every column automatically.
-  - **On-Demand Lookup:** Add an **HTTP API** column calling `GET https://salesautonomy.com/api/v1/accounts/lookup?domain={{Domain}}` with header `x-api-key: sa_live_YOUR_KEY`.
-  - **Batch Lookup:** Call `POST https://salesautonomy.com/api/v1/accounts/lookup` with `{"domains": ["acme.com", ...]}` (up to 100 domains per call).
+  - **On-Demand Lookup:** Add an **HTTP API** column calling `GET https://www.salesautonomy.com/api/v1/accounts/lookup?domain={{Domain}}` with header `x-api-key: sa_live_YOUR_KEY`.
+  - **Batch Lookup:** Call `POST https://www.salesautonomy.com/api/v1/accounts/lookup` with `{"domains": ["acme.com", ...]}` (up to 100 domains per call).
   - Copy exact response paths (`account.account_id`, `account.parent_company`, `account.raw_fact`, `account.enrichment_ready.target_buyer_titles`) from [clay_http_lookup_template.json](./clay_http_lookup_template.json).
 - **n8n (Import & Go):**
   - Real-time push router with HMAC + 5-minute replay check: [monday_webhook_router.json](./templates/n8n/monday_webhook_router.json).
@@ -91,7 +91,7 @@ Every workspace includes a private `sa_live_...` API key.
 > [!NOTE]
 > Auth is header-only: pass `x-api-key: sa_live_YOUR_KEY` or `Authorization: Bearer sa_live_YOUR_KEY`. Query parameter `?api_key=` is disabled.
 
-### REST API Base URL: `https://salesautonomy.com/api/v1`
+### REST API Base URL: `https://www.salesautonomy.com/api/v1`
 
 | Endpoint | Purpose |
 | :--- | :--- |
@@ -123,7 +123,7 @@ The script upserts rows by `account_id` in Column A and writes only columns A–
 
 Query your verified corporate database in plain English inside Claude Desktop, Cursor, or any MCP client.
 
-- **MCP Endpoint:** `https://salesautonomy.com/api/mcp`
+- **MCP Endpoint:** `https://www.salesautonomy.com/api/mcp`
 - **Auth Header:** `x-api-key: sa_live_YOUR_KEY`
 
 ### Available MCP Tools
@@ -141,7 +141,7 @@ Example MCP client config:
 {
   "mcpServers": {
     "sales-autonomy": {
-      "url": "https://salesautonomy.com/api/mcp",
+      "url": "https://www.salesautonomy.com/api/mcp",
       "headers": {
         "x-api-key": "sa_live_YOUR_KEY"
       }

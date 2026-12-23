@@ -115,7 +115,7 @@ export async function POST(
         },
         raw_fact: 'Synthetic webhook test payload with zero personal data.',
         fit_rule_passed: 'Passed Sales Autonomy webhook delivery verification test.',
-        source_url: 'https://salesautonomy.com/api/v1/openapi.json',
+        source_url: 'https://www.salesautonomy.com/api/v1/openapi.json',
         confidence_status: 'verified',
         record_status: 'active',
         priority_score: 90,

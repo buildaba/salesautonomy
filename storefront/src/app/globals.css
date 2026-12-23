@@ -3,20 +3,20 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-paper: #faf9f5;
-  --color-sand: #f0eee6;
-  --color-sand-deep: #e6e2d6;
-  --color-ink: #141413;
-  --color-ink-muted: #5c5852;
-  --color-forest: #2e6f40;
+  --color-paper: #f6f4ef;
+  --color-sand: #edeae2;
+  --color-sand-deep: #e3ded3;
+  --color-ink: #1e1c1a;
+  --color-ink-muted: #5a564f;
+  --color-bronze: #945b3a;
 
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
 }
 
 :root {
-  --background: #faf9f5;
-  --foreground: #141413;
+  --background: #f6f4ef;
+  --foreground: #1e1c1a;
 }
 
 html {
@@ -39,19 +39,19 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #faf9f5;
+  background: #f6f4ef;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(20, 20, 19, 0.16);
+  background: rgba(30, 28, 26, 0.16);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(20, 20, 19, 0.3);
+  background: rgba(30, 28, 26, 0.3);
 }
 
 .paper-grain {
-  background-image: radial-gradient(rgba(20, 20, 19, 0.028) 1px, transparent 0);
+  background-image: radial-gradient(rgba(30, 28, 26, 0.025) 1px, transparent 0);
   background-size: 24px 24px;
 }

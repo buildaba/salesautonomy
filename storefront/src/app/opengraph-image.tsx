@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 
-export const alt = "sales autonomy — Own the custom account data other providers miss.";
+export const alt = "sales autonomy | Build a sales engine you actually own.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -25,10 +25,10 @@ async function loadOgFonts() {
 }
 
 const PROMISES = [
-  "Start at $999 / $2,500",
-  "Zero Cold Sales Calls",
-  "Live Signals in 7 Days",
-  "CRM · Clay · API · MCP",
+  "Target Market Database",
+  "Outbound Engine",
+  "Website & Paid Funnel",
+  "Custom AI Workflows",
 ];
 
 export default async function Image() {
@@ -43,12 +43,12 @@ export default async function Image() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          backgroundColor: "#faf9f5",
+          backgroundColor: "#f6f4ef",
           backgroundImage:
-            "radial-gradient(circle at 50% -10%, rgba(46, 111, 64, 0.10) 0%, rgba(250, 249, 245, 0) 62%)",
+            "radial-gradient(circle at 50% -10%, rgba(148, 91, 58, 0.10) 0%, rgba(246, 244, 239, 0) 62%)",
           padding: "56px 72px 52px 72px",
           fontFamily: "Inter",
-          color: "#141413",
+          color: "#1e1c1a",
           position: "relative",
         }}
       >
@@ -81,11 +81,11 @@ export default async function Image() {
                 width: "40px",
                 height: "40px",
                 borderRadius: "10px",
-                backgroundColor: "#141413",
+                backgroundColor: "#211f1d",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                color: "#faf9f5",
+                color: "#f6f4ef",
                 fontFamily: "Newsreader",
                 fontWeight: 500,
                 fontSize: "23px",
@@ -127,7 +127,7 @@ export default async function Image() {
                 width: "8px",
                 height: "8px",
                 borderRadius: "999px",
-                backgroundColor: "#2e6f40",
+                backgroundColor: "#945b3a",
                 display: "flex",
               }}
             />
@@ -158,7 +158,7 @@ export default async function Image() {
               letterSpacing: "0.005em",
             }}
           >
-            Executive Market Diagnostics · 4 Slots Per Month
+            Owned Revenue Systems for B2B Teams
           </div>
 
           {/* Primary Hero Headline in Newsreader Display Medium */}
@@ -174,7 +174,7 @@ export default async function Image() {
               marginBottom: "22px",
             }}
           >
-            Own the custom account data other providers miss.
+            Build a sales engine you actually own.
           </div>
 
           {/* Hero Subheadline in Inter Regular */}
@@ -189,8 +189,8 @@ export default async function Image() {
               letterSpacing: "-0.012em",
             }}
           >
-            Built from scratch for your market, continuously enriched, and synced weekly to your
-            source of truth.
+            Target market data, outbound pipeline, conversion websites and paid ads, and custom AI
+            workflows built inside accounts you own.
           </div>
         </div>
 
@@ -219,10 +219,10 @@ export default async function Image() {
               }}
             >
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <circle cx="10" cy="10" r="10" fill="rgba(46, 111, 64, 0.12)" />
+                <circle cx="10" cy="10" r="10" fill="rgba(148, 91, 58, 0.14)" />
                 <path
                   d="M6.2 10.3L8.7 12.8L13.9 7.4"
-                  stroke="#2e6f40"
+                  stroke="#945b3a"
                   strokeWidth="2.1"
                   strokeLinecap="round"
                   strokeLinejoin="round"

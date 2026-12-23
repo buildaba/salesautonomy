@@ -1,0 +1,119 @@
+{
+  "name": "Sales Autonomy — 1-Click BYOK Contact Enrichment Waterfall",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1-Click BYOK Waterfall Setup\n1. Add your **Sales Autonomy API** credential (`https://www.salesautonomy.com` + `sa_live_...`).\n2. Add your own **LeadMagic / Apollo / ZeroBounce** API keys in n8n Environment Variables (`BYOK_LEADMAGIC_KEY`, `BYOK_ZEROBOUNCE_KEY`).\n3. Activate this workflow. Sales Autonomy supplies corporate entities only; contact lookups run strictly in your own n8n workspace under CCPA § 1798.140(ag).",
+        "height": 190,
+        "width": 520
+      },
+      "id": "note-byok-setup",
+      "name": "BYOK Setup Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 100]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "weeks", "triggerAtDay": [1], "triggerAtHour": 8 }]
+        }
+      },
+      "id": "cron-monday-byok",
+      "name": "Monday 8AM Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 360]
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst lastCursor = Number(staticData.lastCursor || 0);\nreturn [{ json: { last_cursor: Number.isFinite(lastCursor) ? lastCursor : 0 } }];"
+      },
+      "id": "code-load-cursor",
+      "name": "Load Saved Cursor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [380, 360]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.salesautonomy.com/api/v1/sync/changes?after_cursor={{ $json.last_cursor }}&limit=100",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "x-api-key", "value": "={{ $env.SALES_AUTONOMY_API_KEY }}" }
+          ]
+        }
+      },
+      "id": "http-pull-deltas",
+      "name": "Pull Weekly Corporate Deltas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [600, 360]
+    },
+    {
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst events = Array.isArray(resp.events) ? resp.events : [];\nif (resp.next_cursor) {\n  $getWorkflowStaticData('global').lastCursor = resp.next_cursor;\n}\nreturn events\n  .filter((ev) => {\n    const p = ev.payload || {};\n    return p.record_status === 'active' && Boolean(p.domain) && Number(p.priority_score || 0) >= 70;\n  })\n  .map((ev) => ({\n    json: {\n      cursor_id: ev.cursor_id,\n      event_type: ev.event_type,\n      account_id: ev.external_account_id,\n      parent_company: ev.payload.parent_company,\n      domain: ev.payload.domain,\n      priority_score: ev.payload.priority_score,\n      signal_events: ev.payload.signal_events || [],\n      target_buyer_titles: (ev.payload.enrichment_ready && ev.payload.enrichment_ready.target_buyer_titles) || ev.payload.target_buyer_titles || [],\n      team_page_url: (ev.payload.enrichment_ready && ev.payload.enrichment_ready.team_page_url) || ev.payload.team_page_url || null,\n      raw_fact: ev.payload.raw_fact,\n      source_url: ev.payload.source_url,\n    },\n  }));"
+      },
+      "id": "code-filter-high-intent",
+      "name": "Filter High-Intent Active Accounts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 360]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.leadmagic.io/role-finder",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-API-Key", "value": "={{ $env.BYOK_LEADMAGIC_KEY }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ company_domain: $json.domain, job_title: ($json.target_buyer_titles && $json.target_buyer_titles[0]) || 'VP of Operations' }) }}"
+      },
+      "id": "http-byok-role-finder",
+      "name": "BYOK Contact Lookup (LeadMagic)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 360],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.zerobounce.net/v2/validate?api_key={{ $env.BYOK_ZEROBOUNCE_KEY }}&email={{ encodeURIComponent($json.email || '') }}",
+        "options": {}
+      },
+      "id": "http-byok-verify",
+      "name": "BYOK Verify Email (<2% Bounce Gate)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, 360],
+      "continueOnFail": true
+    }
+  ],
+  "connections": {
+    "Monday 8AM Schedule": {
+      "main": [[{ "node": "Load Saved Cursor", "type": "main", "index": 0 }]]
+    },
+    "Load Saved Cursor": {
+      "main": [[{ "node": "Pull Weekly Corporate Deltas", "type": "main", "index": 0 }]]
+    },
+    "Pull Weekly Corporate Deltas": {
+      "main": [[{ "node": "Filter High-Intent Active Accounts", "type": "main", "index": 0 }]]
+    },
+    "Filter High-Intent Active Accounts": {
+      "main": [[{ "node": "BYOK Contact Lookup (LeadMagic)", "type": "main", "index": 0 }]]
+    },
+    "BYOK Contact Lookup (LeadMagic)": {
+      "main": [[{ "node": "BYOK Verify Email (<2% Bounce Gate)", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

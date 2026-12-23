@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 const PIXEL_ID_RE = /^\d{5,25}$/;
 
 const MetaEventSchema = z.object({
-  eventName: z.enum(["PageView", "ViewContent", "InitiateCheckout", "Lead", "Purchase"]),
+  eventName: z.enum(["PageView", "ViewContent", "InitiateCheckout", "Lead", "Schedule", "Purchase"]),
   eventId: z.string().trim().min(1).max(128),
   value: z.number().min(0).max(10_000_000).optional(),
   currency: z.string().trim().length(3).optional(),

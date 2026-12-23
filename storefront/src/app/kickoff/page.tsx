@@ -25,8 +25,37 @@ const VERTICAL_OPTIONS = [
   "K-12 Schools & Web Tech",
   "Federal / GovCon Contractors",
   "Employer Benefits (Form 5500)",
+  "Industrial & Manufacturing (Custom Scope)",
+  "Multi-Unit Franchises (Custom Scope)",
   "Custom Niche Market",
 ];
+
+function matchVerticalOption(raw: string): string | null {
+  const q = raw.trim().toLowerCase();
+  if (!q) return null;
+  if (q.includes("health") || q.includes("clinic") || q.includes("dental")) return VERTICAL_OPTIONS[0];
+  if (q.includes("fleet") || q.includes("truck") || q.includes("freight")) return VERTICAL_OPTIONS[1];
+  if (q.includes("trade") || q.includes("permit") || q.includes("construct") || q.includes("hvac")) {
+    return VERTICAL_OPTIONS[2];
+  }
+  if (
+    q.includes("k12") ||
+    q.includes("k-12") ||
+    q.includes("school") ||
+    q.includes("edtech") ||
+    q.includes("tech-stack") ||
+    q.includes("web tech") ||
+    q.includes("ats")
+  ) {
+    return VERTICAL_OPTIONS[3];
+  }
+  if (q.includes("gov") || q.includes("federal") || q.includes("defense")) return VERTICAL_OPTIONS[4];
+  if (q.includes("benefit") || q.includes("5500") || q.includes("hr")) return VERTICAL_OPTIONS[5];
+  if (q.includes("industrial") || q.includes("manufactur")) return VERTICAL_OPTIONS[6];
+  if (q.includes("franchise") || q.includes("multi-unit")) return VERTICAL_OPTIONS[7];
+  if (q.includes("custom")) return VERTICAL_OPTIONS[8];
+  return null;
+}
 
 const EXCLUSION_PRESETS = [
   "Skip giant hospital & health systems",
@@ -102,9 +131,36 @@ function KickoffFormInner() {
   useEffect(() => {
     const comp = searchParams.get("company");
     const email = searchParams.get("email");
+    const vertParam = searchParams.get("vertical") || searchParams.get("niche");
+    const colsParam = searchParams.get("columns");
+    const stackParam = searchParams.get("stack");
+    const dreamParam = searchParams.get("dream");
     const conn = searchParams.get("connect");
     if (comp) setCompanyName((prev) => prev || comp);
     if (email) setContactEmail((prev) => prev || email);
+    if (vertParam) {
+      const matched = matchVerticalOption(vertParam);
+      if (matched) setVertical(matched);
+    }
+    if (colsParam) {
+      const parsedCols = colsParam
+        .split(colsParam.includes("|") ? "|" : ",")
+        .map((c) => c.trim())
+        .filter(Boolean)
+        .slice(0, 5);
+      if (parsedCols.length > 0) setColumns(parsedCols);
+    }
+    if (stackParam) {
+      const matchedStack = DELIVERY_STACKS.find(
+        (s) => s.toLowerCase().includes(stackParam.trim().toLowerCase()),
+      );
+      if (matchedStack) setDeliveryStack(matchedStack);
+    }
+    if (dreamParam) {
+      setCustomExclusionNote((prev) =>
+        prev ? prev : `Reference dream accounts from scoping: ${dreamParam.slice(0, 400)}`,
+      );
+    }
     if (conn) {
       // Strictly allow only same-origin /connect/... links (blocks phishing open redirects)
       if (conn.startsWith("/connect/") && !conn.startsWith("//")) {
@@ -202,7 +258,7 @@ function KickoffFormInner() {
           lockedColumns: columns,
           exclusions,
           customExclusionNote,
-          excludedDomains: parsedExcludedDomains,
+          excludedDomains: parsedExcludedDomains.slice(0, 500),
           deliveryStack,
           "cf-turnstile-response": turnstileToken,
         }),
@@ -519,6 +575,13 @@ function KickoffFormInner() {
                   placeholder="Paste customer domains (one per line or comma-separated) — e.g. concentra.com, actionbehavior.com"
                   className="w-full rounded-xl bg-[#faf9f5] border border-black/14 px-3.5 py-2.5 text-xs font-mono text-[#141413] focus:outline-none focus:border-[#141413]"
                 />
+                {parsedExcludedDomains.length > 500 && (
+                  <p className="text-xs text-[#92400e] bg-[#fef3c7] border border-[#fde68a] rounded-xl px-3 py-2">
+                    This form stores the first 500 customer domains right away. Email larger CRM
+                    suppression CSVs to <strong>ops@salesautonomy.com</strong> so we exclude your
+                    full customer list before your run starts.
+                  </p>
+                )}
               </div>
 
               <div>

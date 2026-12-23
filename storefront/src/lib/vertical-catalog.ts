@@ -19,9 +19,12 @@ export interface ScrapingCapability {
   description: string;
 }
 
+export type VerticalReadiness = 'ready' | 'pilot_scope' | 'custom_scope';
+
 export interface VerticalBlueprint {
   slug: string;
   category: Exclude<CatalogCategory, 'All'>;
+  readiness: VerticalReadiness;
   badge: string;
   title: string;
   whoBuys: string;
@@ -192,18 +195,6 @@ export const VERIFIED_COLUMNS: VerifiedColumnSpec[] = [
     hint: 'Upcoming contract renewal windows in the next 6–18 months.',
   },
   {
-    id: 'license_class',
-    label: 'Active State License Class',
-    group: 'Growth & Timing Signals',
-    hint: 'Verified state trade or professional license status and class.',
-  },
-  {
-    id: 'compliance_triggers',
-    label: 'Safety & Compliance Triggers',
-    group: 'Growth & Timing Signals',
-    hint: 'Recent facility inspections, safety updates, or regulatory filings.',
-  },
-  {
     id: 'ownership_shifts',
     label: 'Recent Acquisitions & Ownership Shifts',
     group: 'Growth & Timing Signals',
@@ -219,13 +210,14 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
   {
     slug: 'healthcare',
     category: 'Healthcare',
+    readiness: 'ready',
     badge: 'Multi-Location Healthcare',
     title: 'Independent medical, dental, and therapy groups',
     whoBuys: 'For healthcare SaaS, billing, compliance, ABA/therapy tools, and medical supply teams',
     vitals: {
       marketScale: '18,000+ independent multi-site groups',
       verifiedScope: 'Parent group · Site count · Ownership',
-      delivery: '5–7 days · Synced weekly',
+      delivery: '5–7 days · Day-7 Guarantee',
     },
     whatToolsMiss:
       'Generic lead exports list one 8-clinic practice 8 separate times under local LLC names and mix independent groups with national hospital chains.',
@@ -251,13 +243,14 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
   {
     slug: 'tech-stack',
     category: 'Education & Web',
+    readiness: 'pilot_scope',
     badge: 'Live Web & Tech-Stack Scans',
     title: 'K-12 school districts and niche employers by live software',
     whoBuys: 'For vertical SaaS, HR/recruiting platforms, edtech, and RevOps teams',
     vitals: {
       marketScale: '13,000+ districts & niche orgs',
       verifiedScope: 'Live software · Active status · Careers link',
-      delivery: '5–7 days · Synced weekly',
+      delivery: '7–10 days · Synced weekly',
     },
     whatToolsMiss:
       'Standard databases mislabel public districts, include closed organizations, and guess outdated HR or ATS tools from stale tags.',
@@ -283,77 +276,80 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
   {
     slug: 'trades',
     category: 'Trades & Industrial',
+    readiness: 'pilot_scope',
     badge: 'Commercial Trades & Permits',
     title: 'Commercial contractors and active expansion permits',
     whoBuys: 'For construction tech, equipment suppliers, commercial insurance, and field-service SaaS',
     vitals: {
       marketScale: '45,000+ commercial operators',
-      verifiedScope: 'License class · Commercial focus · Permits',
-      delivery: '5–7 days · Synced weekly',
+      verifiedScope: 'Commercial focus · Permits · Territory',
+      delivery: '7–10 days · Synced weekly',
     },
     whatToolsMiss:
       'Standard contact tools lump solo residential handymen together with 80-truck commercial HVAC, electrical, and roofing contractors.',
     mondayTrigger:
-      'Major-metro commercial facility files an expansion permit or licensed contractor opens a new branch territory.',
+      'Major-metro commercial facility files a $250K+ expansion permit or contractor expands service lines.',
     defaultColumns: [
-      'license_class',
       'commercial_focus',
       'metro_permits',
       'operating_territory',
+      'hiring_volume',
       'domain_leadership',
     ],
     customColumnExamples: [
       'Commercial vs. residential project focus',
-      'Active state trade license class',
       'Recent $250K+ commercial buildout permits',
       'Core trade lines (HVAC, electrical, roofing)',
+      'Field-service software detected on site',
       'Offers 24/7 dispatch or service contracts',
     ],
     starterPrompt:
-      'Licensed commercial HVAC, electrical, roofing, or mechanical contractors with multi-branch operations and recent commercial permits across major U.S. metros.',
+      'Commercial HVAC, electrical, roofing, or mechanical contractors with multi-branch operations and recent $250K+ commercial permits across major U.S. metros.',
   },
   {
     slug: 'fleets',
     category: 'Fleets & Franchises',
+    readiness: 'ready',
     badge: 'Regional Truck Fleets & Freight',
     title: 'Active commercial fleets and regional freight carriers',
     whoBuys: 'For telematics, fleet insurance, fuel/fintech, dispatch software, and commercial brokers',
     vitals: {
       marketScale: '30,000+ mid-size active fleets',
-      verifiedScope: 'Truck count · Cargo type · Safety triggers',
-      delivery: '5–7 days · Synced weekly',
+      verifiedScope: 'Truck count · Cargo type · Hazmat flag',
+      delivery: '5–7 days · Day-7 Guarantee',
     },
     whatToolsMiss:
-      'Generic lists mix single-truck owner-operators with 150-truck regional carriers and miss real fleet growth or safety events.',
+      'Generic lists mix single-truck owner-operators with 150-truck regional carriers and miss active DOT truck counts and cargo authority.',
     mondayTrigger:
-      'Regional carrier adds trucks, expands to new routes, or logs a new safety inspection.',
+      'Regional carrier adds trucks, updates DOT operating states, or opens active CDL driver hiring.',
     defaultColumns: [
       'fleet_unit_count',
       'operating_territory',
-      'compliance_triggers',
+      'hiring_volume',
       'ownership_shifts',
       'domain_leadership',
     ],
     customColumnExamples: [
-      'Active commercial trucks & drivers',
+      'Active commercial trucks & drivers (DOT)',
       'Freight niche & hazmat operating status',
-      'Recent safety or insurance renewal triggers',
       'Driver hiring portal or open CDL roles',
-      'Recent acquisitions or new terminal openings',
+      'Multi-state operating authority & terminals',
+      'Recent acquisitions or fleet expansion news',
     ],
     starterPrompt:
-      'Active regional commercial truck fleets (15–250 trucks) with verified operating status, fleet size, cargo focus, and recent growth or safety signals.',
+      'Active regional commercial truck fleets (15–250 trucks) with verified DOT power units, cargo focus, hazmat status, and live corporate domains.',
   },
   {
     slug: 'govcon',
     category: 'Gov & Benefits',
+    readiness: 'pilot_scope',
     badge: 'Federal & Public Contractors',
     title: 'Active government contractors with live awards and renewals',
     whoBuys: 'For govtech SaaS, cybersecurity compliance, proposal firms, and defense staffing teams',
     vitals: {
       marketScale: '60,000+ active award holders',
       verifiedScope: 'Award value · Expiring dates · Industry codes',
-      delivery: '5–7 days · Synced weekly',
+      delivery: '7–10 days · Synced weekly',
     },
     whatToolsMiss:
       'Standard B2B databases cannot tell who actually won a recent contract, which awards expire next year, or which certifications are active.',
@@ -379,13 +375,14 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
   {
     slug: 'benefits-hr',
     category: 'Gov & Benefits',
+    readiness: 'pilot_scope',
     badge: 'Mid-Market Employers (Benefits & HR)',
     title: 'Audited mid-market employers by headcount, broker, and renewal date',
     whoBuys: 'For benefits brokers, HR/payroll SaaS, PEOs, and retirement advisors',
     vitals: {
       marketScale: '85,000+ mid-market employers',
       verifiedScope: 'Audited headcount · Current broker · Renewal',
-      delivery: '5–7 days · Synced weekly',
+      delivery: '7–10 days · Synced weekly',
     },
     whatToolsMiss:
       'Lead tools guess wildly on company size and never show who currently brokers an employer’s health or retirement plan—or when it renews.',
@@ -411,45 +408,47 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
   {
     slug: 'industrial',
     category: 'Trades & Industrial',
-    badge: 'Industrial, Cold-Storage & Manufacturing',
+    readiness: 'custom_scope',
+    badge: 'Industrial & Manufacturing (Custom Scope)',
     title: 'Multi-site plants, warehouses, and cold-storage operators',
     whoBuys: 'For industrial SaaS, EHS compliance, automation, logistics brokers, and energy teams',
     vitals: {
       marketScale: '22,000+ multi-facility operators',
-      verifiedScope: 'Facility count · Permits · Safety filings',
-      delivery: '5–7 days · Synced weekly',
+      verifiedScope: 'Facility count · Permits · Hiring',
+      delivery: 'Custom Scope · 14–21 days',
     },
     whatToolsMiss:
       'Broad directories lump corporate holding companies with single local warehouses and miss active facility expansions entirely.',
     mondayTrigger:
-      'Regional manufacturer or cold-storage operator files an expansion permit or logs a facility inspection update.',
+      'Regional manufacturer or cold-storage operator files a major commercial permit or expands plant operations.',
     defaultColumns: [
       'parent_grouping',
       'site_count',
       'metro_permits',
-      'compliance_triggers',
+      'hiring_volume',
       'domain_leadership',
     ],
     customColumnExamples: [
       'Verified plant, warehouse, or cold-storage sites',
       'Recent commercial expansion & buildout permits',
-      'Recent OSHA or EPA compliance filings',
-      'ISO, FDA, or cold-chain certifications',
+      'Public quality or cold-chain certifications on site',
       'Active plant-floor or operations hiring',
+      'Multi-state distribution footprint',
     ],
     starterPrompt:
-      'Multi-facility manufacturing, warehousing, and cold-storage operators grouped under their parent company with verified site counts and expansion permits.',
+      'Custom Scope: Multi-facility manufacturing, warehousing, and cold-storage operators grouped under their parent company with verified site counts and expansion permits.',
   },
   {
     slug: 'franchises',
     category: 'Fleets & Franchises',
-    badge: 'Multi-Unit Franchises & Hospitality',
+    readiness: 'custom_scope',
+    badge: 'Multi-Unit Franchises (Custom Scope)',
     title: 'Multi-unit franchisee groups and regional hospitality operators',
     whoBuys: 'For restaurant tech, POS/payments, facilities maintenance, commercial lenders, and agencies',
     vitals: {
       marketScale: '25,000+ multi-unit operator groups',
-      verifiedScope: 'Unit count · Brand portfolio · New openings',
-      delivery: '5–7 days · Synced weekly',
+      verifiedScope: 'Unit count · Brand portfolio · POS stack',
+      delivery: 'Custom Scope · 14–21 days',
     },
     whatToolsMiss:
       'Standard databases confuse corporate franchisors with the actual regional franchisee groups who own 10–100 local locations and sign vendor checks.',
@@ -457,10 +456,10 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
       'Regional franchisee opens new locations, acquires units from another operator, or adds a new brand.',
     defaultColumns: [
       'parent_grouping',
-      'fleet_unit_count',
+      'site_count',
       'ownership_type',
       'specialty_brand_mix',
-      'ownership_shifts',
+      'live_software',
     ],
     customColumnExamples: [
       'Franchisee operator vs. corporate franchisor',
@@ -470,7 +469,7 @@ export const VERTICAL_CATALOG: VerticalBlueprint[] = [
       'Online ordering or POS software detected',
     ],
     starterPrompt:
-      'Multi-unit franchisee groups and regional hospitality operators (5–150 units) separated from corporate franchisors, with brand mix and new openings.',
+      'Custom Scope: Multi-unit franchisee groups and regional hospitality operators (5–150 units) separated from corporate franchisors, with brand mix and POS stack.',
   },
 ];
 

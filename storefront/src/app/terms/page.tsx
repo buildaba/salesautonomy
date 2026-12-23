@@ -58,11 +58,11 @@ export default function TermsPage() {
               </li>
             </ul>
             <p className="text-sm text-[#5c5852] leading-relaxed">
-              <strong>Day-7 Deliverable Guarantee:</strong> For the $2,500 Executive Diagnostic,
-              the delivery clock starts once you pay and confirm target criteria. It pauses during
-              client feedback delays or verified government registry outages. If we miss your
-              agreed Day-7 readout milestone on our side, we refund $2,500 in full or finish the
-              diagnostic free.
+              <strong>Day-7 Deliverable Guarantee:</strong> Applies to ready catalog verticals
+              (Multi-Site Healthcare and Commercial Fleets). The clock starts once you pay and
+              confirm target criteria. It pauses during client feedback delays or verified federal
+              registry outages. If we miss your agreed Day-7 milestone on our side, we refund 100%
+              or finish free. Pilot-scope and custom-scope timelines lock in writing at kickoff.
             </p>
           </div>
 

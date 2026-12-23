@@ -36,6 +36,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { loadProjectEnv } from './lib/http_client.mjs';
 
 const HUBSPOT_BASE = 'https://api.hubapi.com';
@@ -181,21 +182,45 @@ function loadTargetAccounts(args) {
   return accounts.slice(0, limit);
 }
 
-function collectCustomFitKeys(accounts) {
-  const keys = new Set();
+function extractScalarFitValue(raw) {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw === 'object' && !Array.isArray(raw) && 'value' in raw) {
+    return raw.value === undefined || raw.value === null ? null : String(raw.value);
+  }
+  if (Array.isArray(raw)) return raw.map(String).join(', ');
+  return String(raw);
+}
+
+export function collectCustomFitKeys(accounts, { requestedColumns = [], maxFields = 30 } = {}) {
+  const cap = Math.max(1, Math.min(50, Number(maxFields) || 30));
+  const ordered = [];
+  const seen = new Set();
+  const add = (rawKey) => {
+    const safe = toSnake(rawKey);
+    if (!safe || seen.has(safe) || ordered.length >= cap) return;
+    seen.add(safe);
+    ordered.push(safe);
+  };
+
+  // Prioritize client-requested custom columns first so ingestor metadata never bumps them
+  for (const col of requestedColumns) add(col);
+
+  const discovered = new Set();
   for (const acct of accounts) {
     if (!acct.custom_fit_fields || typeof acct.custom_fit_fields !== 'object') continue;
     for (const k of Object.keys(acct.custom_fit_fields)) {
       const safe = toSnake(k);
-      if (safe) keys.add(safe);
-      if (keys.size >= 8) break;
+      if (safe && !seen.has(safe)) discovered.add(safe);
     }
-    if (keys.size >= 8) break;
   }
-  return Array.from(keys).sort();
+  for (const k of Array.from(discovered).sort()) {
+    add(k);
+    if (ordered.length >= cap) break;
+  }
+  return ordered;
 }
 
-function buildPropertyDefinitions({ prefix, groupName, groupLabel, customKeys }) {
+export function buildPropertyDefinitions({ prefix, groupName, groupLabel, customKeys }) {
   const isDefault = prefix === 'sa';
   const brandLabel = isDefault ? 'Sales Autonomy' : toTitleLabel(prefix);
   const shortTag = prefix.toUpperCase();
@@ -290,6 +315,38 @@ function buildPropertyDefinitions({ prefix, groupName, groupLabel, customKeys })
       description: 'active, acquired, closed, or out_of_fit.',
     },
     {
+      name: `${prefix}_priority_score`,
+      label: 'Signal Priority Score',
+      type: 'number',
+      fieldType: 'number',
+      groupName,
+      description: 'Account buying-signal score (0-100) computed from public triggers.',
+    },
+    {
+      name: `${prefix}_signal_events`,
+      label: 'Active Signal Events',
+      type: 'string',
+      fieldType: 'text',
+      groupName,
+      description: 'Comma-separated corporate buying signals detected for this account.',
+    },
+    {
+      name: `${prefix}_score_breakdown`,
+      label: 'Signal Score Breakdown',
+      type: 'string',
+      fieldType: 'text',
+      groupName,
+      description: 'Point breakdown explaining the account priority score.',
+    },
+    {
+      name: `${prefix}_registry_ids`,
+      label: 'Official Registry IDs',
+      type: 'string',
+      fieldType: 'text',
+      groupName,
+      description: 'Public registry identifiers (NPI, USDOT, EIN, UEI, NCES).',
+    },
+    {
       name: `${prefix}_last_checked`,
       label: 'Last Verified Date',
       type: 'string',
@@ -311,7 +368,22 @@ function buildPropertyDefinitions({ prefix, groupName, groupLabel, customKeys })
   return [...baseProps, ...dynamicProps];
 }
 
-function buildPrefixedProperties(acct, prefix, customKeys) {
+export function buildPrefixedProperties(acct, prefix, customKeys) {
+  const signalEvents = Array.isArray(acct.signal_events) ? acct.signal_events.join(', ') : '';
+  const scoreBreakdown =
+    acct.score_breakdown && typeof acct.score_breakdown === 'object'
+      ? Object.entries(acct.score_breakdown)
+          .map(([k, v]) => `${k}:${v}`)
+          .join(', ')
+      : '';
+  const registryIds =
+    acct.identifiers && typeof acct.identifiers === 'object'
+      ? Object.entries(acct.identifiers)
+          .filter(([, v]) => v !== null && v !== undefined && String(v).trim())
+          .map(([k, v]) => `${k}:${v}`)
+          .join(', ')
+      : '';
+
   const props = {
     [`${prefix}_external_id`]: acct.external_account_id || '',
     [`${prefix}_vertical`]: acct.vertical || '',
@@ -324,13 +396,29 @@ function buildPrefixedProperties(acct, prefix, customKeys) {
     [`${prefix}_source_url`]: acct.source_url || '',
     [`${prefix}_confidence_status`]: acct.confidence_status || 'verified',
     [`${prefix}_record_status`]: acct.record_status || 'active',
+    [`${prefix}_priority_score`]: String(Number.isFinite(Number(acct.priority_score)) ? Number(acct.priority_score) : 0),
+    [`${prefix}_signal_events`]: signalEvents,
+    [`${prefix}_score_breakdown`]: scoreBreakdown,
+    [`${prefix}_registry_ids`]: registryIds,
     [`${prefix}_last_checked`]: acct.last_checked_at || new Date().toISOString(),
   };
 
+  // Normalize keys to snake_case so non-snake source keys never silently drop
+  const normalizedFit = new Map();
+  if (acct.custom_fit_fields && typeof acct.custom_fit_fields === 'object') {
+    for (const [origKey, rawVal] of Object.entries(acct.custom_fit_fields)) {
+      const snake = toSnake(origKey);
+      const scalar = extractScalarFitValue(rawVal);
+      if (snake && scalar !== null && !normalizedFit.has(snake)) {
+        normalizedFit.set(snake, scalar);
+      }
+    }
+  }
+
   for (const k of customKeys) {
-    const val = acct.custom_fit_fields?.[k];
+    const val = normalizedFit.get(k);
     if (val !== undefined && val !== null) {
-      props[`${prefix}_fit_${k}`] = String(val);
+      props[`${prefix}_fit_${k}`] = val;
     }
   }
   return props;
@@ -562,7 +650,12 @@ async function main() {
   ).trim();
 
   const accounts = loadTargetAccounts(args);
-  const customKeys = collectCustomFitKeys(accounts);
+  const requestedColumns = String(args['requested-columns'] || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const maxCustomFields = args['max-custom-fields'] ? Number(args['max-custom-fields']) : 30;
+  const customKeys = collectCustomFitKeys(accounts, { requestedColumns, maxFields: maxCustomFields });
   const propDefs = buildPropertyDefinitions({ prefix, groupName, groupLabel, customKeys });
   const customFieldsWritten = propDefs.map((p) => p.name);
   const token = process.env.HUBSPOT_ACCESS_TOKEN || '';
@@ -813,9 +906,16 @@ async function main() {
       2,
     ),
   );
+
+  // Never exit 0 on partial batch failure so dispatch_deliveries blocks cursor advancement
+  if (batchErrors > 0) {
+    process.exit(2);
+  }
 }
 
-main().catch((err) => {
-  console.error('HubSpot sync failed:', err.message);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((err) => {
+    console.error('HubSpot sync failed:', err.message);
+    process.exit(1);
+  });
+}

@@ -16,7 +16,7 @@
  *     [--white-label "Partner Intel"] \
  *     [--prefix partner] \
  *     [--expires-hours 168] \
- *     [--base-url https://salesautonomy.com] \
+ *     [--base-url https://www.salesautonomy.com] \
  *     [--dry-run]
  */
 

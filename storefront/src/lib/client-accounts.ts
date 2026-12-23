@@ -32,7 +32,10 @@ export interface EntityAccountRecord {
     target_buyer_titles: string[];
   };
   custom_fit_fields: Record<string, string | number | boolean | null>;
+  custom_fit_evidence?: Record<string, { value?: unknown; proof_url?: string | null; evidence_quote?: string | null }>;
   identifiers?: Record<string, string | null>;
+  signal_events?: string[];
+  score_breakdown?: Record<string, number>;
   raw_fact: string;
   fit_rule_passed: string;
   source_url: string | null;
@@ -151,8 +154,11 @@ export interface FlatEnrichAccountResult {
   confidence_status: 'verified' | 'partial' | 'not_verified' | null;
   record_status: 'active' | 'acquired' | 'closed' | 'out_of_fit' | null;
   priority_score: number | null;
+  signal_events?: string[];
+  score_breakdown?: Record<string, number>;
   last_checked_at: string | null;
   custom_fit_fields: Record<string, string | number | boolean | null>;
+  custom_fit_evidence?: Record<string, { value?: unknown; proof_url?: string | null; evidence_quote?: string | null }>;
 }
 
 /**
@@ -200,7 +206,8 @@ const VALID_EVENT_TYPES = new Set([
 const BASE_ACCOUNT_SELECT =
   'external_account_id, vertical, parent_company, domain, hq_city, hq_state, operating_states, location_count, team_page_url, target_buyer_titles, custom_fit_fields, raw_fact, fit_rule_passed, source_url, confidence_status, record_status, priority_score, last_checked_at, updated_at';
 
-const FULL_ACCOUNT_SELECT = `${BASE_ACCOUNT_SELECT}, identifiers`;
+const IDENTIFIERS_ACCOUNT_SELECT = `${BASE_ACCOUNT_SELECT}, identifiers`;
+const FULL_ACCOUNT_SELECT = `${IDENTIFIERS_ACCOUNT_SELECT}, signal_events, score_breakdown, custom_fit_evidence`;
 
 const SANDBOX_PREVIEW_MAX_RECORDS = 10;
 const MAX_LIVE_OFFSET = 5000;
@@ -253,8 +260,19 @@ export function isSyncEventWithinTenantScope(
         ? nestedAccount.vertical
         : null;
 
+  const opStatesRaw = Array.isArray(p.operating_states)
+    ? p.operating_states
+    : Array.isArray(nestedAccount.operating_states)
+      ? nestedAccount.operating_states
+      : [];
+  const opStates = opStatesRaw
+    .map((s) => String(s || '').trim().toUpperCase())
+    .filter((s) => US_STATE_RE.test(s));
+
   if (!tenant.allowedStates.includes('ALL') && tenant.allowedStates.length > 0) {
-    if (!stateRaw || !isStateAllowed(tenant, stateRaw)) return false;
+    const hqMatches = Boolean(stateRaw && isStateAllowed(tenant, stateRaw));
+    const opMatches = opStates.some((st) => isStateAllowed(tenant, st));
+    if (!hqMatches && !opMatches) return false;
   }
   if (!tenant.allowedVerticals.includes('ALL') && tenant.allowedVerticals.length > 0) {
     if (!verticalRaw || !isVerticalAllowed(tenant, verticalRaw)) return false;
@@ -432,6 +450,22 @@ function mapDbRowToAccount(row: Record<string, unknown>): EntityAccountRecord {
     row.identifiers && typeof row.identifiers === 'object' && !Array.isArray(row.identifiers)
       ? (row.identifiers as Record<string, string | null>)
       : undefined;
+  const rawSignals = Array.isArray(row.signal_events)
+    ? row.signal_events.map(String).filter(Boolean)
+    : undefined;
+  const rawScoreBreakdown =
+    row.score_breakdown && typeof row.score_breakdown === 'object' && !Array.isArray(row.score_breakdown)
+      ? (row.score_breakdown as Record<string, number>)
+      : undefined;
+  const rawEvidence =
+    row.custom_fit_evidence &&
+    typeof row.custom_fit_evidence === 'object' &&
+    !Array.isArray(row.custom_fit_evidence)
+      ? (row.custom_fit_evidence as Record<
+          string,
+          { value?: unknown; proof_url?: string | null; evidence_quote?: string | null }
+        >)
+      : undefined;
 
   return {
     account_id: String(row.external_account_id),
@@ -453,8 +487,15 @@ function mapDbRowToAccount(row: Record<string, unknown>): EntityAccountRecord {
     },
     custom_fit_fields:
       (row.custom_fit_fields as Record<string, string | number | boolean | null>) || {},
+    ...(rawEvidence && Object.keys(rawEvidence).length > 0
+      ? { custom_fit_evidence: rawEvidence }
+      : {}),
     ...(rawIdentifiers && Object.keys(rawIdentifiers).length > 0
       ? { identifiers: rawIdentifiers }
+      : {}),
+    ...(rawSignals && rawSignals.length > 0 ? { signal_events: rawSignals } : {}),
+    ...(rawScoreBreakdown && Object.keys(rawScoreBreakdown).length > 0
+      ? { score_breakdown: rawScoreBreakdown }
       : {}),
     raw_fact: String(row.raw_fact || ''),
     fit_rule_passed: String(row.fit_rule_passed || ''),
@@ -489,12 +530,22 @@ function isMissingColumnOrTableError(error: { code?: string; message?: string } 
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyAccountSqlFilters(dbQuery: any, tenant: TenantContext, filters: AccountQueryFilters) {
-  let q = dbQuery.eq('tenant_id', tenant.tenantId);
-
-  if (!tenant.allowedStates.includes('ALL') && tenant.allowedStates.length > 0) {
-    q = q.in('hq_state', tenant.allowedStates);
+function applyTenantStateScope(dbQuery: any, tenant: TenantContext) {
+  if (tenant.allowedStates.includes('ALL') || tenant.allowedStates.length === 0) {
+    return dbQuery;
   }
+  const safeAllowedStates = tenant.allowedStates
+    .map((s) => s.trim().toUpperCase())
+    .filter((s) => US_STATE_RE.test(s));
+  if (safeAllowedStates.length === 0) return dbQuery;
+  return dbQuery.or(
+    `hq_state.in.(${safeAllowedStates.join(',')}),operating_states.ov.{${safeAllowedStates.join(',')}}`,
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function applyAccountSqlFilters(dbQuery: any, tenant: TenantContext, filters: AccountQueryFilters) {
+  let q = applyTenantStateScope(dbQuery.eq('tenant_id', tenant.tenantId), tenant);
   if (!tenant.allowedVerticals.includes('ALL') && tenant.allowedVerticals.length > 0) {
     q = q.in('vertical', tenant.allowedVerticals);
   }
@@ -502,7 +553,7 @@ function applyAccountSqlFilters(dbQuery: any, tenant: TenantContext, filters: Ac
   if (filters.state && filters.state !== 'ALL') {
     const upperState = filters.state.trim().toUpperCase();
     if (US_STATE_RE.test(upperState)) {
-      q = q.eq('hq_state', upperState);
+      q = q.or(`hq_state.eq.${upperState},operating_states.cs.{${upperState}}`);
     }
   }
   if (filters.vertical && filters.vertical !== 'ALL') {
@@ -566,12 +617,15 @@ function getFilteredSandboxAccounts(
         filters.vertical === 'ALL' ||
         r.vertical.toUpperCase().includes(filters.vertical.toUpperCase()),
     )
-    .filter(
-      (r) =>
-        !filters.state ||
-        filters.state === 'ALL' ||
-        r.hq_state?.toUpperCase() === filters.state.toUpperCase(),
-    )
+    .filter((r) => {
+      if (!filters.state || filters.state === 'ALL') return true;
+      const targetState = filters.state.trim().toUpperCase();
+      return (
+        r.hq_state?.toUpperCase() === targetState ||
+        (Array.isArray(r.operating_states) &&
+          r.operating_states.some((st) => st.toUpperCase() === targetState))
+      );
+    })
     .filter((r) => !normalizedDomain || r.domain === normalizedDomain)
     .filter(
       (r) =>
@@ -663,10 +717,16 @@ export async function fetchTenantAccounts(
 
     let { data, error, count } = await runQuery(FULL_ACCOUNT_SELECT);
     if (error && isMissingColumnOrTableError(error)) {
-      const retry = await runQuery(BASE_ACCOUNT_SELECT);
-      data = retry.data;
-      error = retry.error;
-      count = retry.count;
+      const retryId = await runQuery(IDENTIFIERS_ACCOUNT_SELECT);
+      data = retryId.data;
+      error = retryId.error;
+      count = retryId.count;
+      if (error && isMissingColumnOrTableError(error)) {
+        const retry = await runQuery(BASE_ACCOUNT_SELECT);
+        data = retry.data;
+        error = retry.error;
+        count = retry.count;
+      }
     }
 
     if (error || !Array.isArray(data) || data.length === 0) {
@@ -838,21 +898,25 @@ export async function lookupTenantAccount(
       applyPredicate: (q: any) => any,
       selectCols = FULL_ACCOUNT_SELECT,
     ): Promise<EntityAccountRecord | null> => {
-      let base = admin
-        .from('client_accounts')
-        .select(selectCols)
-        .eq('tenant_id', tenant.tenantId);
-
-      if (!tenant.allowedStates.includes('ALL') && tenant.allowedStates.length > 0) {
-        base = base.in('hq_state', tenant.allowedStates);
-      }
+      let base = applyTenantStateScope(
+        admin
+          .from('client_accounts')
+          .select(selectCols)
+          .eq('tenant_id', tenant.tenantId),
+        tenant,
+      );
       if (!tenant.allowedVerticals.includes('ALL') && tenant.allowedVerticals.length > 0) {
         base = base.in('vertical', tenant.allowedVerticals);
       }
 
       const { data, error } = await applyPredicate(base).limit(1).maybeSingle();
-      if (error && isMissingColumnOrTableError(error) && selectCols === FULL_ACCOUNT_SELECT) {
-        return queryBy(applyPredicate, BASE_ACCOUNT_SELECT);
+      if (error && isMissingColumnOrTableError(error)) {
+        if (selectCols === FULL_ACCOUNT_SELECT) {
+          return queryBy(applyPredicate, IDENTIFIERS_ACCOUNT_SELECT);
+        }
+        if (selectCols === IDENTIFIERS_ACCOUNT_SELECT) {
+          return queryBy(applyPredicate, BASE_ACCOUNT_SELECT);
+        }
       }
       if (error || !data) return null;
       return mapDbRowToAccount(data as unknown as Record<string, unknown>);
@@ -955,15 +1019,14 @@ export async function batchLookupTenantAccounts(
     }
 
     const runBatch = async (selectCols: string) => {
-      let q = admin
-        .from('client_accounts')
-        .select(selectCols)
-        .eq('tenant_id', tenant.tenantId)
-        .in('domain', uniqueNormalized);
-
-      if (!tenant.allowedStates.includes('ALL') && tenant.allowedStates.length > 0) {
-        q = q.in('hq_state', tenant.allowedStates);
-      }
+      let q = applyTenantStateScope(
+        admin
+          .from('client_accounts')
+          .select(selectCols)
+          .eq('tenant_id', tenant.tenantId)
+          .in('domain', uniqueNormalized),
+        tenant,
+      );
       if (!tenant.allowedVerticals.includes('ALL') && tenant.allowedVerticals.length > 0) {
         q = q.in('vertical', tenant.allowedVerticals);
       }
@@ -973,9 +1036,14 @@ export async function batchLookupTenantAccounts(
 
     let { data, error } = await runBatch(FULL_ACCOUNT_SELECT);
     if (error && isMissingColumnOrTableError(error)) {
-      const retry = await runBatch(BASE_ACCOUNT_SELECT);
-      data = retry.data;
-      error = retry.error;
+      const retryId = await runBatch(IDENTIFIERS_ACCOUNT_SELECT);
+      data = retryId.data;
+      error = retryId.error;
+      if (error && isMissingColumnOrTableError(error)) {
+        const retry = await runBatch(BASE_ACCOUNT_SELECT);
+        data = retry.data;
+        error = retry.error;
+      }
     }
 
     if (!error && Array.isArray(data)) {
@@ -1456,12 +1524,51 @@ export async function fetchTenantSyncRuns(
             : {};
 
         const signedArtifacts: Record<string, string> = {};
-        const artifactEntries = isFullWorkspaceScope ? Object.entries(artifacts) : [];
+        const artifactPaths: Array<[string, string]> = [];
+        if (isFullWorkspaceScope) {
+          // Support both flat `{ accounts_csv: 'tenant/run/accounts.csv' }` and
+          // nested `{ bucket: 'client-deliverables', files: { accounts_csv: { path: '...' } } }`
+          const nestedFiles =
+            artifacts.files && typeof artifacts.files === 'object' && !Array.isArray(artifacts.files)
+              ? (artifacts.files as Record<string, unknown>)
+              : null;
+
+          if (nestedFiles) {
+            for (const [key, entry] of Object.entries(nestedFiles)) {
+              if (typeof entry === 'string' && entry.trim()) {
+                artifactPaths.push([key, entry.trim()]);
+              } else if (
+                entry &&
+                typeof entry === 'object' &&
+                !Array.isArray(entry) &&
+                typeof (entry as Record<string, unknown>).path === 'string'
+              ) {
+                const p = String((entry as Record<string, unknown>).path).trim();
+                if (p) artifactPaths.push([key, p]);
+              }
+            }
+          }
+
+          for (const [key, value] of Object.entries(artifacts)) {
+            if (key === 'bucket' || key === 'prefix' || key === 'files') continue;
+            if (typeof value === 'string' && value.trim()) {
+              artifactPaths.push([key, value.trim()]);
+            } else if (
+              value &&
+              typeof value === 'object' &&
+              !Array.isArray(value) &&
+              typeof (value as Record<string, unknown>).path === 'string'
+            ) {
+              const p = String((value as Record<string, unknown>).path).trim();
+              if (p) artifactPaths.push([key, p]);
+            }
+          }
+        }
+
+        const storageBucket = 'client-deliverables';
 
         await Promise.all(
-          artifactEntries.map(async ([key, value]) => {
-            if (typeof value !== 'string' || !value.trim()) return;
-            const trimmed = value.trim();
+          artifactPaths.map(async ([key, trimmed]) => {
             if (trimmed.startsWith('https://')) {
               signedArtifacts[key] = trimmed;
               return;
@@ -1481,7 +1588,7 @@ export async function fetchTenantSyncRuns(
             }
             try {
               const { data: signed, error: signErr } = await admin.storage
-                .from('client-deliverables')
+                .from(storageBucket)
                 .createSignedUrl(normalizedPath, SIGNED_URL_TTL_SECONDS);
               if (!signErr && signed?.signedUrl) {
                 signedArtifacts[key] = signed.signedUrl;
@@ -1772,8 +1879,15 @@ function entityToFlatEnrichResult(
     confidence_status: record.confidence_status,
     record_status: record.record_status,
     priority_score: record.priority_score,
+    ...(record.signal_events && record.signal_events.length > 0
+      ? { signal_events: record.signal_events }
+      : {}),
+    ...(record.score_breakdown ? { score_breakdown: record.score_breakdown } : {}),
     last_checked_at: record.last_checked_at,
     custom_fit_fields: record.custom_fit_fields,
+    ...(record.custom_fit_evidence && Object.keys(record.custom_fit_evidence).length > 0
+      ? { custom_fit_evidence: record.custom_fit_evidence }
+      : {}),
   };
 }
 
@@ -1842,14 +1956,13 @@ export async function enrichAccountEntity(
       applyPredicate: (q: any) => any,
       selectCols = FULL_ACCOUNT_SELECT,
     ): Promise<EntityAccountRecord | null> => {
-      let base = admin
-        .from('client_accounts')
-        .select(selectCols)
-        .eq('tenant_id', tenant.tenantId);
-
-      if (!tenant.allowedStates.includes('ALL') && tenant.allowedStates.length > 0) {
-        base = base.in('hq_state', tenant.allowedStates);
-      }
+      let base = applyTenantStateScope(
+        admin
+          .from('client_accounts')
+          .select(selectCols)
+          .eq('tenant_id', tenant.tenantId),
+        tenant,
+      );
       if (!tenant.allowedVerticals.includes('ALL') && tenant.allowedVerticals.length > 0) {
         base = base.in('vertical', tenant.allowedVerticals);
       }
@@ -1858,8 +1971,13 @@ export async function enrichAccountEntity(
         .order('priority_score', { ascending: false })
         .limit(1);
 
-      if (error && isMissingColumnOrTableError(error) && selectCols === FULL_ACCOUNT_SELECT) {
-        return queryOne(applyPredicate, BASE_ACCOUNT_SELECT);
+      if (error && isMissingColumnOrTableError(error)) {
+        if (selectCols === FULL_ACCOUNT_SELECT) {
+          return queryOne(applyPredicate, IDENTIFIERS_ACCOUNT_SELECT);
+        }
+        if (selectCols === IDENTIFIERS_ACCOUNT_SELECT) {
+          return queryOne(applyPredicate, BASE_ACCOUNT_SELECT);
+        }
       }
       if (error || !Array.isArray(data) || data.length === 0) return null;
       return mapDbRowToAccount(data[0] as unknown as Record<string, unknown>);
@@ -2049,19 +2167,18 @@ export async function getAccountByIdOrQuery(
 
     const escapedToken = escapeIlikeToken(safeToken);
     const runSearch = async (selectCols: string) => {
-      let q = admin
-        .from('client_accounts')
-        .select(selectCols)
-        .eq('tenant_id', tenant.tenantId)
-        .or(
-          `external_account_id.ilike.${escapedToken},parent_company.ilike.%${escapedToken}%,domain.ilike.%${escapedToken}%,raw_fact.ilike.%${escapedToken}%`,
-        )
-        .order('priority_score', { ascending: false })
-        .limit(1);
-
-      if (!tenant.allowedStates.includes('ALL') && tenant.allowedStates.length > 0) {
-        q = q.in('hq_state', tenant.allowedStates);
-      }
+      let q = applyTenantStateScope(
+        admin
+          .from('client_accounts')
+          .select(selectCols)
+          .eq('tenant_id', tenant.tenantId)
+          .or(
+            `external_account_id.ilike.${escapedToken},parent_company.ilike.%${escapedToken}%,domain.ilike.%${escapedToken}%,raw_fact.ilike.%${escapedToken}%`,
+          )
+          .order('priority_score', { ascending: false })
+          .limit(1),
+        tenant,
+      );
       if (!tenant.allowedVerticals.includes('ALL') && tenant.allowedVerticals.length > 0) {
         q = q.in('vertical', tenant.allowedVerticals);
       }
@@ -2071,9 +2188,14 @@ export async function getAccountByIdOrQuery(
 
     let { data, error } = await runSearch(FULL_ACCOUNT_SELECT);
     if (error && isMissingColumnOrTableError(error)) {
-      const retry = await runSearch(BASE_ACCOUNT_SELECT);
-      data = retry.data;
-      error = retry.error;
+      const retryId = await runSearch(IDENTIFIERS_ACCOUNT_SELECT);
+      data = retryId.data;
+      error = retryId.error;
+      if (error && isMissingColumnOrTableError(error)) {
+        const retry = await runSearch(BASE_ACCOUNT_SELECT);
+        data = retry.data;
+        error = retry.error;
+      }
     }
 
     if (!error && Array.isArray(data) && data.length > 0) {

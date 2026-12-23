@@ -12,8 +12,8 @@ export async function GET() {
       data_posture: 'pure_corporate_entity_only',
       uptime_seconds: Math.floor((Date.now() - BOOT_TIME_MS) / 1000),
       checked_at: new Date().toISOString(),
-      trust_center: 'https://salesautonomy.com/trust',
-      attestation_endpoint: 'https://salesautonomy.com/api/trust/attestation',
+      trust_center: 'https://www.salesautonomy.com/trust',
+      attestation_endpoint: 'https://www.salesautonomy.com/api/trust/attestation',
     },
     {
       status: 200,

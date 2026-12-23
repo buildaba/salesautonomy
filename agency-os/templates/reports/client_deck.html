@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{CLIENT_NAME}} — Weekly Acquisition Performance Brief</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --surface: #fcfbf8;
+      --sand: #edeae2;
+      --ink: #1e1c1a;
+      --muted: #5a564f;
+      --accent: #945b3a;
+      --dark: #22201e;
+      --champagne: #d8b796;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      line-height: 1.5;
+      padding: 40px 24px;
+    }
+    .deck { max-width: 1020px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+    .slide {
+      background: var(--surface);
+      border: 1px solid rgba(30,28,26,0.1);
+      border-radius: 24px;
+      padding: 40px 44px;
+      page-break-after: always;
+    }
+    .slide.dark { background: var(--dark); color: var(--bg); border-color: #322f2b; }
+    .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+    .slide.dark .eyebrow { color: var(--champagne); }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; letter-spacing: -0.02em; line-height: 1.1; }
+    h1 { font-size: 40px; margin-bottom: 14px; }
+    h2 { font-size: 28px; margin-bottom: 14px; }
+    p.sub { color: var(--muted); font-size: 15px; max-width: 680px; }
+    .slide.dark p.sub { color: rgba(246,244,239,0.75); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+    .kpi { background: var(--bg); border: 1px solid rgba(30,28,26,0.08); border-radius: 16px; padding: 18px; }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-family: Georgia, serif; font-size: 32px; margin-top: 6px; }
+    .kpi .delta { font-size: 12px; color: var(--accent); margin-top: 4px; font-weight: 500; }
+    table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid rgba(30,28,26,0.08); }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--sand); }
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+    .step { background: var(--bg); border: 1px solid rgba(30,28,26,0.08); border-radius: 16px; padding: 18px; font-size: 13px; }
+    .step strong { display: block; margin-bottom: 6px; font-size: 14px; }
+    .footer { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(30,28,26,0.08); }
+    @media print {
+      @page { size: landscape; margin: 12mm; }
+      body { background: #fff; padding: 0; }
+      .slide { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <section class="slide dark">
+      <div class="eyebrow">Weekly Acquisition Performance Brief &middot; {{DATE_RANGE}}</div>
+      <h1>{{CLIENT_NAME}}</h1>
+      <p class="sub">{{HEADLINE_SUMMARY}}</p>
+      <div class="footer" style="border-color: rgba(255,255,255,0.12); color: rgba(246,244,239,0.6);">
+        <span>Prepared by Sales Autonomy</span>
+        <span>Source: First-Party Closed-Won Warehouse + Meta Ads</span>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">01 &middot; Core Revenue Metrics (Shows &amp; MER First)</div>
+      <h2>Real booked calls and verified show rates—never vanity CPL.</h2>
+      <div class="kpis">
+        <div class="kpi"><div class="label">Total Ad Spend</div><div class="val">{{TOTAL_SPEND}}</div><div class="delta">{{SPEND_DELTA}}</div></div>
+        <div class="kpi"><div class="label">Qualified Bookings</div><div class="val">{{QUALIFIED_BOOKINGS}}</div><div class="delta">Show rate: {{SHOW_RATE}}</div></div>
+        <div class="kpi"><div class="label">Cost / Qualified Show</div><div class="val">{{COST_PER_SHOW}}</div><div class="delta">Target: {{TARGET_SHOW_COST}}</div></div>
+        <div class="kpi"><div class="label">Closed-Won MER</div><div class="val">{{CLOSED_WON_MER}}</div><div class="delta">Revenue: {{CLOSED_REVENUE}}</div></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">02 &middot; Active Ad Angles &amp; Weekly A/B Verdict</div>
+      <h2>What won this week and what we cut.</h2>
+      <table>
+        <thead>
+          <tr><th>Ad Angle</th><th>Spend</th><th>Qualified Shows</th><th>Cost / Show</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {{AD_PERFORMANCE_ROWS}}
+        </tbody>
+      </table>
+      <p class="sub" style="margin-top: 18px;"><strong>Weekly Funnel A/B Test:</strong> {{AB_TEST_VERDICT}}</p>
+    </section>
+
+    <section class="slide">
+      <div class="eyebrow">03 &middot; Next Week&apos;s Plan (1-Click Approvals)</div>
+      <h2>Three concrete moves queued for Monday.</h2>
+      <div class="steps">
+        <div class="step"><strong>1. Ad Guardrails</strong>{{NEXT_AD_ACTION}}</div>
+        <div class="step"><strong>2. Funnel Split Test</strong>{{NEXT_CRO_ACTION}}</div>
+        <div class="step"><strong>3. Fresh Creative</strong>{{NEXT_CREATIVE_ACTION}}</div>
+      </div>
+      <div class="footer">
+        <span>Owned inside {{CLIENT_NAME}}&apos;s accounts</span>
+        <span>Questions? Reply directly to hello@salesautonomy.com</span>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

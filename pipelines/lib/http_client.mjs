@@ -15,6 +15,16 @@ const execFileAsync = promisify(execFile);
 export const DEFAULT_RESEARCH_MODEL = process.env.OPENROUTER_MODEL || 'google/gemini-3.8-flash';
 export const DEFAULT_SEARCH_MODEL = process.env.OPENROUTER_SEARCH_MODEL || 'perplexity/sonar';
 
+export function getDefaultResearchModel() {
+  loadProjectEnv();
+  return (process.env.OPENROUTER_MODEL || '').trim() || 'google/gemini-3.8-flash';
+}
+
+export function getDefaultSearchModel() {
+  loadProjectEnv();
+  return (process.env.OPENROUTER_SEARCH_MODEL || '').trim() || 'perplexity/sonar';
+}
+
 export function loadProjectEnv() {
   const candidates = [
     path.resolve(process.cwd(), 'storefront/.env.local'),
@@ -35,7 +45,10 @@ export function loadProjectEnv() {
   }
 }
 
-export async function curlRequest(url, { method = 'GET', headers = {}, body = null, timeoutSec = 20 } = {}) {
+export async function curlRequest(
+  url,
+  { method = 'GET', headers = {}, body = null, timeoutSec = 20, proxyUrl = null } = {},
+) {
   const args = [
     '-sS',
     '-L',
@@ -46,6 +59,11 @@ export async function curlRequest(url, { method = 'GET', headers = {}, body = nu
     '-X',
     method,
   ];
+
+  const effectiveProxy = proxyUrl || null;
+  if (effectiveProxy) {
+    args.push('-x', effectiveProxy);
+  }
 
   for (const [k, v] of Object.entries(headers)) {
     args.push('-H', `${k}: ${v}`);
@@ -117,7 +135,7 @@ export function extractJsonObject(text) {
 }
 
 export async function openRouterChat({
-  model = DEFAULT_RESEARCH_MODEL,
+  model = null,
   messages,
   temperature = 0,
   maxTokens = 1600,
@@ -125,13 +143,14 @@ export async function openRouterChat({
   reasoning = null,
 }) {
   loadProjectEnv();
+  const resolvedModel = model || getDefaultResearchModel();
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
     throw new Error('Missing OPENROUTER_API_KEY in environment or storefront/.env.local');
   }
 
   const payload = {
-    model,
+    model: resolvedModel,
     temperature,
     max_tokens: maxTokens,
     messages,

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Setup (2 Minutes)\n1. Set `SALES_AUTONOMY_WEBHOOK_SECRET` (`whsec_...`) in n8n Environment Variables.\n2. Activate this workflow and copy the Production Webhook URL (`/webhook/salesautonomy-sync`).\n3. Register it via `POST https://salesautonomy.com/api/v1/webhooks` with `payload_mode: \"flat_record\"`.\n4. Run `POST /api/v1/webhooks/:id/test` to verify signatures and test routing.\n5. Replace the two HTTP placeholders and connect your Slack credential.",
+        "content": "## Setup (2 Minutes)\n1. Set `SALES_AUTONOMY_WEBHOOK_SECRET` (`whsec_...`) in n8n Environment Variables.\n2. Activate this workflow and copy the Production Webhook URL (`/webhook/salesautonomy-sync`).\n3. Register it via `POST https://www.salesautonomy.com/api/v1/webhooks` with `payload_mode: \"flat_record\"`.\n4. Run `POST /api/v1/webhooks/:id/test` to verify signatures and test routing.\n5. Replace the two HTTP placeholders and connect your Slack credential.",
         "height": 230,
         "width": 440
       },
@@ -264,7 +264,7 @@
           "value": "#sales-ops",
           "mode": "name"
         },
-        "text": "=*Monday Account Sync Digest*\n{{ $json.digest_summary || 'Weekly account sync finished. Check /api/v1/runs for 7-day signed CSV downloads.' }}\n*Artifacts:* {{ $json.artifacts ? JSON.stringify($json.artifacts) : 'See https://salesautonomy.com/api/v1/runs' }}",
+        "text": "=*Monday Account Sync Digest*\n{{ $json.digest_summary || 'Weekly account sync finished. Check /api/v1/runs for 7-day signed CSV downloads.' }}\n*Artifacts:* {{ $json.artifacts ? JSON.stringify($json.artifacts) : 'See https://www.salesautonomy.com/api/v1/runs' }}",
         "otherOptions": {}
       },
       "id": "a1b2c3d4-0001-4000-8000-000000000008",

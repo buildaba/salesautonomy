@@ -53,13 +53,112 @@ function escapeHtml(str: string): string {
 
 function inferIngestorName(vertical: string): string {
   const v = vertical.toLowerCase();
-  if (v.includes('health') || v.includes('clinic') || v.includes('dental')) return 'healthcare_nppes';
-  if (v.includes('fleet') || v.includes('truck') || v.includes('freight')) return 'fleets_fmcsa';
-  if (v.includes('gov') || v.includes('federal') || v.includes('contract')) return 'govcon_usaspending';
-  if (v.includes('permit') || v.includes('construct') || v.includes('trade')) return 'permits_socrata';
-  if (v.includes('k12') || v.includes('school') || v.includes('ats') || v.includes('tech')) return 'k12_web_tech';
-  if (v.includes('benefit') || v.includes('5500') || v.includes('hr')) return 'benefits_form5500';
+  if (v.includes('health') || v.includes('clinic') || v.includes('dental') || v.includes('aba')) {
+    return 'healthcare_nppes';
+  }
+  if (v.includes('fleet') || v.includes('truck') || v.includes('freight') || v.includes('carrier')) {
+    return 'fleets_fmcsa';
+  }
+  // Check commercial trades/permits BEFORE GovCon so "Commercial HVAC Contractors" never misroutes
+  if (
+    v.includes('permit') ||
+    v.includes('construct') ||
+    v.includes('trade') ||
+    v.includes('hvac') ||
+    v.includes('plumb') ||
+    v.includes('roof') ||
+    v.includes('electric') ||
+    v.includes('commercial contractor')
+  ) {
+    return 'permits_socrata';
+  }
+  if (v.includes('gov') || v.includes('federal') || v.includes('defense') || v.includes('usaspending')) {
+    return 'govcon_usaspending';
+  }
+  if (v.includes('k12') || v.includes('k-12') || v.includes('school') || v.includes('ats') || v.includes('tech')) {
+    return 'k12_web_tech';
+  }
+  if (v.includes('benefit') || v.includes('5500') || v.includes('hr') || v.includes('employer')) {
+    return 'benefits_form5500';
+  }
   return 'custom_sources';
+}
+
+const US_STATE_CODES = new Set([
+  'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME',
+  'MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI',
+  'SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY',
+]);
+
+function extractStateList(raw: string): string {
+  const matches = raw.toUpperCase().match(/\b[A-Z]{2}\b/g) || [];
+  const valid = Array.from(new Set(matches.filter((code) => US_STATE_CODES.has(code))));
+  return valid.length > 0 ? valid.join(',') : raw.trim();
+}
+
+function parseScaledNumber(text: string): number | null {
+  const match = text.match(/(\d[\d,]*(?:\.\d+)?)\s*([kmb])?\b/i);
+  if (!match) return null;
+  const base = Number.parseFloat(match[1].replace(/,/g, ''));
+  if (!Number.isFinite(base)) return null;
+  const suffix = (match[2] || '').toLowerCase();
+  const mult = suffix === 'b' ? 1_000_000_000 : suffix === 'm' ? 1_000_000 : suffix === 'k' ? 1_000 : 1;
+  return Math.round(base * mult);
+}
+
+function buildIngestorArgs(
+  ingestorName: string,
+  d: z.infer<typeof KickoffSchema>,
+): Record<string, string | number | boolean> {
+  const statesRaw = d.statesOrGeography.trim();
+  const isAllUs = /\b(all\s*us|nationwide|united\s*states|national|all)\b/i.test(statesRaw);
+  const cleanStates = isAllUs ? '' : extractStateList(statesRaw);
+  const firstNum = parseScaledNumber(d.sizeRule);
+
+  if (ingestorName === 'healthcare_nppes') {
+    const args: Record<string, string | number | boolean> = {
+      'min-locations': firstNum && firstNum >= 2 && firstNum <= 100 ? firstNum : 3,
+    };
+    if (cleanStates) args.states = cleanStates;
+    return args;
+  }
+  if (ingestorName === 'fleets_fmcsa') {
+    const args: Record<string, string | number | boolean> = {
+      'min-units': firstNum && firstNum >= 5 && firstNum <= 2000 ? firstNum : 20,
+    };
+    if (cleanStates) args.states = cleanStates;
+    return args;
+  }
+  if (ingestorName === 'permits_socrata') {
+    const args: Record<string, string | number | boolean> = {
+      'min-value': firstNum && firstNum >= 50_000 ? firstNum : 250_000,
+    };
+    if (cleanStates) args.states = cleanStates;
+    return args;
+  }
+  if (ingestorName === 'govcon_usaspending') {
+    const args: Record<string, string | number | boolean> = {
+      'min-award': firstNum && firstNum >= 100_000 ? firstNum : 500_000,
+    };
+    if (cleanStates) args.states = cleanStates;
+    return args;
+  }
+  if (ingestorName === 'benefits_form5500') {
+    const args: Record<string, string | number | boolean> = {
+      'min-employees': firstNum && firstNum >= 25 ? firstNum : 100,
+      'auto-sync': true,
+    };
+    if (cleanStates) args.states = cleanStates;
+    return args;
+  }
+  if (ingestorName === 'k12_web_tech') {
+    const args: Record<string, string | number | boolean> = {
+      'auto-sync': true,
+    };
+    if (cleanStates) args.states = cleanStates;
+    return args;
+  }
+  return cleanStates ? { states: cleanStates } : {};
 }
 
 export async function POST(req: NextRequest) {
@@ -98,6 +197,7 @@ export async function POST(req: NextRequest) {
       .filter(Boolean)
       .join('; ');
 
+    const inferredIngestor = inferIngestorName(d.vertical);
     // Ready-to-run JSON manifest matching pipelines/run_client_pipeline.mjs
     const pipelineManifest = {
       tenant_id: tenantSlug,
@@ -113,10 +213,8 @@ export async function POST(req: NextRequest) {
       requested_columns: d.lockedColumns,
       exclude_domains_file: cleanExcluded.length > 0 ? `clients/${tenantSlug}_exclude_domains.txt` : '',
       ingestor: {
-        name: inferIngestorName(d.vertical),
-        args: {
-          states: d.statesOrGeography,
-        },
+        name: inferredIngestor,
+        args: buildIngestorArgs(inferredIngestor, d),
       },
       limit: 500,
       concurrency: 3,
@@ -156,6 +254,7 @@ export async function POST(req: NextRequest) {
               tenant_slug: tenantSlug,
               pipeline_manifest: pipelineManifest,
               excluded_domains_count: cleanExcluded.length,
+              excluded_domains: cleanExcluded,
               excluded_domains_sample: cleanExcluded.slice(0, 200),
               submitted_at: new Date().toISOString(),
             },

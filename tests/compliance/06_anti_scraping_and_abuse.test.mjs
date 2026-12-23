@@ -76,7 +76,7 @@ test('CSV exports neutralize spreadsheet formula injection (=, +, -, @, tab, CR)
     'storefront/src/lib/client-accounts.ts',
     'pipelines/vertical_factory.mjs',
     'storefront/src/app/sample/page.tsx',
-    'storefront/src/components/ExitIntentModal.tsx',
+    'storefront/src/app/api/brief/[token]/csv/route.ts',
   ]) {
     const src = readRepoFile(rel);
     assert.ok(
@@ -176,7 +176,7 @@ test('distributed Supabase rate limits and Cloudflare Turnstile Siteverify are w
   assert.match(guard, /result\.action !== params\.expectedAction/);
 
   const pairs = [
-    ['storefront/src/app/api/sample-request/route.ts', 'storefront/src/app/pilot/page.tsx', 'sample_request'],
+    ['storefront/src/app/api/quiz/submit/route.ts', 'storefront/src/components/AdaptiveQuizFunnel.tsx', 'quiz_submit'],
     ['storefront/src/app/api/kickoff/route.ts', 'storefront/src/app/kickoff/page.tsx', 'kickoff'],
     ['storefront/src/app/api/partners/apply/route.ts', 'storefront/src/components/PartnerProgramClient.tsx', 'partner_apply'],
     ['storefront/src/app/api/privacy/request/route.ts', 'storefront/src/app/privacy/page.tsx', 'privacy_request'],
@@ -186,10 +186,18 @@ test('distributed Supabase rate limits and Cloudflare Turnstile Siteverify are w
     const apiSrc = readRepoFile(apiRel);
     const uiSrc = readRepoFile(uiRel);
     assert.match(apiSrc, /verifyTurnstileRequest/, `Missing Turnstile verify in ${apiRel}`);
-    assert.ok(apiSrc.includes(`'${action}'`), `Missing action '${action}' in ${apiRel}`);
+    assert.ok(
+      apiSrc.includes(`'${action}'`) || apiSrc.includes(`"${action}"`),
+      `Missing action '${action}' in ${apiRel}`,
+    );
     assert.match(uiSrc, /TurnstileWidget/, `Missing TurnstileWidget in ${uiRel}`);
     assert.ok(uiSrc.includes(`"${action}"`), `Missing action "${action}" in ${uiRel}`);
   }
+
+  // Legacy sample-request endpoint also keeps Turnstile Siteverify enforced fail-closed
+  const legacySampleApi = readRepoFile('storefront/src/app/api/sample-request/route.ts');
+  assert.match(legacySampleApi, /verifyTurnstileRequest/);
+  assert.ok(legacySampleApi.includes("'sample_request'"));
 
   const dockerfile = readRepoFile('storefront/Dockerfile');
   assert.match(dockerfile, /ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY/);

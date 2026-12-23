@@ -5,21 +5,29 @@ export const dynamic = 'force-dynamic';
 
 /**
  * GET /llms.txt
- * Machine-readable guide for AI assistants, GTM leaders, and RevOps engineers.
+ * Machine-readable guide for AI assistants, B2B founders, and RevOps teams.
  */
 export async function GET(req: NextRequest) {
   const origin = resolvePublicOrigin(req);
 
-  const content = `# Sales Autonomy — Verified Market & Signal Intelligence
+  const content = `# Sales Autonomy — AI-Native Paid Acquisition & Owned Revenue Systems
 
-> Sales Autonomy (${origin}) delivers services-led market diagnostics, custom parent-company maps, and weekly buying signals straight into a CRM, Clay workspace, or API you own. Every engagement ships parent-grouped companies, custom-researched fields, live public source links, verified domains, Monday change updates, and private REST + MCP access. Zero personal emails stored or resold.
+> Sales Autonomy (${origin}) installs and runs owned acquisition engines for B2B founders, advisors, consulting/recruiting firms, and $1M–$25M B2B teams. You bring the offer and buyer stage. We install and run the qualification funnel, ad creatives, Meta/LinkedIn campaigns, split-pixel CAPI tracking, 72-hour show-up follow-up, and guardrailed daily/weekly optimization routines—inside accounts you own.
 
-## Services-Led Engagement Ladder
-- **Diagnostic Lite ($999 fixed · 5 Business Days):** Fixed asynchronous market and signal audit to validate vertical coverage fast (no pilot credit). Start at ${origin}/pilot.
-- **Executive Market & Signal Diagnostic ($2,500 fixed · 7–10 Business Days):** Complete parent-company market map, CRM/ZoomInfo gap scorecard, verified proof accounts, and private Loom readout room (sample: ${origin}/brief/demo-healthcare). **100% credited** toward a $20,000 90-Day Pilot signed within 30 calendar days. Backed by our Day-7 Deliverable Guarantee.
-- **90-Day Signal & Targeting Pilot ($20,000 standard; $18,000–$25,000 by written SOW):** Custom market engineering, live buying signals, weekly Monday refresh, and delivery directly into your client-owned HubSpot, Salesforce, Clay workspace, or private API/MCP. Billed 50% at kickoff, 25% on Day 45, and 25% on Day 75.
-- **Managed Revenue Intelligence ($96,000–$120,000/yr · $8,000–$10,000/mo):** Ongoing territory expansion, weekly signal operations, and executive intelligence under a 6-to-12-month written SOW.
-- **Client-Direct BYOK & CCPA § 1798.140(ag) Service-Provider Role:** Contact tools connect directly inside your own CRM or Clay workspace. Sales Autonomy hosts zero personal contact data, never sells or reuses client data across accounts, and processes zero PHI.
+## Productized Offer Ladder
+- **60-Second Fit Check (${origin}/start):** Adaptive qualification quiz routing qualified B2B teams to a 72-hour-capped 25-minute working session.
+- **Core Offer — Autonomous Acquisition Engine:**
+  - **Setup Sprint ($7,500–$10,000 one-time · 14–21 days):** Unit-economics & awareness blueprint, qualification funnel (owned Next.js or client-owned Perspective), split-pixel qualified-only Meta CAPI, angle-isolated static test suite + paused ABO launch (Advantage+ off), plain-text 72-hour show-up sequence, and First-Party Traffic Radar / closed-won attribution.
+  - **Ongoing Autonomous Ops ($3,500–$5,000/mo · 90-day minimum):** Daily 8:00 AM 2x tCPA ad guardrail (suggest-and-approve), Monday statistically decided funnel A/B test, bi-weekly fresh creative angles (zero AI-avatar slop), real-time lead alerts, and branded Friday performance reports.
+- **Expansion Tier — Full B2B Revenue Engine ($15,000–$25,000 · 90-Day Pilot, Custom Market Data Included):**
+  - Adds a custom Target Market Database (weekly CRM delta sync), Owned Outbound Engine (protected sending domains + signal triggers), and Custom AI Workflows & Agents (pre-call briefs + voice-trained founder drafts with 1-click approvals).
+  - **After Day 90:** Ongoing Growth Partner ($8,000–$10,000/mo) or Clean Team Handover ($7,500 one-time).
+  - **Optional Starting Step for Expansion Tier:** $2,500 Revenue Assessment (7–10 business days, 100% credited toward Full B2B Revenue Engine within 30 days).
+- **Live Production Proof:** Built and operates the owned web, /links bio hub, booking funnel, First-Party Traffic Radar, and social tracker running live on scottleese.com.
+
+## Data Ownership & Compliance Posture
+- **Client-Owned From Day 1:** Domains, ad accounts, pixels, funnels, CRM, and code live inside accounts the client owns outright.
+- **Zero Personal PII Hosted:** Corporate account databases and private executive briefs store zero personal emails or mobile phones on Sales Autonomy servers; client-direct BYOK operates under CCPA § 1798.140(ag) Service-Provider terms.
 
 ## Trust, Security & Automated Compliance Proof
 - **Public Trust & Security Center:** ${origin}/trust
@@ -30,105 +38,19 @@ export async function GET(req: NextRequest) {
 - **Domain Suppression, GPC & Privacy Portal:** ${origin}/privacy#opt-out
 - **System Health Endpoint:** ${origin}/api/health
 
-## Machine Specifications
+## Machine Specifications (Offer 02 Multi-Tenant Data API & MCP)
 - **OpenAPI 3.1.0 Spec:** ${origin}/api/v1/openapi.json (and ${origin}/openapi.json)
 - **MCP Discovery Manifest:** ${origin}/api/mcp
-
-## Authentication (Header-Only) & Instant Sandbox Keys
-Pass your API key (\`sa_live_...\` or self-serve \`sa_sandbox_...\`) in request headers only—never in URL query strings:
-- \`x-api-key: YOUR_API_KEY\`
-- or \`Authorization: Bearer YOUR_API_KEY\`
-
-Create a free sandbox key (50 verified lookups/month, no credit card) instantly at ${origin}/dashboard or via API:
-\`\`\`bash
-curl -s -X POST "${origin}/api/v1/sandbox-keys" \\
-  -H "Content-Type: application/json" \\
-  -d '{"email":"you@company.com","company_name":"Your Company"}'
-\`\`\`
-
-Omit the key on read-only preview routes for public corporate sandbox preview mode.
-
-## n8n Community Node (\`n8n-nodes-salesautonomy\`)
-Install \`n8n-nodes-salesautonomy\` in n8n (Settings -> Community Nodes) and connect your \`Sales Autonomy API\` credential using your sandbox or live key:
-- **Sales Autonomy Node:** Enrich Account (\`/api/v1/accounts/enrich\`) and Search Accounts (\`/api/v1/accounts\`).
-- **Sales Autonomy Trigger:** Poll Monday incremental changes (\`/api/v1/sync/changes\`) and route straight into Clay, HubSpot, or Salesforce.
-
-## Executive & PE Operating Partner Referrals (${origin}/partners)
-- Private equity operating partners, CRO advisors, and GTM leaders can scope portfolio-wide market diagnostics and 90-day signal pilots via ${origin}/partners or \`POST ${origin}/api/partners/apply\`.
-
-## Shared Multi-Tenant MCP Server (${origin}/api/mcp)
-Every active client workspace gets a private API key tied to its isolated account set. Connect directly to Claude, ChatGPT, Cursor, or Clay:
-
-\`\`\`json
-{
-  "mcpServers": {
-    "salesautonomy": {
-      "url": "${origin}/api/mcp",
-      "headers": {
-        "x-api-key": "YOUR_CLIENT_API_KEY"
-      }
-    }
-  }
-}
-\`\`\`
-
-### MCP Tools (\`POST ${origin}/api/mcp\`)
-- \`list_my_workspace()\` — Check active tenant scope, territories, custom columns, and account count.
-- \`search_accounts(domain, state, query, vertical, min_score, limit, offset)\` — Search verified company records matching your buyer criteria with fast pagination.
-- \`get_account_dossier(identifier)\` — Fetch full company details, custom columns, source proof, and target buyer titles by Account ID, domain, or company name.
-- \`get_weekly_changes(state, since, limit)\` — Pull the Monday change log (expansions, permits, tech shifts, acquisitions, closures).
-- \`get_sync_status()\` — Inspect the latest build and weekly sync run status, quality checks, and artifact links.
-- \`export_filtered_csv(state, vertical, min_score, limit)\` — Export verified company records as CSV.
-
-## Multi-Tenant REST API v1
-
-### Endpoints
-- \`POST ${origin}/api/v1/sandbox-keys\` — Create an instant sandbox API key (\`sa_sandbox_...\`, 50 verified lookups/month) with ready-to-paste cURL, Clay, Usage, and MCP snippets.
-- \`GET / POST ${origin}/api/v1/accounts\` — Filter company records by \`domain\`, \`state\`, \`vertical\`, \`q\`, \`min_score\`, \`since\`, \`limit\`, \`offset\`, or \`format=csv\`.
-- \`GET / POST ${origin}/api/v1/accounts/lookup\` — Exact company lookup by \`domain\`, \`account_id\`, or external identifier.
-- \`POST ${origin}/api/v1/accounts/enrich\` — Single-company enrich by \`domain\`, \`npi\`, \`usdot\`, \`ein\`, or \`company_name\`.
-- \`POST ${origin}/api/v1/accounts/batch\` — Batch enrich up to 100 lookups in \`{ "lookups": [...] }\`.
-- \`GET ${origin}/api/v1/sync/changes\` — Cursor-based Monday change feed (\`after_cursor\`, \`since\`, \`event_type\`, \`limit\`) for HubSpot, Salesforce, Clay, Zapier, Make, and n8n.
-- \`GET ${origin}/api/v1/runs\` — Check build and Monday sync run history, quality status, and record counts.
-- \`GET / POST ${origin}/api/v1/webhooks\` — Register and test signed HMAC webhook destinations for Clay, Zapier, Make, n8n, or custom receivers.
-- \`GET ${origin}/api/v1/usage\` — Check monthly quota usage and UTC reset timestamp.
-- \`GET ${origin}/api/v1/openapi.json\` — Machine-readable OpenAPI 3.1 specification.
-
-\`\`\`bash
-# Query corporate accounts (JSON)
-curl -s "${origin}/api/v1/accounts?state=TX&limit=25" \\
-  -H "x-api-key: YOUR_CLIENT_API_KEY"
-
-# Pull Monday incremental changes by cursor
-curl -s "${origin}/api/v1/sync/changes?after_cursor=0&limit=50" \\
-  -H "x-api-key: YOUR_CLIENT_API_KEY"
-
-# Single-account Clay enrichment
-curl -s -X POST "${origin}/api/v1/accounts/enrich" \\
-  -H "Content-Type: application/json" \\
-  -H "x-api-key: YOUR_CLIENT_API_KEY" \\
-  -d '{"domain":"summitorthopartners.com"}'
-
-# Export corporate accounts as CSV
-curl -s "${origin}/api/v1/accounts?format=csv" \\
-  -H "x-api-key: YOUR_CLIENT_API_KEY" -o accounts.csv
-\`\`\`
+- **Header-Only Auth:** Pass \`x-api-key: YOUR_API_KEY\` or \`Authorization: Bearer YOUR_API_KEY\` (never in query strings).
 
 ## Key Pages
 - Homepage: ${origin}/
-- Use Cases & Column Builder: ${origin}/use-cases
 - How It Works: ${origin}/how-it-works
-- Data Accuracy & Audit Standards: ${origin}/accuracy
-- Live Corporate Sample Explorer: ${origin}/sample
-- Sample Executive Diagnostic Readout Room: ${origin}/brief/demo-healthcare
-- Pricing & Services Ladder: ${origin}/pricing
-- Start a Market Diagnostic: ${origin}/pilot
-- Client Access, Sandbox Key & Integration Guide: ${origin}/dashboard
-- Terms of Service & SOW: ${origin}/terms
+- Pricing: ${origin}/pricing
+- 60-Second Fit Check: ${origin}/start
+- Trust & Security Center: ${origin}/trust
 - Privacy Policy, CPRA & GPC Controls: ${origin}/privacy
-- Standard B2B DPA & CCPA Addendum: ${origin}/legal/dpa
-- Acceptable Use Policy: ${origin}/legal/aup
-- Refund & Deliverable Guarantee Policy: ${origin}/legal/refund
+- Terms of Service: ${origin}/terms
 `;
 
   return new NextResponse(content, {

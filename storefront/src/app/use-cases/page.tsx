@@ -13,17 +13,17 @@ export const metadata: Metadata = {
 
 export default function UseCasesPage() {
   return (
-    <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-32 pb-28 relative overflow-hidden paper-grain">
+    <div className="min-h-screen bg-[#f6f4ef] text-[#1e1c1a] pt-32 pb-28 relative overflow-hidden paper-grain">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[440px] bg-[radial-gradient(ellipse_at_top,rgba(46,111,64,0.045)_0%,transparent_70%)]"
+        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[900px] h-[440px] bg-[radial-gradient(ellipse_at_top,rgba(148,91,58,0.06)_0%,transparent_70%)]"
       />
 
       <div className="relative z-10 max-w-6xl mx-auto px-6">
         {/* Header */}
         <ScrollReveal>
           <div className="mb-12 pb-10 border-b border-black/[0.09] max-w-3xl">
-            <PremiumPill className="mb-6">Verified Market Catalog &middot; 8 Verticals</PremiumPill>
+            <PremiumPill className="mb-6">Expansion Tier &middot; Custom Target Market Catalog</PremiumPill>
             <h1 className="text-4xl sm:text-6xl font-serif tracking-[-0.025em] leading-[1.06] text-[#141413] font-medium mb-4">
               Pick your market. Name the signals and facts you sell on.
             </h1>
@@ -43,7 +43,7 @@ export default function UseCasesPage() {
         <ScrollReveal>
           <div className="bg-[#f0eee6] border border-black/[0.1] rounded-3xl p-8 sm:p-10 mb-14">
             <div className="max-w-2xl mb-7">
-              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2e6f40] mb-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#945b3a] mb-2">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Every Record Follows One Clear Standard</span>
               </div>
@@ -89,25 +89,25 @@ export default function UseCasesPage() {
 
         {/* Custom Niche CTA */}
         <ScrollReveal>
-          <div className="bg-[#141413] text-[#faf9f5] rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[0_18px_44px_rgba(20,20,19,0.16)]">
+          <div className="bg-[#22201e] text-[#f6f4ef] rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[0_18px_44px_rgba(30,28,26,0.16)]">
             <div className="max-w-xl">
-              <div className="text-xs font-medium text-[#86efac] mb-2">
-                Selling into a specialized niche?
+              <div className="text-xs font-medium text-[#d8b796] mb-2">
+                Expansion Tier · Full B2B Revenue Engine
               </div>
               <h2 className="text-3xl font-serif font-medium text-white mb-2">
-                Audit your exact market in 5&ndash;10 days&mdash;zero cold calls.
+                Get a clear 90-day plan for your market in 7&ndash;10 days.
               </h2>
               <p className="text-sm text-white/75 leading-relaxed">
-                Start with a $999 Diagnostic Lite or a $2,500 Executive Diagnostic. Inspect verified
-                proof accounts and live buying signals before committing to a $20,000 90-day pilot.
+                Start with our 60-second fit check or a $2,500 Revenue Assessment (100% credited
+                toward the Full B2B Revenue Engine).
               </p>
             </div>
             <Link
-              href="/pilot"
-              className="min-h-[50px] px-7 py-3.5 rounded-xl bg-[#faf9f5] hover:bg-white text-[#141413] text-sm font-medium inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
+              href="/start?offer=full-revenue-engine"
+              className="min-h-[50px] px-7 py-3.5 rounded-xl bg-[#f6f4ef] hover:bg-white text-[#1e1c1a] text-sm font-medium inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
             >
-              <span>Start Your Diagnostic</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>Check Fit Now</span>
+              <ArrowRight className="w-4 h-4 text-[#945b3a]" />
             </Link>
           </div>
         </ScrollReveal>

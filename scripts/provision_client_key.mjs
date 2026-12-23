@@ -52,7 +52,7 @@ async function main() {
 
   if (!args.company || !args.email) {
     console.error(
-      'Usage: node scripts/provision_client_key.mjs --company "Client Name" --email "buyer@client.com" [--plan custom_build|weekly_sync|agency_partner] [--verticals "ALL"] [--states "ALL"] [--env live|sandbox]',
+      'Usage: node scripts/provision_client_key.mjs --company "Client Name" --email "buyer@client.com" [--tenant-id "acme_health"] [--plan custom_build|weekly_sync|agency_partner] [--verticals "ALL"] [--states "ALL"] [--env live|sandbox]',
     );
     process.exit(1);
   }
@@ -158,6 +158,14 @@ async function main() {
     customerId = custData[0].id;
   }
 
+  const resolvedTenantId = args['tenant-id']
+    ? String(args['tenant-id'])
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+    : customerId;
+
   // 2. Insert hashed scoped API key into `api_keys`
   const keyRes = await curlRequest(`${supabaseUrl}/rest/v1/api_keys`, {
     method: 'POST',
@@ -180,7 +188,8 @@ async function main() {
         daily_limit: 5000,
         monthly_limit: 25000,
         metadata: {
-          tenant_id: customerId,
+          tenant_id: resolvedTenantId,
+          customer_uuid: customerId,
           organization_name: args.company,
           plan_tier: planTier,
           allowed_verticals: allowedVerticals,
@@ -199,7 +208,8 @@ async function main() {
   console.log('\nClient API + MCP Key Provisioned (save now — raw key is never stored):');
   console.log('---------------------------------------------------------------------');
   console.log(`Client:     ${args.company} (${args.email})`);
-  console.log(`Tenant ID:  ${customerId}`);
+  console.log(`Tenant ID:  ${resolvedTenantId}`);
+  console.log(`Customer:   ${customerId}`);
   console.log(`Plan Tier:  ${planTier}`);
   console.log(`Verticals:  ${allowedVerticals.join(', ')}`);
   console.log(`States:     ${allowedStates.join(', ')}`);

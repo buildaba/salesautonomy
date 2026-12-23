@@ -34,6 +34,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { loadProjectEnv } from './lib/http_client.mjs';
 
 const DEFAULT_API_VERSION = 'v61.0';
@@ -135,10 +136,30 @@ function escapeSoqlLiteral(val) {
     .replace(/'/g, "\\'");
 }
 
-function escapeSoqlLike(val) {
-  return escapeSoqlLiteral(val)
-    .replace(/%/g, '\\%')
-    .replace(/_/g, '\\_');
+function escapeSoslTerm(val) {
+  return String(val || '').replace(/[?&|!{}[\]()^~*:\\"'+-]/g, '\\$&');
+}
+
+export function buildExactWebsiteVariants(dom) {
+  const clean = escapeSoqlLiteral(dom);
+  return [
+    `'https://${clean}'`,
+    `'https://${clean}/'`,
+    `'https://www.${clean}'`,
+    `'https://www.${clean}/'`,
+    `'http://${clean}'`,
+    `'http://www.${clean}'`,
+    `'www.${clean}'`,
+    `'${clean}'`,
+  ];
+}
+
+export function buildSoslDomainSearch(domains, externalIdField) {
+  const terms = domains.map((d) => escapeSoslTerm(d)).join(' OR ');
+  const selectFields = externalIdField
+    ? `Id, Name, Website, BillingCity, BillingState, ${externalIdField}`
+    : 'Id, Name, Website, BillingCity, BillingState';
+  return `FIND {${terms}} IN ALL FIELDS RETURNING Account(${selectFields} LIMIT 200)`;
 }
 
 function normalizeDeltaOrAccount(item) {
@@ -215,21 +236,51 @@ function loadTargetAccounts(args) {
   return accounts.slice(0, limit);
 }
 
-function collectCustomFitKeys(accounts) {
-  const keys = new Set();
+function toSnakeKey(key) {
+  return String(key || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
+function extractScalarFitValue(raw) {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw === 'object' && !Array.isArray(raw) && 'value' in raw) {
+    return raw.value === undefined || raw.value === null ? null : String(raw.value);
+  }
+  if (Array.isArray(raw)) return raw.map(String).join(', ');
+  return String(raw);
+}
+
+export function collectCustomFitKeys(accounts, { requestedColumns = [], maxFields = 30 } = {}) {
+  const cap = Math.max(1, Math.min(50, Number(maxFields) || 30));
+  const ordered = [];
+  const seen = new Set();
+  const add = (rawKey) => {
+    const norm = toSnakeKey(rawKey);
+    if (!norm || seen.has(norm) || ordered.length >= cap) return;
+    seen.add(norm);
+    ordered.push(norm);
+  };
+
+  for (const col of requestedColumns) add(col);
+
+  const discovered = new Set();
   for (const acct of accounts) {
     if (!acct.custom_fit_fields || typeof acct.custom_fit_fields !== 'object') continue;
     for (const k of Object.keys(acct.custom_fit_fields)) {
-      const norm = k.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-      if (norm) keys.add(norm);
-      if (keys.size >= 8) break;
+      const norm = toSnakeKey(k);
+      if (norm && !seen.has(norm)) discovered.add(norm);
     }
-    if (keys.size >= 8) break;
   }
-  return Array.from(keys).sort();
+  for (const k of Array.from(discovered).sort()) {
+    add(k);
+    if (ordered.length >= cap) break;
+  }
+  return ordered;
 }
 
-function buildFieldSpecs({ prefix, externalIdField, customKeys }) {
+export function buildFieldSpecs({ prefix, externalIdField, customKeys }) {
   const isDefault = prefix.toUpperCase() === 'SA';
   const brandLabel = isDefault ? 'Sales Autonomy' : toTitleLabel(prefix);
 
@@ -313,6 +364,35 @@ function buildFieldSpecs({ prefix, externalIdField, customKeys }) {
       type: 'Text',
       length: 40,
       help: 'active, acquired, closed, or out_of_fit.',
+    },
+    {
+      apiName: `${prefix}_Priority_Score__c`,
+      label: `${prefix} Signal Score`.slice(0, 40),
+      type: 'Number',
+      precision: 5,
+      scale: 0,
+      help: 'Account buying-signal priority score (0-100).',
+    },
+    {
+      apiName: `${prefix}_Signal_Events__c`,
+      label: `${prefix} Signal Events`.slice(0, 40),
+      type: 'Text',
+      length: 255,
+      help: 'Comma-separated corporate buying signals detected for this account.',
+    },
+    {
+      apiName: `${prefix}_Score_Breakdown__c`,
+      label: `${prefix} Score Breakdown`.slice(0, 40),
+      type: 'Text',
+      length: 255,
+      help: 'Point breakdown explaining the account priority score.',
+    },
+    {
+      apiName: `${prefix}_Registry_IDs__c`,
+      label: `${prefix} Registry IDs`.slice(0, 40),
+      type: 'Text',
+      length: 255,
+      help: 'Official public registry identifiers (NPI, USDOT, EIN, UEI, NCES).',
     },
     {
       apiName: `${prefix}_Last_Checked__c`,
@@ -407,7 +487,24 @@ function writeSfdxMetadata(outDir, { specs, permSetName, prefix }) {
   };
 }
 
-function buildPrefixedPayload(acct, { prefix, externalIdField, customKeys }) {
+export function buildPrefixedPayload(acct, { prefix, externalIdField, customKeys }) {
+  const signalEvents = Array.isArray(acct.signal_events) ? acct.signal_events.join(', ').slice(0, 255) : '';
+  const scoreBreakdown =
+    acct.score_breakdown && typeof acct.score_breakdown === 'object'
+      ? Object.entries(acct.score_breakdown)
+          .map(([k, v]) => `${k}:${v}`)
+          .join(', ')
+          .slice(0, 255)
+      : '';
+  const registryIds =
+    acct.identifiers && typeof acct.identifiers === 'object'
+      ? Object.entries(acct.identifiers)
+          .filter(([, v]) => v !== null && v !== undefined && String(v).trim())
+          .map(([k, v]) => `${k}:${v}`)
+          .join(', ')
+          .slice(0, 255)
+      : '';
+
   const payload = {
     [externalIdField]: acct.external_account_id,
     [`${prefix}_Vertical__c`]: (acct.vertical || '').slice(0, 120),
@@ -420,13 +517,31 @@ function buildPrefixedPayload(acct, { prefix, externalIdField, customKeys }) {
     [`${prefix}_Source_URL__c`]: acct.source_url || null,
     [`${prefix}_Confidence_Status__c`]: acct.confidence_status || 'verified',
     [`${prefix}_Record_Status__c`]: acct.record_status || 'active',
+    [`${prefix}_Priority_Score__c`]: Number.isFinite(Number(acct.priority_score))
+      ? Number(acct.priority_score)
+      : 0,
+    [`${prefix}_Signal_Events__c`]: signalEvents,
+    [`${prefix}_Score_Breakdown__c`]: scoreBreakdown,
+    [`${prefix}_Registry_IDs__c`]: registryIds,
     [`${prefix}_Last_Checked__c`]: acct.last_checked_at || new Date().toISOString(),
   };
 
+  // Normalize custom_fit_fields keys to snake_case so non-snake keys never silently drop
+  const normalizedFit = new Map();
+  if (acct.custom_fit_fields && typeof acct.custom_fit_fields === 'object') {
+    for (const [origKey, rawVal] of Object.entries(acct.custom_fit_fields)) {
+      const snake = toSnakeKey(origKey);
+      const scalar = extractScalarFitValue(rawVal);
+      if (snake && scalar !== null && !normalizedFit.has(snake)) {
+        normalizedFit.set(snake, scalar);
+      }
+    }
+  }
+
   for (const k of customKeys) {
-    const val = acct.custom_fit_fields?.[k];
+    const val = normalizedFit.get(k);
     if (val !== undefined && val !== null) {
-      payload[toSfApiKey(prefix, k)] = String(val).slice(0, 255);
+      payload[toSfApiKey(prefix, k)] = val.slice(0, 255);
     }
   }
   return payload;
@@ -598,14 +713,17 @@ async function runSoqlPaged(instanceUrl, token, apiVersion, soql) {
 }
 
 /**
- * Targeted chunked SOQL lookup (zero full Account table scan).
+ * Selective chunked SOQL + indexed SOSL lookup (zero full Account table scan,
+ * zero non-selective leading-wildcard `LIKE '%domain%'` queries).
  * 1) WHERE <ExternalIdField> IN (...) in chunks of 100
- * 2) For unmatched domains, targeted chunked WHERE Website IN (...) OR Website LIKE '%domain%'
+ * 2) Exact indexed WHERE Website IN (https/http/www/bare variants)
+ * 3) Indexed SOSL fallback for any remaining unmatched domains
  */
 async function lookupExistingAccountsTargeted(instanceUrl, token, apiVersion, accounts, externalIdField) {
   const byExternalId = new Map();
   const byDomain = new Map();
   let soqlQueries = 0;
+  let extFieldMissing = false;
 
   const externalIds = Array.from(
     new Set(accounts.map((a) => a.external_account_id).filter(Boolean)),
@@ -626,6 +744,7 @@ async function lookupExistingAccountsTargeted(instanceUrl, token, apiVersion, ac
     } catch (err) {
       // External ID field might not be deployed yet during pre-deploy --dry-run
       if (!String(err.message).includes('INVALID_FIELD')) throw err;
+      extFieldMissing = true;
       break;
     }
   }
@@ -639,33 +758,26 @@ async function lookupExistingAccountsTargeted(instanceUrl, token, apiVersion, ac
     ),
   );
 
+  // Step 2: Selective exact-URL Website IN (...) lookup (uses standard index, safe at >200k Accounts)
   for (const batch of chunk(unmatchedDomains, SOQL_DOMAIN_CHUNK)) {
-    const exactUrls = [];
-    const likeClauses = [];
-    for (const dom of batch) {
-      exactUrls.push(
-        `'https://${escapeSoqlLiteral(dom)}'`,
-        `'https://www.${escapeSoqlLiteral(dom)}'`,
-        `'http://${escapeSoqlLiteral(dom)}'`,
-        `'www.${escapeSoqlLiteral(dom)}'`,
-        `'${escapeSoqlLiteral(dom)}'`,
-      );
-      likeClauses.push(`Website LIKE '%${escapeSoqlLike(dom)}%'`);
-    }
-    const whereClause = `Website IN (${exactUrls.join(',')}) OR ${likeClauses.join(' OR ')}`;
-    const soql = `SELECT Id, Name, Website, BillingCity, BillingState, ${externalIdField} FROM Account WHERE ${whereClause}`;
+    const exactUrls = batch.flatMap((dom) => buildExactWebsiteVariants(dom));
+    const whereClause = `Website IN (${exactUrls.join(',')})`;
+    const selectCols = extFieldMissing
+      ? 'Id, Name, Website, BillingCity, BillingState'
+      : `Id, Name, Website, BillingCity, BillingState, ${externalIdField}`;
+    const soql = `SELECT ${selectCols} FROM Account WHERE ${whereClause}`;
     try {
       const res = await runSoqlPaged(instanceUrl, token, apiVersion, soql);
       soqlQueries += res.queries;
       for (const rec of res.records) {
         const dom = normalizeDomain(rec.Website);
-        const ext = rec[externalIdField];
+        const ext = extFieldMissing ? null : rec[externalIdField];
         if (ext && !byExternalId.has(ext)) byExternalId.set(ext, rec);
         if (dom && !byDomain.has(dom)) byDomain.set(dom, rec);
       }
     } catch (err) {
-      if (String(err.message).includes('INVALID_FIELD')) {
-        // Fallback SOQL without custom ExternalIdField when checking pre-deploy org
+      if (String(err.message).includes('INVALID_FIELD') && !extFieldMissing) {
+        extFieldMissing = true;
         const fallbackSoql = `SELECT Id, Name, Website, BillingCity, BillingState FROM Account WHERE ${whereClause}`;
         const res = await runSoqlPaged(instanceUrl, token, apiVersion, fallbackSoql);
         soqlQueries += res.queries;
@@ -676,6 +788,30 @@ async function lookupExistingAccountsTargeted(instanceUrl, token, apiVersion, ac
       } else {
         throw err;
       }
+    }
+  }
+
+  // Step 3: Indexed SOSL fallback for unmatched domains stored with subpaths/ports in Website
+  const stillUnmatched = unmatchedDomains.filter((d) => !byDomain.has(d));
+  for (const batch of chunk(stillUnmatched, 10)) {
+    const sosl = buildSoslDomainSearch(batch, extFieldMissing ? null : externalIdField);
+    try {
+      soqlQueries += 1;
+      const data = await sfRequest(
+        instanceUrl,
+        token,
+        'GET',
+        `/services/data/${apiVersion}/search/?q=${encodeURIComponent(sosl)}`,
+      );
+      const searchRecords = Array.isArray(data?.searchRecords) ? data.searchRecords : [];
+      for (const rec of searchRecords) {
+        const dom = normalizeDomain(rec.Website);
+        const ext = extFieldMissing ? null : rec[externalIdField];
+        if (ext && !byExternalId.has(ext)) byExternalId.set(ext, rec);
+        if (dom && !byDomain.has(dom)) byDomain.set(dom, rec);
+      }
+    } catch {
+      // Non-fatal: exact Website IN already succeeded; continue cleanly
     }
   }
 
@@ -715,7 +851,12 @@ async function main() {
   const permSetName = sanitizePermSetName(args['permset-name'], defaultPermSet);
 
   const accounts = loadTargetAccounts(args);
-  const customKeys = collectCustomFitKeys(accounts);
+  const requestedColumns = String(args['requested-columns'] || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const maxCustomFields = args['max-custom-fields'] ? Number(args['max-custom-fields']) : 30;
+  const customKeys = collectCustomFitKeys(accounts, { requestedColumns, maxFields: maxCustomFields });
   const fieldSpecs = buildFieldSpecs({ prefix, externalIdField, customKeys });
   const customFieldsWritten = fieldSpecs.map((f) => f.apiName);
 
@@ -1041,9 +1182,16 @@ async function main() {
       2,
     ),
   );
+
+  // Never exit 0 on partial batch failure so dispatch_deliveries blocks cursor advancement
+  if (batchErrors > 0) {
+    process.exit(2);
+  }
 }
 
-main().catch((err) => {
-  console.error('Salesforce sync failed:', err.message);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((err) => {
+    console.error('Salesforce sync failed:', err.message);
+    process.exit(1);
+  });
+}

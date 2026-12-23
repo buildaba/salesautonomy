@@ -46,9 +46,11 @@ export default function RefundPage() {
               scorecard, verified proof records, and private readout brief.
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed mb-3">
-              <strong>Day-7 Deliverable Guarantee:</strong> If we miss your agreed Day-7 readout
-              milestone on our side, we refund $2,500 in full or finish the work free. The clock
-              pauses only for client scope delays or verified public-registry outages.
+              <strong>Day-7 Deliverable Guarantee:</strong> Applies to ready catalog verticals
+              (Multi-Site Healthcare and Commercial Fleets; Custom Scope verticals follow the
+              kickoff-agreed delivery date). If we miss your agreed readout milestone on our side,
+              we refund $2,500 in full or finish the work free. The clock pauses only for client
+              scope delays or verified public-registry outages.
             </p>
             <p className="text-sm text-[#5c5852] leading-relaxed">
               <strong>100% Pilot Credit:</strong> Sign a $20,000 90-Day Pilot within 30 calendar

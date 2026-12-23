@@ -30,8 +30,20 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { loadProjectEnv } from './lib/http_client.mjs';
-import { cleanRootDomain, resolveCompanyDomain, verifyLiveDomain } from './lib/domain_resolver.mjs';
-import { readCompanyPages, verifyAccountWithOpenRouter } from './lib/web_researcher.mjs';
+import { cleanRootDomain, isCleanTeamPageUrl, resolveCompanyDomain, verifyLiveDomain } from './lib/domain_resolver.mjs';
+import {
+  closePlaywrightPool,
+  readCompanyPages,
+  toSnakeKey,
+  verifyAccountWithOpenRouter,
+} from './lib/web_researcher.mjs';
+import { computeColumnsHash, getCachedResearch } from './lib/research_cache.mjs';
+import {
+  DEFAULT_SUPPRESSION_FILE,
+  isDomainSuppressed,
+  loadAuthoritativeSuppressions,
+} from './lib/suppressions.mjs';
+import { sendOpsAlert } from './lib/ops_alert.mjs';
 
 const BLOCKED_PII_KEYS = new Set([
   'email',
@@ -65,10 +77,18 @@ const PIPELINE_META_KEYS = new Set([
   'maps_reviews',
   'locations_url',
   'careers_url',
+  'services_url',
+  'portal_url',
   'rejected_domain',
   'registry_fact',
   'research_note',
+  'research_cache_hit',
+  'research_cache_source',
   'detection_method',
+  'merged_account_ids',
+  'missing_in_latest_run',
+  'registry_miss_but_site_live',
+  'registry_status',
 ]);
 
 const IDENTIFIER_ALIAS_MAP = {
@@ -86,6 +106,10 @@ const IDENTIFIER_ALIAS_MAP = {
   uei: 'uei',
   sam_uei: 'uei',
   uei_number: 'uei',
+  recipient_uei: 'uei',
+  nces_id: 'nces_id',
+  leaid: 'nces_id',
+  rollup_hash: 'rollup_hash',
   license_number: 'license_number',
   state_license_number: 'license_number',
   contractor_license: 'license_number',
@@ -228,80 +252,26 @@ function normalizeDomain(raw) {
   return cleanRootDomain(raw);
 }
 
-function loadExcludedDomains(filePath) {
-  const excluded = new Set();
-
-  // Always load global opted-out corporate domains from pipelines/domain_suppressions.json
-  const defaultSuppressionPath = path.resolve(
-    path.dirname(new URL(import.meta.url).pathname),
-    'domain_suppressions.json',
-  );
-  if (fs.existsSync(defaultSuppressionPath)) {
-    try {
-      const supRaw = JSON.parse(fs.readFileSync(defaultSuppressionPath, 'utf8'));
-      const supItems = Array.isArray(supRaw)
-        ? supRaw
-        : Array.isArray(supRaw.suppressed_domains)
-          ? supRaw.suppressed_domains
-          : [];
-      for (const item of supItems) {
-        const val = typeof item === 'string' ? item : item?.root_domain || item?.domain || '';
-        const d = normalizeDomain(val);
-        if (d) excluded.add(d);
-      }
-    } catch {
-      // Keep running with explicit file if malformed
-    }
-  }
-
-  if (!filePath) return excluded;
-  const resolved = path.resolve(filePath);
-  if (!fs.existsSync(resolved)) {
-    throw new Error(`Exclude domains file not found: ${resolved}`);
-  }
-  const raw = fs.readFileSync(resolved, 'utf8');
-  if (resolved.toLowerCase().endsWith('.json')) {
-    const parsed = JSON.parse(raw);
-    const items = Array.isArray(parsed)
-      ? parsed
-      : Array.isArray(parsed.excluded_domains)
-        ? parsed.excluded_domains
-        : Array.isArray(parsed.suppressed_domains)
-          ? parsed.suppressed_domains
-          : Array.isArray(parsed.domains)
-            ? parsed.domains
-            : [];
-    for (const item of items) {
-      const val =
-        typeof item === 'string'
-          ? item
-          : item?.root_domain || item?.domain || item?.website || item?.url || '';
-      const d = normalizeDomain(val);
-      if (d) excluded.add(d);
-    }
-    return excluded;
-  }
-
-  // Supports plain text (one domain/URL per line or comma/semicolon-separated) and CSV exports
-  const tokens = raw.split(/[\r\n,;\t]+/);
-  for (const token of tokens) {
-    const cleaned = token.replace(/^["'\s]+|["'\s]+$/g, '');
-    if (!cleaned || cleaned.startsWith('#') || !cleaned.includes('.')) continue;
-    const d = normalizeDomain(cleaned);
-    if (d) excluded.add(d);
-  }
-  return excluded;
+async function loadExcludedDomains(filePath, { includeLiveSupabase = true } = {}) {
+  const { domains, liveMeta } = await loadAuthoritativeSuppressions({
+    suppressionFile: DEFAULT_SUPPRESSION_FILE,
+    extraExcludeFile: filePath || null,
+    includeLiveSupabase,
+  });
+  return { excluded: domains, liveMeta };
 }
 
-function isDomainSuppressed(domain, excludedSet) {
-  if (!domain || !excludedSet || excludedSet.size === 0) return false;
-  const norm = normalizeDomain(domain);
-  if (!norm) return false;
-  if (excludedSet.has(norm)) return true;
-  for (const suppressed of excludedSet) {
-    if (norm.endsWith(`.${suppressed}`)) return true;
+export function deriveStableExternalAccountId({ vertical, row = {}, identifiers = {}, dedupeKey = '' }) {
+  if (row.external_account_id && String(row.external_account_id).trim()) {
+    return String(row.external_account_id).trim();
   }
-  return false;
+  if (identifiers.usdot) return `sa_usdot_${String(identifiers.usdot).replace(/[^a-zA-Z0-9]/g, '')}`;
+  if (identifiers.ein) return `sa_ein_${String(identifiers.ein).replace(/[^a-zA-Z0-9]/g, '')}`;
+  if (identifiers.uei) return `sa_uei_${String(identifiers.uei).replace(/[^a-zA-Z0-9]/g, '').toUpperCase()}`;
+  if (identifiers.rollup_hash) return `sa_nppes_${String(identifiers.rollup_hash).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`;
+  if (identifiers.nces_id) return `sa_nces_${String(identifiers.nces_id).replace(/[^a-zA-Z0-9]/g, '')}`;
+  if (identifiers.npi) return `sa_npi_${String(identifiers.npi).replace(/[^a-zA-Z0-9]/g, '')}`;
+  return `sa_${sha256(`${vertical}|${dedupeKey}`).slice(0, 12)}`;
 }
 
 function canonicalCompanyKey(name) {
@@ -346,21 +316,46 @@ function stableJson(value) {
   return JSON.stringify(value);
 }
 
-function computePayloadHash(acct) {
+function extractStructuredFitValues(customFitFields) {
+  const normalized = {};
+  if (!customFitFields || typeof customFitFields !== 'object') return normalized;
+  for (const [k, v] of Object.entries(customFitFields)) {
+    const snake = toSnakeKey(k);
+    if (!snake) continue;
+    if (v && typeof v === 'object' && !Array.isArray(v) && 'value' in v) {
+      normalized[snake] = v.value ?? null;
+    } else {
+      normalized[snake] = v ?? null;
+    }
+  }
+  return normalized;
+}
+
+/**
+ * Deterministic factual payload hash (P1 fix):
+ * Excludes freeform LLM prose (`raw_fact`, `fit_rule_passed`, `evidence_quote`) so
+ * rewording across weekly Mondays never causes spurious `updated` churn, while
+ * hashing factual structured fields (`priority_score`, `signal_events`, `source_url`,
+ * `location_count`, `operating_states`, `confidence_status`, `record_status`,
+ * `identifiers`, and factual values of `custom_fit_fields`).
+ */
+export function computePayloadHash(acct) {
   return sha256(
     stableJson({
       parent_company: acct.parent_company,
-      domain: acct.domain,
-      hq_city: acct.hq_city,
-      hq_state: acct.hq_state,
-      operating_states: acct.operating_states,
-      location_count: acct.location_count,
-      team_page_url: acct.team_page_url,
-      custom_fit_fields: acct.custom_fit_fields,
+      domain: acct.domain || null,
+      hq_city: acct.hq_city || null,
+      hq_state: acct.hq_state || null,
+      operating_states: Array.isArray(acct.operating_states) ? [...acct.operating_states].sort() : [],
+      location_count: Number(acct.location_count ?? 1),
+      team_page_url: acct.team_page_url || null,
+      source_url: acct.source_url || null,
+      confidence_status: acct.confidence_status || 'partial',
+      record_status: acct.record_status || 'active',
+      priority_score: Number(acct.priority_score ?? 0),
+      signal_events: Array.isArray(acct.signal_events) ? [...acct.signal_events].sort() : [],
+      custom_fit_fields: extractStructuredFitValues(acct.custom_fit_fields),
       identifiers: acct.identifiers || {},
-      raw_fact: acct.raw_fact,
-      fit_rule_passed: acct.fit_rule_passed,
-      record_status: acct.record_status,
     }),
   );
 }
@@ -579,7 +574,8 @@ export function computeAccountSignalScore(acct, referenceDate = new Date()) {
   const footprintPts =
     stateCount >= 5 ? 15 : stateCount >= 3 ? 12 : stateCount === 2 ? 8 : stateCount === 1 ? 4 : 0;
   let icpMatchPts = 0;
-  if (acct.fit_rule_passed && String(acct.fit_rule_passed).trim().length > 0) icpMatchPts += 4;
+  const fitText = String(acct.fit_rule_passed || '').trim();
+  if (fitText.length > 0 && fitText.toLowerCase() !== 'pending website verification') icpMatchPts += 4;
   if (acct.source_url && acct.raw_fact) icpMatchPts += 4;
   if (
     Object.keys(identifiers).length > 0 ||
@@ -684,7 +680,7 @@ export function computeAccountSignalScore(acct, referenceDate = new Date()) {
   if (recStatus === 'closed' || recStatus === 'out_of_fit') suppression += 30;
   else if (recStatus === 'acquired') suppression += 15;
 
-  if (confStatus === 'unverified' || confStatus === 'low') suppression += 15;
+  if (confStatus === 'not_verified' || confStatus === 'unverified' || confStatus === 'low') suppression += 15;
   else if (confStatus === 'partial') suppression += 8;
 
   if (meta.domain_resolution === 'rejected_website_mismatch') suppression += 10;
@@ -692,8 +688,8 @@ export function computeAccountSignalScore(acct, referenceDate = new Date()) {
 
   const suppressionPenalty = clamp(0, 30, suppression);
 
-  // 7. Exact interpretable weighted composite
-  const priorityScore = clamp(
+  // 7. Exact interpretable weighted composite (failed-fit / closed rows are hard-capped <= 25)
+  let priorityScore = clamp(
     0,
     100,
     Math.round(
@@ -704,6 +700,9 @@ export function computeAccountSignalScore(acct, referenceDate = new Date()) {
         suppressionPenalty,
     ),
   );
+  if (recStatus === 'out_of_fit' || recStatus === 'closed') {
+    priorityScore = Math.min(priorityScore, 25);
+  }
 
   return {
     priority_score: priorityScore,
@@ -731,15 +730,18 @@ function buildAccountSnapshot(acct) {
     team_page_url: acct.team_page_url || null,
     target_buyer_titles: Array.isArray(acct.target_buyer_titles) ? acct.target_buyer_titles : [],
     custom_fit_fields: acct.custom_fit_fields || {},
+    custom_fit_evidence: acct.custom_fit_evidence || {},
     identifiers: acct.identifiers || {},
     raw_fact: acct.raw_fact || '',
     fit_rule_passed: acct.fit_rule_passed || '',
+    exclusion_reason: acct.exclusion_reason || null,
     source_url: acct.source_url || null,
-    confidence_status: acct.confidence_status || 'verified',
+    confidence_status: acct.confidence_status || 'partial',
     record_status: acct.record_status || 'active',
     priority_score: Number(acct.priority_score ?? 80),
     signal_events: Array.isArray(acct.signal_events) ? acct.signal_events : [],
     score_breakdown: acct.score_breakdown || null,
+    consecutive_misses: Number(acct.consecutive_misses || 0),
     payload_sha256: acct.payload_sha256 || null,
     last_checked_at: acct.last_checked_at || null,
   };
@@ -812,7 +814,7 @@ async function runWithConcurrency(items, concurrency, worker) {
   return results;
 }
 
-function mergeAccountsByResolvedDomain(accounts, vertical) {
+export function mergeAccountsByResolvedDomain(accounts) {
   const byDomain = new Map();
   const output = [];
 
@@ -828,6 +830,7 @@ function mergeAccountsByResolvedDomain(accounts, vertical) {
       output.push(acct);
     } else {
       // Roll up multiple legal LLCs that resolved to the exact same corporate parent domain
+      // Preserve the primary account's immutable external_account_id (NEVER flip IDs on merge!)
       existing.location_count += acct.location_count;
       for (const st of acct.operating_states || []) {
         if (!existing.operating_states.includes(st)) existing.operating_states.push(st);
@@ -837,13 +840,21 @@ function mergeAccountsByResolvedDomain(accounts, vertical) {
       if (!existing.source_url && acct.source_url) existing.source_url = acct.source_url;
       if (acct.priority_score > existing.priority_score) existing.priority_score = acct.priority_score;
       existing.custom_fit_fields = { ...acct.custom_fit_fields, ...existing.custom_fit_fields };
+      existing.custom_fit_evidence = {
+        ...(acct.custom_fit_evidence || {}),
+        ...(existing.custom_fit_evidence || {}),
+      };
       existing.pipeline_meta = { ...(acct.pipeline_meta || {}), ...(existing.pipeline_meta || {}) };
+      const mergedIds = new Set([
+        ...(Array.isArray(existing.pipeline_meta.merged_account_ids) ? existing.pipeline_meta.merged_account_ids : []),
+        acct.external_account_id,
+      ]);
+      existing.pipeline_meta.merged_account_ids = Array.from(mergedIds);
       existing.identifiers = { ...(acct.identifiers || {}), ...(existing.identifiers || {}) };
       existing.signal_events = sanitizeSignalEvents([
         ...(existing.signal_events || []),
         ...(acct.signal_events || []),
       ]);
-      existing.external_account_id = `sa_${sha256(`${vertical}|${dom}`).slice(0, 12)}`;
     }
   }
   return output;
@@ -879,6 +890,7 @@ function accountsToCsv(accounts) {
     'source_url',
     'confidence_status',
     'record_status',
+    'exclusion_reason',
     'priority_score',
     'fit_score',
     'event_strength_score',
@@ -887,7 +899,7 @@ function accountsToCsv(accounts) {
     'suppression_penalty',
     'signal_events',
     'last_checked_at',
-    ...customKeys.map((k) => `fit_${k}`),
+    ...customKeys.flatMap((k) => [`fit_${k}`, `fit_${k}_proof_url`]),
   ];
 
   const lines = [headers.join(',')];
@@ -909,6 +921,7 @@ function accountsToCsv(accounts) {
       a.source_url || '',
       a.confidence_status,
       a.record_status,
+      a.exclusion_reason || '',
       a.priority_score,
       sb.fit ?? '',
       sb.event_strength ?? '',
@@ -917,7 +930,18 @@ function accountsToCsv(accounts) {
       sb.suppression ?? '',
       (a.signal_events || []).join('; '),
       a.last_checked_at,
-      ...customKeys.map((k) => a.custom_fit_fields?.[k] ?? ''),
+      ...customKeys.flatMap((k) => {
+        const rawVal = a.custom_fit_fields?.[k];
+        const scalarVal =
+          rawVal && typeof rawVal === 'object' && !Array.isArray(rawVal) && 'value' in rawVal
+            ? rawVal.value ?? ''
+            : rawVal ?? '';
+        const proofUrl =
+          a.custom_fit_evidence?.[k]?.proof_url ||
+          (rawVal && typeof rawVal === 'object' && !Array.isArray(rawVal) ? rawVal.proof_url : '') ||
+          '';
+        return [scalarVal, proofUrl];
+      }),
     ];
     lines.push(row.map(escapeCsvCell).join(','));
   }
@@ -970,12 +994,76 @@ function deltasToCsv(deltas) {
   return `${lines.join('\n')}\n`;
 }
 
-function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
+/**
+ * Row-count outage circuit breaker (P2):
+ * Halts before weekly delta diffing if current seed/account count drops by more
+ * than `maxDropPct` (default 30%) versus the prior active snapshot, protecting
+ * downstream CRMs from transient public-registry outages.
+ */
+export function checkRowDropCircuitBreaker({
+  previousAccounts = [],
+  currentCount = 0,
+  maxDropPct = 30,
+  minBaseline = 10,
+}) {
+  const activePrior = previousAccounts.filter(
+    (a) => String(a.record_status || 'active').toLowerCase() === 'active',
+  ).length;
+  if (activePrior < minBaseline) {
+    return { tripped: false, activePrior, currentCount, dropPct: 0 };
+  }
+  const dropPct = Math.round(((activePrior - currentCount) / activePrior) * 100);
+  return {
+    tripped: dropPct > maxDropPct,
+    activePrior,
+    currentCount,
+    dropPct,
+    maxDropPct,
+  };
+}
+
+/**
+ * Computes deterministic weekly deltas (P1 false-`closed` fix):
+ * - Emits `ownership_shift` when `record_status === 'acquired'` OR `ownership_rollup_changed` fires.
+ * - Never marks a missing prior account `closed` on a single run miss (top-N shifts, 503s).
+ *   Requires EITHER explicit `registry_status === 'deactivated'` OR `consecutive_misses >= 2`
+ *   plus dead-HTTP verification (when `verifyDeadDomain` is provided).
+ * - Carries forward miss-#1 accounts cleanly with `consecutive_misses: 1` (no false closure).
+ */
+export async function computeWeeklyDeltas(
+  currentAccounts,
+  previousAccounts,
+  todayIso,
+  {
+    excludedDomains = new Set(),
+    verifyDeadDomain = null,
+    deactivatedIds = new Set(),
+  } = {},
+) {
   const prevById = new Map(previousAccounts.map((a) => [a.external_account_id, a]));
   const currById = new Map(currentAccounts.map((a) => [a.external_account_id, a]));
+  const currByDomain = new Set(
+    currentAccounts.map((a) => cleanRootDomain(a.domain)).filter(Boolean),
+  );
+  const currByCanonicalName = new Set(
+    currentAccounts.map((a) => canonicalCompanyKey(a.parent_company)).filter(Boolean),
+  );
+  const mergedIntoCurrent = new Set();
+  for (const acct of currentAccounts) {
+    for (const mid of acct.pipeline_meta?.merged_account_ids || []) {
+      mergedIntoCurrent.add(mid);
+    }
+  }
+
   const deltas = [];
+  const carriedForward = [];
 
   for (const curr of currentAccounts) {
+    curr.consecutive_misses = 0;
+    if (curr.pipeline_meta) {
+      delete curr.pipeline_meta.missing_in_latest_run;
+    }
+
     const prev = prevById.get(curr.external_account_id);
     if (!prev) {
       deltas.push({
@@ -1001,7 +1089,13 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
     const changedFields = computeChangedFields(prev, curr);
     const snapshot = buildAccountSnapshot(curr);
 
-    if (curr.record_status === 'acquired' && prev.record_status !== 'acquired') {
+    const ownershipSignalFired =
+      (curr.record_status === 'acquired' && prev.record_status !== 'acquired') ||
+      (Array.isArray(curr.signal_events) &&
+        curr.signal_events.includes('ownership_rollup_changed') &&
+        !(Array.isArray(prev.signal_events) && prev.signal_events.includes('ownership_rollup_changed')));
+
+    if (ownershipSignalFired) {
       deltas.push({
         external_account_id: curr.external_account_id,
         parent_company: curr.parent_company,
@@ -1010,14 +1104,17 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
         hq_state: curr.hq_state,
         change_type: 'ownership_shift',
         raw_fact: curr.raw_fact,
-        why_it_matters: 'Ownership changed — review fit or remove from independent target list.',
+        why_it_matters: 'Ownership changed — review fit or prioritize post-acquisition outreach.',
         source_url: curr.source_url,
         detected_on: todayIso,
         payload_sha256: curr.payload_sha256,
         changed_fields: changedFields,
         account: snapshot,
       });
-    } else if (curr.record_status === 'closed' && prev.record_status !== 'closed') {
+    } else if (
+      (curr.record_status === 'closed' && prev.record_status !== 'closed') ||
+      (curr.record_status === 'out_of_fit' && prev.record_status !== 'out_of_fit')
+    ) {
       deltas.push({
         external_account_id: curr.external_account_id,
         parent_company: curr.parent_company,
@@ -1026,7 +1123,10 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
         hq_state: curr.hq_state,
         change_type: 'closed',
         raw_fact: curr.raw_fact,
-        why_it_matters: 'Account marked closed — removed from active sales queue.',
+        why_it_matters:
+          curr.record_status === 'out_of_fit'
+            ? `Disqualified (${curr.exclusion_reason || 'failed buyer fit'}) — removed from active sales queue.`
+            : 'Account marked closed — removed from active sales queue.',
         source_url: curr.source_url,
         detected_on: todayIso,
         payload_sha256: curr.payload_sha256,
@@ -1075,11 +1175,43 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
     }
   }
 
-  // Flag accounts that disappeared since the prior active snapshot
+  // Handle prior active accounts absent from latest run WITHOUT emitting false closures on miss #1
   for (const prev of previousAccounts) {
-    if (prev.record_status === 'closed') continue;
-    if (!currById.has(prev.external_account_id)) {
-      const closedSnapshot = { ...buildAccountSnapshot(prev), record_status: 'closed' };
+    if (prev.record_status === 'closed' || prev.record_status === 'out_of_fit') continue;
+    if (currById.has(prev.external_account_id)) continue;
+    if (mergedIntoCurrent.has(prev.external_account_id)) continue;
+    const prevDomain = cleanRootDomain(prev.domain);
+    const prevCanonicalName = canonicalCompanyKey(prev.parent_company);
+    if (prevDomain && currByDomain.has(prevDomain)) continue;
+    if (prevCanonicalName && currByCanonicalName.has(prevCanonicalName)) continue;
+    if (isDomainSuppressed(prev.domain, excludedDomains)) continue;
+
+    const explicitlyDeactivated =
+      deactivatedIds.has(prev.external_account_id) ||
+      String(prev.pipeline_meta?.registry_status || '').toLowerCase() === 'deactivated';
+
+    const nextMisses = Number(prev.consecutive_misses || 0) + 1;
+    let shouldMarkClosed = explicitlyDeactivated;
+
+    if (!shouldMarkClosed && nextMisses >= 2) {
+      if (prev.domain && typeof verifyDeadDomain === 'function') {
+        try {
+          const check = await verifyDeadDomain(prev.domain);
+          shouldMarkClosed = !check?.live;
+        } catch {
+          shouldMarkClosed = false;
+        }
+      } else if (!prev.domain) {
+        shouldMarkClosed = true;
+      }
+    }
+
+    if (shouldMarkClosed) {
+      const closedSnapshot = {
+        ...buildAccountSnapshot(prev),
+        record_status: 'closed',
+        consecutive_misses: nextMisses,
+      };
       deltas.push({
         external_account_id: prev.external_account_id,
         parent_company: prev.parent_company,
@@ -1087,8 +1219,10 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
         hq_city: prev.hq_city,
         hq_state: prev.hq_state,
         change_type: 'closed',
-        raw_fact: 'No longer present in active vertical registry snapshot.',
-        why_it_matters: 'Removed from active target queue pending verification.',
+        raw_fact: explicitlyDeactivated
+          ? 'Registry filing marked deactivated.'
+          : `Absent from ${nextMisses} consecutive snapshots and corporate website unreachable.`,
+        why_it_matters: 'Confirmed closed — removed from active target queue.',
         source_url: prev.source_url,
         detected_on: todayIso,
         payload_sha256: sha256(`closed|${prev.external_account_id}|${todayIso}`),
@@ -1097,10 +1231,21 @@ function computeWeeklyDeltas(currentAccounts, previousAccounts, todayIso) {
         },
         account: closedSnapshot,
       });
+    } else {
+      // Carry forward without false closure so the next weekly run can evaluate miss #2
+      carriedForward.push({
+        ...prev,
+        consecutive_misses: nextMisses,
+        pipeline_meta: {
+          ...(prev.pipeline_meta || {}),
+          missing_in_latest_run: true,
+          ...(nextMisses >= 2 ? { registry_miss_but_site_live: true } : {}),
+        },
+      });
     }
   }
 
-  return deltas;
+  return { deltas, carriedForward };
 }
 
 function buildMondaySummary(vertical, accounts, deltas, todayIso, suppressedExcludedCount = 0) {
@@ -1167,7 +1312,11 @@ async function main() {
   const outDir = path.resolve(args['out-dir']);
   const vertical = String(args.vertical || 'CUSTOM_VERTICAL').toUpperCase();
   const fitRules = String(args['fit-rules'] || 'Matches active vertical buyer profile');
-  const excludedDomains = loadExcludedDomains(args['exclude-domains']);
+  const includeLiveSuppressions = !args['offline-suppressions'];
+  const { excluded: excludedDomains, liveMeta: suppressionMeta } = await loadExcludedDomains(
+    args['exclude-domains'],
+    { includeLiveSupabase: includeLiveSuppressions },
+  );
   const requestedColumns = args.columns
     ? String(args.columns)
         .split(',')
@@ -1179,6 +1328,9 @@ async function main() {
   const shouldResolveDomains = Boolean(args['resolve-domains']);
   const shouldResearch = Boolean(args.research || args.openrouter);
   const shouldCheckWeb = Boolean(args['check-web'] || shouldResearch);
+  const useResearchCache = !args['no-cache'];
+  const maxDropPct = Math.max(1, Math.min(100, Number.parseInt(String(args['max-drop-pct'] || '30'), 10) || 30));
+  const allowRowDrop = Boolean(args['allow-row-drop']);
   const targetTitles = args.titles
     ? String(args.titles)
         .split(',')
@@ -1189,6 +1341,13 @@ async function main() {
   const rawRows = readInputFile(inputPath);
   const nowIso = new Date().toISOString();
   const todayIso = nowIso.slice(0, 10);
+
+  // Load prior snapshot early so row-count circuit breaker runs BEFORE spending API/LLM credits
+  let previousAccounts = [];
+  if (args.previous && fs.existsSync(path.resolve(args.previous))) {
+    const prevRaw = JSON.parse(fs.readFileSync(path.resolve(args.previous), 'utf8'));
+    previousAccounts = Array.isArray(prevRaw) ? prevRaw : prevRaw.accounts || [];
+  }
 
   // 1. Parent-company rollup & deduplication (zero personal PII kept)
   const grouped = new Map();
@@ -1209,11 +1368,18 @@ async function main() {
     const state = cleanStateCode(row.hq_state || row.state);
     const rowLocations = Math.max(1, Number.parseInt(String(row.location_count || row.locations || '1'), 10) || 1);
     const sourceUrl = String(row.source_url || row.proof_url || '').trim() || (domain ? `https://${domain}` : null);
-    const teamPageUrl = String(row.team_page_url || '').trim() || (domain ? `https://${domain}/about` : null);
+    const rawTeamUrl = String(row.team_page_url || '').trim();
+    const teamPageUrl =
+      rawTeamUrl && isCleanTeamPageUrl(rawTeamUrl)
+        ? rawTeamUrl
+        : domain
+          ? `https://${domain}`
+          : null;
     const rawFact =
       String(row.raw_fact || row.observed_fact || row.signal || '').trim() ||
       `${parentCompany} verified in ${vertical} seed registry${state ? ` (${state})` : ''}.`;
-    const fitRulePassed = String(row.fit_rule_passed || row.fit_note || '').trim() || fitRules;
+    // P0 fix: NEVER leak raw CLI `--fit-rules` prompt into `fit_rule_passed`
+    const fitRulePassed = String(row.fit_rule_passed || row.fit_note || '').trim() || 'Pending website verification';
     const recordStatus = ['active', 'acquired', 'closed', 'out_of_fit'].includes(
       String(row.record_status || '').toLowerCase(),
     )
@@ -1252,6 +1418,7 @@ async function main() {
       'signal',
       'fit_rule_passed',
       'fit_note',
+      'exclusion_reason',
       'record_status',
       'priority_score',
       'signal_events',
@@ -1260,8 +1427,10 @@ async function main() {
       'vertical',
       'confidence_status',
       'custom_fit_fields',
+      'custom_fit_evidence',
       'pipeline_meta',
       'identifiers',
+      'consecutive_misses',
       'payload_sha256',
       'last_checked_at',
       'created_at',
@@ -1269,13 +1438,14 @@ async function main() {
     ]);
 
     const customFields = {};
+    const customEvidence = {};
     const pipelineMeta = {};
     const identifiers = {};
 
     // Preserve structured identifiers if present on JSON rows
     if (row.identifiers && typeof row.identifiers === 'object' && !Array.isArray(row.identifiers)) {
       for (const [ik, iv] of Object.entries(row.identifiers)) {
-        const mapped = IDENTIFIER_ALIAS_MAP[ik.toLowerCase()];
+        const mapped = IDENTIFIER_ALIAS_MAP[toSnakeKey(ik)];
         if (mapped && iv !== '' && iv !== null && iv !== undefined) {
           identifiers[mapped] = String(iv).trim();
         }
@@ -1285,19 +1455,28 @@ async function main() {
     // Preserve structured pipeline_meta if present on JSON rows
     if (row.pipeline_meta && typeof row.pipeline_meta === 'object' && !Array.isArray(row.pipeline_meta)) {
       for (const [mk, mv] of Object.entries(row.pipeline_meta)) {
-        const normKey = mk.toLowerCase();
-        if (BLOCKED_PII_KEYS.has(normKey) || normKey.includes('email') || normKey.includes('phone')) continue;
+        const normKey = toSnakeKey(mk);
+        if (!normKey || BLOCKED_PII_KEYS.has(normKey) || normKey.includes('email') || normKey.includes('phone')) continue;
         if (mv !== '' && mv !== null && mv !== undefined) {
           pipelineMeta[normKey] = mv;
         }
       }
     }
 
-    // Unpack nested custom_fit_fields if input is JSON
+    // Preserve custom_fit_evidence if present on JSON rows
+    if (row.custom_fit_evidence && typeof row.custom_fit_evidence === 'object' && !Array.isArray(row.custom_fit_evidence)) {
+      for (const [ek, ev] of Object.entries(row.custom_fit_evidence)) {
+        const snake = toSnakeKey(ek);
+        if (!snake || BLOCKED_PII_KEYS.has(snake) || snake.includes('email') || snake.includes('phone')) continue;
+        if (ev && typeof ev === 'object') customEvidence[snake] = ev;
+      }
+    }
+
+    // Unpack nested custom_fit_fields if input is JSON (normalized strictly to snake_case)
     if (row.custom_fit_fields && typeof row.custom_fit_fields === 'object' && !Array.isArray(row.custom_fit_fields)) {
       for (const [ck, cv] of Object.entries(row.custom_fit_fields)) {
-        const normKey = ck.toLowerCase();
-        if (BLOCKED_PII_KEYS.has(normKey) || normKey.includes('email') || normKey.includes('phone') || normKey.includes('mobile')) {
+        const normKey = toSnakeKey(ck);
+        if (!normKey || BLOCKED_PII_KEYS.has(normKey) || normKey.includes('email') || normKey.includes('phone') || normKey.includes('mobile')) {
           continue;
         }
         if (cv === '' || cv === null || cv === undefined) continue;
@@ -1305,15 +1484,21 @@ async function main() {
           pipelineMeta[normKey] = cv;
         } else if (IDENTIFIER_ALIAS_MAP[normKey]) {
           identifiers[IDENTIFIER_ALIAS_MAP[normKey]] = String(cv).trim();
+        } else if (cv && typeof cv === 'object' && !Array.isArray(cv) && 'value' in cv) {
+          customFields[normKey] = cv.value;
+          customEvidence[normKey] = cv;
         } else {
           customFields[normKey] = cv;
+          if (!customEvidence[normKey] && sourceUrl) {
+            customEvidence[normKey] = { value: cv, proof_url: sourceUrl, evidence_quote: null };
+          }
         }
       }
     }
 
     for (const [k, v] of Object.entries(row)) {
-      const normKey = k.toLowerCase();
-      if (reservedKeys.has(normKey) || BLOCKED_PII_KEYS.has(normKey)) continue;
+      const normKey = toSnakeKey(k);
+      if (!normKey || reservedKeys.has(normKey) || BLOCKED_PII_KEYS.has(normKey)) continue;
       if (normKey.includes('email') || normKey.includes('phone') || normKey.includes('mobile')) continue;
       if (v === '' || v === null || v === undefined) continue;
 
@@ -1334,9 +1519,21 @@ async function main() {
         continue;
       }
       customFields[normKey] = v;
+      if (!customEvidence[normKey] && sourceUrl) {
+        customEvidence[normKey] = { value: v, proof_url: sourceUrl, evidence_quote: null };
+      }
     }
 
-    const dedupeKey = domain || canonicalCompanyKey(parentCompany);
+    const dedupeKey =
+      identifiers.usdot
+        ? `usdot:${identifiers.usdot}`
+        : identifiers.ein
+          ? `ein:${identifiers.ein}`
+          : identifiers.uei
+            ? `uei:${identifiers.uei}`
+            : identifiers.rollup_hash
+              ? `rollup:${identifiers.rollup_hash}`
+              : domain || canonicalCompanyKey(parentCompany);
     const existing = grouped.get(dedupeKey);
 
     const operatingStates = Array.from(
@@ -1353,9 +1550,10 @@ async function main() {
     const incomingSignalEvents = sanitizeSignalEvents(row.signal_events);
 
     if (!existing) {
+      const initialConfidence =
+        sourceUrl && domain ? 'verified' : sourceUrl ? 'partial' : 'not_verified';
       grouped.set(dedupeKey, {
-        external_account_id:
-          row.external_account_id || `sa_${sha256(`${vertical}|${dedupeKey}`).slice(0, 12)}`,
+        external_account_id: deriveStableExternalAccountId({ vertical, row, identifiers, dedupeKey }),
         vertical,
         parent_company: parentCompany,
         domain,
@@ -1366,15 +1564,18 @@ async function main() {
         team_page_url: teamPageUrl,
         target_buyer_titles: targetTitles,
         custom_fit_fields: customFields,
+        custom_fit_evidence: customEvidence,
         pipeline_meta: pipelineMeta,
         identifiers,
         raw_fact: rawFact,
         fit_rule_passed: fitRulePassed,
+        exclusion_reason: row.exclusion_reason ? String(row.exclusion_reason).trim() : null,
         source_url: sourceUrl,
-        confidence_status: sourceUrl ? 'verified' : 'partial',
+        confidence_status: initialConfidence,
         record_status: recordStatus,
         priority_score: priorityScore,
         signal_events: incomingSignalEvents,
+        consecutive_misses: 0,
         last_checked_at: nowIso,
       });
     } else {
@@ -1389,6 +1590,7 @@ async function main() {
       if (!existing.source_url && sourceUrl) existing.source_url = sourceUrl;
       if (priorityScore > existing.priority_score) existing.priority_score = priorityScore;
       existing.custom_fit_fields = { ...existing.custom_fit_fields, ...customFields };
+      existing.custom_fit_evidence = { ...existing.custom_fit_evidence, ...customEvidence };
       existing.pipeline_meta = { ...existing.pipeline_meta, ...pipelineMeta };
       existing.identifiers = { ...existing.identifiers, ...identifiers };
       existing.signal_events = sanitizeSignalEvents([
@@ -1406,6 +1608,25 @@ async function main() {
     suppressedExcludedCount += beforeCount - accounts.length;
   }
 
+  // P2 Source Row-Count Outage Circuit Breaker
+  const breaker = checkRowDropCircuitBreaker({
+    previousAccounts,
+    currentCount: accounts.length,
+    maxDropPct,
+  });
+  if (breaker.tripped && !allowRowDrop) {
+    const msg = `Circuit breaker tripped: ${vertical} seed count dropped ${breaker.dropPct}% (${breaker.activePrior} -> ${breaker.currentCount}, max allowed ${maxDropPct}%). Pass --allow-row-drop to override.`;
+    await sendOpsAlert({
+      severity: 'critical',
+      title: 'Source Row-Count Circuit Breaker Tripped',
+      tenantId: String(args.tenant || vertical),
+      summary: msg,
+      details: breaker,
+    }).catch(() => {});
+    console.error(JSON.stringify({ status: 'circuit_breaker_tripped', error: msg, ...breaker }, null, 2));
+    process.exit(3);
+  }
+
   const scoreRefDate = new Date(nowIso);
   for (const acct of accounts) {
     const scored = computeAccountSignalScore(acct, scoreRefDate);
@@ -1419,149 +1640,276 @@ async function main() {
   }
 
   // 2. Optional live domain resolution (DataForSEO Maps + OpenRouter Sonar),
-  //    Playwright web reading, and OpenRouter structured column extraction
-  const webCache = new Map();
-  if (shouldResolveDomains || shouldCheckWeb || shouldResearch) {
-    await runWithConcurrency(accounts, concurrency, async (acct) => {
-      let resolved = null;
-      if (shouldResolveDomains) {
-        resolved = await resolveCompanyDomain({
-          companyName: acct.parent_company,
-          city: acct.hq_city || '',
-          state: acct.hq_state || '',
-          existingDomain: acct.domain,
-          specialty: String(acct.custom_fit_fields.specialty || acct.vertical || ''),
-          locationCount: acct.location_count,
-        });
-        if (resolved.domain && resolved.live) {
-          acct.domain = resolved.domain;
-          acct.team_page_url = resolved.teamPageUrl || acct.team_page_url || `https://${resolved.domain}`;
-          if (!acct.source_url) acct.source_url = resolved.finalUrl || `https://${resolved.domain}`;
-          acct.pipeline_meta.domain_resolution = resolved.resolutionSource;
+  //    pooled Playwright web reading, and OpenRouter structured column extraction
+  //    with 30-day incremental fast-path cache skip on unchanged weekly accounts (>85% faster/cheaper Mondays)
+  const webCacheById = new Map();
+  const webCacheByDomain = new Map();
+  const prevByIdForCache = new Map(previousAccounts.map((a) => [a.external_account_id, a]));
+  const columnsHash = computeColumnsHash({ vertical, fitRules, requestedColumns });
+  let cacheHits = 0;
+  let fastPathCacheSkips = 0;
+
+  const applyResearchPayloadToAccount = (acct, llm, cacheSource = null) => {
+    if (!llm) return;
+    if (llm._cache_hit || cacheSource) {
+      cacheHits += 1;
+      acct.pipeline_meta.research_cache_hit = true;
+      acct.pipeline_meta.research_cache_source = cacheSource || llm._cache_source || 'cache';
+    }
+    if (llm.domain_matches_company === false) {
+      // Self-healing guard: clear wrong/parked website, downgrade confidence_status
+      acct.pipeline_meta.rejected_domain = acct.domain;
+      acct.pipeline_meta.domain_resolution = 'rejected_website_mismatch';
+      acct.pipeline_meta.website_live = false;
+      acct.domain = null;
+      acct.team_page_url = null;
+      acct.confidence_status = acct.source_url ? 'partial' : 'not_verified';
+      return;
+    }
+    if (llm.raw_fact) {
+      acct.pipeline_meta.registry_fact = acct.raw_fact;
+      acct.raw_fact = llm.raw_fact;
+    }
+    if (llm.fit_rule_passed) {
+      acct.fit_rule_passed = llm.fit_rule_passed;
+    }
+    // P0 fix: auto-disqualify failed fit accounts and apply closed/acquired status
+    if (llm.fit_passed === false || llm.record_status === 'out_of_fit') {
+      acct.record_status = 'out_of_fit';
+      acct.exclusion_reason =
+        llm.exclusion_reason || llm.fit_rule_passed || 'Failed buyer fit criteria';
+    } else if (llm.record_status === 'closed' || llm.record_status === 'acquired') {
+      acct.record_status = llm.record_status;
+    }
+    // P0 fix: allow confidence_status to downgrade honestly
+    if (llm.confidence_status === 'verified') {
+      acct.confidence_status = acct.domain && acct.source_url ? 'verified' : 'partial';
+    } else if (llm.confidence_status === 'partial' || llm.confidence_status === 'not_verified') {
+      acct.confidence_status = llm.confidence_status;
+    }
+    for (const [k, v] of Object.entries(llm.custom_fit_fields || {})) {
+      const normKey = toSnakeKey(k);
+      if (!normKey || BLOCKED_PII_KEYS.has(normKey) || normKey.includes('email') || normKey.includes('phone')) continue;
+      if (PIPELINE_META_KEYS.has(normKey)) {
+        acct.pipeline_meta[normKey] = v;
+      } else {
+        acct.custom_fit_fields[normKey] = v;
+      }
+    }
+    for (const [ek, ev] of Object.entries(llm.custom_fit_evidence || {})) {
+      const normKey = toSnakeKey(ek);
+      if (!normKey || BLOCKED_PII_KEYS.has(normKey) || normKey.includes('email') || normKey.includes('phone')) continue;
+      acct.custom_fit_evidence[normKey] = ev;
+    }
+  };
+
+  // Pre-hydrate verified domains & 30-day TTL research cache hits BEFORE spending DataForSEO/Sonar/Playwright calls
+  const fastPathCachedIds = new Set();
+  if (useResearchCache && (shouldResolveDomains || shouldCheckWeb || shouldResearch)) {
+    await runWithConcurrency(accounts, Math.min(8, concurrency * 2), async (acct) => {
+      const prev = prevByIdForCache.get(acct.external_account_id);
+      if (!acct.domain && prev?.domain && prev.pipeline_meta?.website_live !== false) {
+        const cleanPrevDom = cleanRootDomain(prev.domain);
+        if (cleanPrevDom) {
+          acct.domain = cleanPrevDom;
+          if (!acct.team_page_url && prev.team_page_url && isCleanTeamPageUrl(prev.team_page_url)) {
+            acct.team_page_url = prev.team_page_url;
+          }
+          if (!acct.source_url && prev.source_url) acct.source_url = prev.source_url;
+          acct.pipeline_meta.domain_resolution = 'prior_snapshot_cached';
           acct.pipeline_meta.website_live = true;
-          if (resolved.mapsMeta?.resolved_brand_name) {
-            acct.pipeline_meta.resolved_brand_name = resolved.mapsMeta.resolved_brand_name;
+          for (const urlKey of ['locations_url', 'careers_url', 'services_url', 'portal_url']) {
+            if (prev.pipeline_meta?.[urlKey] && !acct.pipeline_meta[urlKey]) {
+              acct.pipeline_meta[urlKey] = prev.pipeline_meta[urlKey];
+            }
           }
-          if (resolved.mapsMeta?.maps_category) {
-            acct.pipeline_meta.maps_category = resolved.mapsMeta.maps_category;
-          }
-          if (resolved.mapsMeta?.maps_rating) {
-            acct.pipeline_meta.maps_rating = resolved.mapsMeta.maps_rating;
-          }
-          if (resolved.mapsMeta?.maps_reviews) {
-            acct.pipeline_meta.maps_reviews = resolved.mapsMeta.maps_reviews;
-          }
-          if (resolved.locationsUrl) acct.pipeline_meta.locations_url = resolved.locationsUrl;
-          if (resolved.careersUrl) acct.pipeline_meta.careers_url = resolved.careersUrl;
-        } else {
-          acct.pipeline_meta.domain_resolution = resolved.resolutionSource;
-          acct.pipeline_meta.website_live = false;
         }
-        webCache.set(acct.external_account_id, resolved);
-      } else if (shouldCheckWeb && acct.domain) {
-        const verified = await verifyLiveDomain(acct.domain);
-        acct.pipeline_meta.website_live = verified.live;
-        if (verified.live) {
-          acct.domain = verified.domain;
-          if (!acct.source_url) acct.source_url = verified.finalUrl;
+      }
+
+      if (!shouldResearch || !acct.domain) return;
+      const registryUnchanged =
+        !prev ||
+        (Number(prev.location_count || 1) === Number(acct.location_count || 1) &&
+          stableJson([...(prev.operating_states || [])].sort()) ===
+            stableJson([...(acct.operating_states || [])].sort()) &&
+          (prev.record_status || 'active') === (acct.record_status || 'active'));
+
+      if (!registryUnchanged) return;
+
+      const hit = await getCachedResearch({
+        domain: acct.domain,
+        columnsHash,
+        acceptTtlOnly: true,
+        useSupabase: !args['offline-cache'],
+      });
+      if (hit?.research_payload && hit.research_payload.domain_matches_company !== false) {
+        acct.pipeline_meta.website_live = true;
+        if (!acct.pipeline_meta.domain_resolution) {
+          acct.pipeline_meta.domain_resolution = 'research_cache_30d';
         }
-        webCache.set(acct.external_account_id, verified);
+        if (hit.discovered_links?.team_page_url && isCleanTeamPageUrl(hit.discovered_links.team_page_url)) {
+          acct.team_page_url = hit.discovered_links.team_page_url;
+        }
+        applyResearchPayloadToAccount(acct, hit.research_payload, hit.cache_source || 'ttl_fast_path');
+        fastPathCachedIds.add(acct.external_account_id);
+        fastPathCacheSkips += 1;
       }
     });
-
-    // Second-pass parent rollup: merge any separate legal entities that resolved to the same corporate domain
-    accounts = mergeAccountsByResolvedDomain(accounts, vertical);
-
-    // Strip any newly resolved corporate domains matching the client's existing-customer suppression list
-    if (excludedDomains.size > 0) {
-      const beforeResolvedCount = accounts.length;
-      accounts = accounts.filter((acct) => !isDomainSuppressed(acct.domain, excludedDomains));
-      suppressedExcludedCount += beforeResolvedCount - accounts.length;
-    }
-
-    if (shouldResearch) {
-      await runWithConcurrency(accounts, concurrency, async (acct) => {
-        if (!acct.domain) return;
-        const cached = webCache.get(acct.external_account_id) || {};
-        const finalUrl = cached.finalUrl || `https://${acct.domain}`;
-        const pageData = await readCompanyPages({
-          finalUrl,
-          initialHtml: cached.html || '',
-          needsPlaywright: Boolean(cached.needsPlaywright),
-          locationsUrl: cached.locationsUrl || acct.pipeline_meta.locations_url || null,
-        });
-
-        if (pageData.usedPlaywright) {
-          acct.pipeline_meta.rendered_via_playwright = true;
-        }
-        if (pageData.discoveredLinks?.team_page_url) {
-          acct.team_page_url = pageData.discoveredLinks.team_page_url;
-        }
-        if (pageData.discoveredLinks?.careers_url) {
-          acct.pipeline_meta.careers_url = pageData.discoveredLinks.careers_url;
-        }
-        if (pageData.discoveredLinks?.locations_url) {
-          acct.pipeline_meta.locations_url = pageData.discoveredLinks.locations_url;
-        }
-
-        if (pageData.text && pageData.text.length >= 120) {
-          try {
-            const llm = await verifyAccountWithOpenRouter({
-              companyName: acct.parent_company,
-              domain: acct.domain,
-              city: acct.hq_city || '',
-              state: acct.hq_state || '',
-              locationCount: acct.location_count,
-              vertical,
-              fitRules,
-              requestedColumns,
-              pageText: pageData.text,
-              sourceUrl: finalUrl,
-            });
-            if (llm) {
-              if (llm.domain_matches_company === false) {
-                // Self-healing guard: clear wrong/parked website and preserve truthful official registry fact
-                acct.pipeline_meta.rejected_domain = acct.domain;
-                acct.pipeline_meta.domain_resolution = 'rejected_website_mismatch';
-                acct.pipeline_meta.website_live = false;
-                acct.domain = null;
-                acct.team_page_url = null;
-              } else {
-                if (llm.raw_fact) {
-                  acct.pipeline_meta.registry_fact = acct.raw_fact;
-                  acct.raw_fact = llm.raw_fact;
-                }
-                if (llm.fit_rule_passed) {
-                  acct.fit_rule_passed = llm.fit_rule_passed;
-                }
-                // Keep verified when official registry + live website both confirm the account
-                if (llm.confidence_status === 'verified') {
-                  acct.confidence_status = 'verified';
-                } else if (!acct.source_url) {
-                  acct.confidence_status = llm.confidence_status;
-                } else if (llm.confidence_status === 'partial' && acct.confidence_status !== 'verified') {
-                  acct.confidence_status = 'partial';
-                }
-                for (const [k, v] of Object.entries(llm.custom_fit_fields || {})) {
-                  const normKey = k.toLowerCase();
-                  if (BLOCKED_PII_KEYS.has(normKey) || normKey.includes('email') || normKey.includes('phone')) continue;
-                  if (PIPELINE_META_KEYS.has(normKey)) {
-                    acct.pipeline_meta[normKey] = v;
-                  } else {
-                    acct.custom_fit_fields[k] = v;
-                  }
-                }
-              }
-            }
-          } catch (err) {
-            acct.pipeline_meta.research_note = `skipped:${err.message.slice(0, 60)}`;
-          }
-        }
-      });
-    }
   }
 
+  try {
+    if (shouldResolveDomains || shouldCheckWeb || shouldResearch) {
+      await runWithConcurrency(accounts, concurrency, async (acct) => {
+        if (fastPathCachedIds.has(acct.external_account_id)) return;
+        let resolved = null;
+        if (shouldResolveDomains) {
+          resolved = await resolveCompanyDomain({
+            companyName: acct.parent_company,
+            city: acct.hq_city || '',
+            state: acct.hq_state || '',
+            existingDomain: acct.domain,
+            specialty: String(acct.custom_fit_fields.specialty || acct.vertical || ''),
+            locationCount: acct.location_count,
+          });
+          if (resolved.domain && resolved.live) {
+            acct.domain = resolved.domain;
+            acct.team_page_url = resolved.teamPageUrl || acct.team_page_url || `https://${resolved.domain}`;
+            if (!acct.source_url) acct.source_url = resolved.finalUrl || `https://${resolved.domain}`;
+            acct.pipeline_meta.domain_resolution = resolved.resolutionSource;
+            acct.pipeline_meta.website_live = true;
+            if (resolved.mapsMeta?.resolved_brand_name) {
+              acct.pipeline_meta.resolved_brand_name = resolved.mapsMeta.resolved_brand_name;
+            }
+            if (resolved.mapsMeta?.maps_category) {
+              acct.pipeline_meta.maps_category = resolved.mapsMeta.maps_category;
+            }
+            if (resolved.mapsMeta?.maps_rating) {
+              acct.pipeline_meta.maps_rating = resolved.mapsMeta.maps_rating;
+            }
+            if (resolved.mapsMeta?.maps_reviews) {
+              acct.pipeline_meta.maps_reviews = resolved.mapsMeta.maps_reviews;
+            }
+            if (resolved.locationsUrl) acct.pipeline_meta.locations_url = resolved.locationsUrl;
+            if (resolved.careersUrl) acct.pipeline_meta.careers_url = resolved.careersUrl;
+            if (resolved.servicesUrl) acct.pipeline_meta.services_url = resolved.servicesUrl;
+            if (resolved.portalUrl) acct.pipeline_meta.portal_url = resolved.portalUrl;
+            webCacheByDomain.set(resolved.domain, resolved);
+          } else {
+            acct.pipeline_meta.domain_resolution = resolved.resolutionSource;
+            acct.pipeline_meta.website_live = false;
+            // P0 fix: downgrade confidence_status when no live domain could be resolved
+            acct.confidence_status = acct.source_url ? 'partial' : 'not_verified';
+          }
+          webCacheById.set(acct.external_account_id, resolved);
+        } else if (shouldCheckWeb && acct.domain) {
+          const verified = await verifyLiveDomain(acct.domain);
+          acct.pipeline_meta.website_live = verified.live;
+          if (verified.live) {
+            acct.domain = verified.domain;
+            if (!acct.source_url) acct.source_url = verified.finalUrl;
+            webCacheByDomain.set(verified.domain, verified);
+          } else {
+            acct.confidence_status = acct.source_url ? 'partial' : 'not_verified';
+          }
+          webCacheById.set(acct.external_account_id, verified);
+        }
+      });
+
+      // Second-pass parent rollup: merge separate legal entities sharing a corporate domain (keeps stable IDs!)
+      accounts = mergeAccountsByResolvedDomain(accounts);
+
+      // Strip any newly resolved corporate domains matching the client's existing-customer suppression list
+      if (excludedDomains.size > 0) {
+        const beforeResolvedCount = accounts.length;
+        accounts = accounts.filter((acct) => !isDomainSuppressed(acct.domain, excludedDomains));
+        suppressedExcludedCount += beforeResolvedCount - accounts.length;
+      }
+
+      if (shouldResearch) {
+        await runWithConcurrency(accounts, concurrency, async (acct) => {
+          if (fastPathCachedIds.has(acct.external_account_id)) return;
+          if (!acct.domain) {
+            acct.confidence_status = acct.source_url ? 'partial' : 'not_verified';
+            return;
+          }
+          const cached =
+            webCacheById.get(acct.external_account_id) ||
+            webCacheByDomain.get(acct.domain) ||
+            {};
+          const finalUrl = cached.finalUrl || `https://${acct.domain}`;
+          const pageData = await readCompanyPages({
+            finalUrl,
+            initialHtml: cached.html || '',
+            needsPlaywright: Boolean(cached.needsPlaywright),
+            locationsUrl: cached.locationsUrl || acct.pipeline_meta.locations_url || null,
+            teamPageUrl: cached.teamPageUrl || acct.team_page_url || null,
+            careersUrl: cached.careersUrl || acct.pipeline_meta.careers_url || null,
+            servicesUrl: cached.servicesUrl || acct.pipeline_meta.services_url || null,
+            externalLinks: cached.externalLinks || [],
+          });
+
+          if (pageData.usedPlaywright) {
+            acct.pipeline_meta.rendered_via_playwright = true;
+          }
+          if (pageData.discoveredLinks?.team_page_url && isCleanTeamPageUrl(pageData.discoveredLinks.team_page_url)) {
+            acct.team_page_url = pageData.discoveredLinks.team_page_url;
+          }
+          if (pageData.discoveredLinks?.careers_url) {
+            acct.pipeline_meta.careers_url = pageData.discoveredLinks.careers_url;
+          }
+          if (pageData.discoveredLinks?.locations_url) {
+            acct.pipeline_meta.locations_url = pageData.discoveredLinks.locations_url;
+          }
+          if (pageData.discoveredLinks?.services_url) {
+            acct.pipeline_meta.services_url = pageData.discoveredLinks.services_url;
+          }
+          if (pageData.discoveredLinks?.portal_url) {
+            acct.pipeline_meta.portal_url = pageData.discoveredLinks.portal_url;
+          }
+
+          if (pageData.text && pageData.text.length >= 120) {
+            try {
+              const llm = await verifyAccountWithOpenRouter({
+                companyName: acct.parent_company,
+                domain: acct.domain,
+                city: acct.hq_city || '',
+                state: acct.hq_state || '',
+                locationCount: acct.location_count,
+                vertical,
+                fitRules,
+                requestedColumns,
+                pageText: pageData.text,
+                sourceUrl: finalUrl,
+                fetchedUrls: pageData.fetchedUrls,
+                techSignatures: pageData.techSignatures,
+                openRolesEstimate: pageData.openRolesEstimate,
+                useCache: useResearchCache,
+                useSupabaseCache: !args['offline-cache'],
+              });
+              if (llm) {
+                applyResearchPayloadToAccount(acct, llm);
+              }
+            } catch (err) {
+              acct.pipeline_meta.research_note = `skipped:${err.message.slice(0, 60)}`;
+              acct.confidence_status = acct.source_url && acct.domain ? 'partial' : 'not_verified';
+            }
+          } else {
+            acct.confidence_status = acct.source_url ? 'partial' : 'not_verified';
+          }
+        });
+      }
+    }
+  } finally {
+    closePlaywrightPool();
+  }
+
+  // Final confidence_status consistency guard: a row without a domain or with rejected/dead website is never 'verified'
   for (const acct of accounts) {
+    if (!acct.domain || acct.pipeline_meta?.website_live === false || acct.pipeline_meta?.domain_resolution === 'rejected_website_mismatch') {
+      if (acct.confidence_status === 'verified') {
+        acct.confidence_status = acct.source_url ? 'partial' : 'not_verified';
+      }
+    }
     const scored = computeAccountSignalScore(acct, scoreRefDate);
     acct.priority_score = scored.priority_score;
     acct.signal_events = scored.signal_events;
@@ -1571,14 +1919,16 @@ async function main() {
 
   accounts.sort((a, b) => b.priority_score - a.priority_score || b.location_count - a.location_count || a.parent_company.localeCompare(b.parent_company));
 
-  // 3. Weekly SHA-256 delta diff
-  let previousAccounts = [];
-  if (args.previous && fs.existsSync(path.resolve(args.previous))) {
-    const prevRaw = JSON.parse(fs.readFileSync(path.resolve(args.previous), 'utf8'));
-    previousAccounts = Array.isArray(prevRaw) ? prevRaw : prevRaw.accounts || [];
-  }
+  // 3. Weekly SHA-256 delta diff (with false-closed guard)
+  const { deltas, carriedForward } = await computeWeeklyDeltas(accounts, previousAccounts, todayIso, {
+    excludedDomains,
+    verifyDeadDomain: shouldCheckWeb || shouldResolveDomains ? verifyLiveDomain : null,
+  });
 
-  const deltas = computeWeeklyDeltas(accounts, previousAccounts, todayIso);
+  if (carriedForward.length > 0) {
+    accounts.push(...carriedForward);
+    accounts.sort((a, b) => b.priority_score - a.priority_score || b.location_count - a.location_count || a.parent_company.localeCompare(b.parent_company));
+  }
 
   // 4. Write clean artifacts
   fs.mkdirSync(outDir, { recursive: true });
@@ -1598,7 +1948,13 @@ async function main() {
         vertical,
         input_rows: rawRows.length,
         deduplicated_parent_accounts: accounts.length,
+        active_accounts: accounts.filter((a) => a.record_status === 'active').length,
+        out_of_fit_accounts: accounts.filter((a) => a.record_status === 'out_of_fit').length,
+        carried_forward_missing_1x: carriedForward.length,
         suppressed_excluded_count: suppressedExcludedCount,
+        live_suppressions_source: suppressionMeta.source,
+        research_cache_hits: cacheHits,
+        fast_path_scrape_skips: fastPathCacheSkips,
         weekly_deltas_detected: deltas.length,
         outputs: {
           accounts_json: path.join(outDir, 'accounts.json'),

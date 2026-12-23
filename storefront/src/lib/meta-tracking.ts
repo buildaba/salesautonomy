@@ -7,6 +7,7 @@ export type MetaStandardEventName =
   | "ViewContent"
   | "InitiateCheckout"
   | "Lead"
+  | "Schedule"
   | "Purchase";
 
 export interface TrackMetaEventInput {

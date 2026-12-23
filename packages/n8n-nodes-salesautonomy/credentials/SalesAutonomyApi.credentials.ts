@@ -10,7 +10,7 @@ export class SalesAutonomyApi implements ICredentialType {
 
 	displayName = 'Sales Autonomy API';
 
-	documentationUrl = 'https://salesautonomy.com/dashboard';
+	documentationUrl = 'https://www.salesautonomy.com/dashboard';
 
 	properties: INodeProperties[] = [
 		{
@@ -30,9 +30,9 @@ export class SalesAutonomyApi implements ICredentialType {
 			displayName: 'Base URL',
 			name: 'baseUrl',
 			type: 'string',
-			default: 'https://salesautonomy.com',
+			default: 'https://www.salesautonomy.com',
 			required: true,
-			placeholder: 'https://salesautonomy.com',
+			placeholder: 'https://www.salesautonomy.com',
 			description:
 				'Your Sales Autonomy API host. Keep the default unless you connect to a staging server.',
 		},

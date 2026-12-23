@@ -31,7 +31,7 @@ export function proxy(request: NextRequest) {
     "img-src 'self' blob: data: https://www.facebook.com https:",
     "font-src 'self' https://fonts.gstatic.com data:",
     `connect-src 'self' ${supabaseOrigin} https://challenges.cloudflare.com https://www.facebook.com`,
-    "frame-src 'self' https://challenges.cloudflare.com https://www.loom.com",
+    "frame-src 'self' https://challenges.cloudflare.com https://www.loom.com https://cal.com https://app.cal.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

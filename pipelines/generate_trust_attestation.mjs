@@ -199,7 +199,7 @@ function main() {
     signature_key_source: keySource,
     signature_verified_on_build: verified,
     signature_base64: signatureBase64,
-    public_key_url: 'https://salesautonomy.com/.well-known/salesautonomy-trust.pub',
+    public_key_url: 'https://www.salesautonomy.com/.well-known/salesautonomy-trust.pub',
   };
 
   const pubKeyOut = path.join(REPO_ROOT, 'storefront/public/.well-known/salesautonomy-trust.pub');

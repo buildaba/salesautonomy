@@ -1,0 +1,75 @@
+{
+  "template_name": "Sales Autonomy — 1-Click Clay BYOK Contact & Verification Waterfall",
+  "version": "2026.12-v2",
+  "api_base_url": "https://www.salesautonomy.com/api/v1",
+  "privacy_architecture": "Client-Direct BYOK under CCPA § 1798.140(ag). Sales Autonomy supplies corporate entity records only; contact lookups execute strictly inside the client's Clay workspace using client-owned provider keys.",
+  "quick_import_steps": [
+    "1. Create a new Clay Table using 'Monitor Webhook' and connect it via your Sales Autonomy /connect/<token> link (payload_mode: flat_record).",
+    "2. Click 'Test Connection' on your /connect link so Clay auto-maps account_id, parent_company, domain, priority_score, signal_events, target_buyer_titles, and team_page_url.",
+    "3. Add the four BYOK enrichment columns below using your own Apollo / Prospeo / LeadMagic / ZeroBounce keys inside Clay."
+  ],
+  "columns": [
+    {
+      "order": 1,
+      "name": "Sales Autonomy Live Lookup (Optional On-Demand)",
+      "type": "http_api",
+      "method": "POST",
+      "endpoint": "https://www.salesautonomy.com/api/v1/accounts/enrich",
+      "headers": {
+        "X-API-Key": "{{YOUR_SALES_AUTONOMY_API_KEY}}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "domain": "{{domain}}",
+        "company_name": "{{parent_company}}"
+      },
+      "run_condition": "domain != ''",
+      "notes": "0 credits charged on miss. Returns priority_score, signal_events, custom_fit_fields, and target_buyer_titles."
+    },
+    {
+      "order": 2,
+      "name": "BYOK Decision-Maker Finder (Client Apollo / Claygent)",
+      "type": "client_byok_people_search",
+      "run_condition": "record_status == 'active' && priority_score >= 70 && domain != ''",
+      "inputs": {
+        "company_domain": "{{domain}}",
+        "target_titles": "{{target_buyer_titles}}",
+        "leadership_page_hint": "{{team_page_url}}",
+        "max_contacts_per_account": 3
+      }
+    },
+    {
+      "order": 3,
+      "name": "BYOK Work Email Waterfall (Client LeadMagic -> Prospeo -> Findymail)",
+      "type": "client_byok_email_waterfall",
+      "providers_in_order": ["LeadMagic", "Prospeo", "Findymail"],
+      "stop_on_first_valid": true,
+      "inputs": {
+        "first_name": "{{contact_first_name}}",
+        "last_name": "{{contact_last_name}}",
+        "company_domain": "{{domain}}"
+      }
+    },
+    {
+      "order": 4,
+      "name": "BYOK Bounce Gate (Client ZeroBounce / MillionVerifier)",
+      "type": "client_byok_email_verify",
+      "pass_statuses": ["valid"],
+      "drop_statuses": ["invalid", "disposable", "spamtrap", "abuse", "catch_all_risky"],
+      "target_bounce_rate": "< 2%"
+    },
+    {
+      "order": 5,
+      "name": "Route Verified Contacts to Client CRM / Sequencer",
+      "type": "client_crm_upsert",
+      "run_condition": "email_verification_status == 'valid'",
+      "write_fields": {
+        "company_account_id": "{{account_id}}",
+        "priority_score": "{{priority_score}}",
+        "signal_events": "{{signal_events}}",
+        "raw_fact": "{{raw_fact}}",
+        "source_url": "{{source_url}}"
+      }
+    }
+  ]
+}

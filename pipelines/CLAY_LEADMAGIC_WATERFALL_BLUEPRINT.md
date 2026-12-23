@@ -38,7 +38,7 @@ Use this path when you already have a Clay table of domains or company names.
 
 1. Click **Add Column -> Add Enrichment -> HTTP API**.
 2. Set Method to `POST`.
-3. Set Endpoint to `https://salesautonomy.com/api/v1/accounts/enrich`.
+3. Set Endpoint to `https://www.salesautonomy.com/api/v1/accounts/enrich`.
 4. Add these two headers:
    - `Content-Type: application/json`
    - `X-API-Key: {{SALES_AUTONOMY_API_KEY}}`
@@ -165,8 +165,8 @@ Map these Sales Autonomy fields alongside the LeadMagic contact:
 
 Check your setup before running a large table:
 
-- **Check remaining credits:** `GET https://salesautonomy.com/api/v1/usage` with header `X-API-Key`.
-- **Batch script lookups:** `POST https://salesautonomy.com/api/v1/accounts/batch` (up to 100 accounts per call).
-- **Import OpenAPI 3.1 spec:** `GET https://salesautonomy.com/openapi.json` for Postman, n8n, or code generation.
+- **Check remaining credits:** `GET https://www.salesautonomy.com/api/v1/usage` with header `X-API-Key`.
+- **Batch script lookups:** `POST https://www.salesautonomy.com/api/v1/accounts/batch` (up to 100 accounts per call).
+- **Import OpenAPI 3.1 spec:** `GET https://www.salesautonomy.com/openapi.json` for Postman, n8n, or code generation.
 - **Test 5 rows first:** Confirm `matched`, `record_status`, and `domain` populate cleanly.
 - **Verify the conditional gate:** Confirm an unmatched row skips every LeadMagic column.

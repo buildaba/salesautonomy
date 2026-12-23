@@ -320,6 +320,12 @@ async function loadWorkspaceWhiteLabel(
 
     const config =
       !error && data ? parseWhiteLabelConfig(data.white_label_config) : null;
+    if (workspaceConfigCache.has(tenantId)) {
+      workspaceConfigCache.delete(tenantId);
+    } else if (workspaceConfigCache.size >= MAX_WORKSPACE_CACHE_ENTRIES) {
+      const oldestKey = workspaceConfigCache.keys().next().value;
+      if (oldestKey !== undefined) workspaceConfigCache.delete(oldestKey);
+    }
     workspaceConfigCache.set(tenantId, { whiteLabelConfig: config, fetchedAt: now });
     return config;
   } catch {
@@ -351,6 +357,18 @@ function getUtcMonthWindow(now = new Date()): {
   };
 }
 
+export function parseCreditsCharged(
+  metadata?: Record<string, unknown> | null,
+  defaultWhenMissing = 1,
+): number {
+  if (!metadata || !('credits_charged' in metadata) || metadata.credits_charged === undefined || metadata.credits_charged === null) {
+    return defaultWhenMissing;
+  }
+  const raw = Number(metadata.credits_charged);
+  if (!Number.isFinite(raw) || raw < 0) return defaultWhenMissing;
+  return Math.floor(raw);
+}
+
 async function getCachedMonthlyUsageCount(params: {
   admin: SupabaseClient;
   apiKeyId: string | null;
@@ -371,32 +389,54 @@ async function getCachedMonthlyUsageCount(params: {
   }
 
   try {
-    let query = params.admin
-      .from('usage_logs')
-      .select('metadata')
-      .gte('created_at', monthStart)
-      .lt('status_code', 400)
-      .limit(10000);
-
-    if (params.apiKeyId) {
-      query = query.eq('api_key_id', params.apiKeyId);
-    } else if (params.customerId) {
-      query = query.eq('customer_id', params.customerId);
+    // 1. Prefer SQL aggregate RPC (unbounded, exact SUM of credits_charged, zero 10,000-row cap)
+    let totalCredits: number | null = null;
+    try {
+      const { data: rpcSum, error: rpcErr } = await params.admin.rpc('sum_tenant_monthly_credits', {
+        p_api_key_id: params.apiKeyId,
+        p_customer_id: params.customerId,
+        p_month_start: monthStart,
+      });
+      if (!rpcErr && rpcSum !== null && rpcSum !== undefined && Number.isFinite(Number(rpcSum))) {
+        totalCredits = Math.max(0, Math.floor(Number(rpcSum)));
+      }
+    } catch {
+      // RPC not migrated yet; fall back to paginated scan below
     }
 
-    const { data, error } = await query;
-    if (error || !Array.isArray(data)) {
-      return { used: 0, source: 'fail_open_local' };
-    }
+    if (totalCredits === null) {
+      let sum = 0;
+      const pageSize = 1000;
+      for (let page = 0; page < 50; page += 1) {
+        let query = params.admin
+          .from('usage_logs')
+          .select('metadata')
+          .gte('created_at', monthStart)
+          .lt('status_code', 400)
+          .order('created_at', { ascending: true })
+          .range(page * pageSize, page * pageSize + pageSize - 1);
 
-    // Sum actual `metadata.credits_charged` (fallback 1 per row) so batch endpoints
-    // cannot bypass quota with 100x matches per single usage_logs row.
-    const totalCredits = data.reduce((sum, row) => {
-      const meta = (row as { metadata?: Record<string, unknown> })?.metadata;
-      const raw = Number(meta?.credits_charged);
-      const weight = Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 1;
-      return sum + weight;
-    }, 0);
+        if (params.apiKeyId) {
+          query = query.eq('api_key_id', params.apiKeyId);
+        } else if (params.customerId) {
+          query = query.eq('customer_id', params.customerId);
+        }
+
+        const { data, error } = await query;
+        if (error || !Array.isArray(data)) {
+          if (page === 0) return { used: 0, source: 'fail_open_local' };
+          break;
+        }
+
+        // Sum exact `metadata.credits_charged` (0 stays 0; missing defaults to 1)
+        for (const row of data) {
+          const meta = (row as { metadata?: Record<string, unknown> })?.metadata;
+          sum += parseCreditsCharged(meta, 1);
+        }
+        if (data.length < pageSize) break;
+      }
+      totalCredits = sum;
+    }
 
     if (monthlyUsageCache.size >= MAX_USAGE_CACHE_ENTRIES) {
       const oldestKey = monthlyUsageCache.keys().next().value;
@@ -723,14 +763,13 @@ export async function logTenantApiUsage(params: {
 }): Promise<void> {
   if (!params.tenant.authenticated || !params.tenant.customerId) return;
 
-  // Increment in-memory monthly usage counter by exact credits charged (never 1 for 100-item batch)
+  // Increment in-memory monthly usage counter by exact credits charged (0 stays 0; missing defaults to 1)
   if (params.statusCode < 400) {
     const cacheKey =
       params.tenant.apiKeyId || params.tenant.customerId || params.tenant.tenantId;
     const cached = monthlyUsageCache.get(cacheKey);
     if (cached && cached.source === 'supabase_live') {
-      const rawCharged = Number(params.metadata?.credits_charged);
-      const increment = Number.isFinite(rawCharged) && rawCharged > 0 ? Math.floor(rawCharged) : 1;
+      const increment = parseCreditsCharged(params.metadata, 1);
       cached.used += increment;
     }
   }

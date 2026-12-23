@@ -6,6 +6,7 @@ import {
   Calendar,
   Check,
   Clock,
+  Download,
   ExternalLink,
   Lock,
   Play,
@@ -13,10 +14,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  resolveBriefToken,
   sanitizeHttpsUrl,
   toSafeLoomEmbedUrl,
-  verifyBriefToken,
 } from "@/lib/brief-token";
+import { AcquisitionProofBriefView } from "@/components/AcquisitionProofBriefView";
 
 export const dynamic = "force-dynamic";
 
@@ -55,14 +57,33 @@ export default async function BriefReadoutPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const brief = verifyBriefToken(token);
+  const brief = await resolveBriefToken(token);
 
   if (!brief) {
     notFound();
   }
 
+  const csvDownloadHref = `/api/brief/${encodeURIComponent(token)}/csv`;
+
   const loomEmbedUrl = toSafeLoomEmbedUrl(brief.loomUrl);
   const loomExternalUrl = sanitizeHttpsUrl(brief.loomUrl);
+
+  const envCalendarUrl = sanitizeHttpsUrl(process.env.NEXT_PUBLIC_CALCOM_BOOKING_URL)
+    || sanitizeHttpsUrl(process.env.NEXT_PUBLIC_EXECUTIVE_QA_URL)
+    || "https://cal.com/salesautonomy/working-session";
+
+  // Dual renderer: 10-minute Acquisition Proof Brief (Powered by GrowthFetch) vs. legacy TAM Diagnostic
+  if (brief.briefKind === "acquisition_proof_brief" && brief.acquisitionProof) {
+    const bookingUrl = sanitizeHttpsUrl(brief.pilotProposal.calendarUrl) || envCalendarUrl;
+    return (
+      <AcquisitionProofBriefView
+        brief={brief}
+        loomEmbedUrl={loomEmbedUrl}
+        loomExternalUrl={loomExternalUrl}
+        bookingUrl={bookingUrl}
+      />
+    );
+  }
 
   const envStripePilotUrl = sanitizeHttpsUrl(process.env.NEXT_PUBLIC_STRIPE_PILOT_LINK);
   const stripeCheckoutUrl = sanitizeHttpsUrl(brief.pilotProposal.stripePaymentUrl) || envStripePilotUrl;
@@ -73,16 +94,15 @@ export default async function BriefReadoutPage({
     `We approve the 90-Day Signal & Targeting Pilot SOW (${formatUsd(brief.pilotProposal.pilotFeeUsd)} minus ${formatUsd(brief.pilotProposal.diagnosticCreditUsd)} Diagnostic Credit = ${formatUsd(brief.pilotProposal.netPilotFeeUsd)} net). Send the countersigned SOW and kickoff invoice.`,
   );
   const primaryAcceptHref =
-    stripeCheckoutUrl || `mailto:deals@salesautonomy.com?subject=${acceptSubject}&body=${acceptBody}`;
+    stripeCheckoutUrl || `mailto:hello@salesautonomy.com?subject=${acceptSubject}&body=${acceptBody}`;
 
-  const envCalendarUrl = sanitizeHttpsUrl(process.env.NEXT_PUBLIC_EXECUTIVE_QA_URL);
   const qaCalendarUrl = sanitizeHttpsUrl(brief.pilotProposal.calendarUrl) || envCalendarUrl;
   const qaSubject = encodeURIComponent(`Optional 15-Min Executive Q&A — ${brief.clientName}`);
   const secondaryQaHref =
-    qaCalendarUrl || `mailto:deals@salesautonomy.com?subject=${qaSubject}`;
+    qaCalendarUrl || `mailto:hello@salesautonomy.com?subject=${qaSubject}`;
 
   return (
-    <div className="min-h-screen bg-[#faf9f5] text-[#141413] pt-28 pb-28 px-6">
+    <div className="min-h-screen bg-[#f6f4ef] text-[#1e1c1a] pt-28 pb-28 px-6">
       <div className="max-w-6xl mx-auto space-y-12">
         {/* Sample Preview Banner when viewing demo-healthcare */}
         {brief.isDemo && (
@@ -246,7 +266,9 @@ export default async function BriefReadoutPage({
                 Missed by Current CRM / ZoomInfo
               </div>
               <div className="text-4xl font-serif font-medium text-[#141413] tracking-tight">
-                {brief.kpis.missedByCurrentCrm.toLocaleString()}
+                {brief.kpis.crmGapMeasured === false
+                  ? "—"
+                  : brief.kpis.missedByCurrentCrm.toLocaleString()}
               </div>
               <p className="text-xs text-[#5c5852] mt-2">{brief.kpis.missedPctLabel}</p>
             </div>
@@ -259,7 +281,7 @@ export default async function BriefReadoutPage({
                 {brief.kpis.activeBuyingSignals.toLocaleString()}
               </div>
               <p className="text-xs text-[#5c5852] mt-2">
-                New clinics, hiring shifts, licenses
+                {brief.kpis.signalsSubtitle}
               </p>
             </div>
 
@@ -291,9 +313,19 @@ export default async function BriefReadoutPage({
                 Click any source link to audit the raw public filing
               </h2>
             </div>
-            <span className="text-xs text-[#5c5852]">
-              Showing {brief.proofAccounts.length} verified proof records · Company entities only
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs text-[#5c5852]">
+                Showing {brief.proofAccounts.length} of {brief.exportableAccountCount} verified
+                records · Company entities only
+              </span>
+              <a
+                href={csvDownloadHref}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-black/15 hover:bg-[#f0eee6] text-xs font-medium text-[#141413] transition-colors shadow-xs"
+              >
+                <Download className="w-3.5 h-3.5 text-[#2e6f40]" />
+                <span>Download Full Accounts CSV ({brief.exportableAccountCount})</span>
+              </a>
+            </div>
           </div>
 
           <div className="bg-white border border-black/10 rounded-2xl overflow-hidden shadow-[0_4px_18px_rgba(20,20,19,0.03)]">
@@ -360,7 +392,7 @@ export default async function BriefReadoutPage({
                               <ExternalLink className="w-3 h-3" />
                             </a>
                           ) : (
-                            <span className="text-xs text-[#6b665e]">{acc.sourceLabel}</span>
+                            <span className="text-xs text-[#6b665e]">Pending public filing link</span>
                           )}
                         </td>
                       </tr>
@@ -388,6 +420,220 @@ export default async function BriefReadoutPage({
           </div>
         </section>
 
+        {/* 4B. Live Buying Signals Feed (10–20 signals) */}
+        {brief.buyingSignals && brief.buyingSignals.length > 0 && (
+          <section aria-labelledby="signals-heading">
+            <div className="mb-5">
+              <p className="text-xs font-medium text-[#2e6f40] mb-1">
+                04 · Live Buying Signals
+              </p>
+              <h2
+                id="signals-heading"
+                className="text-2xl sm:text-3xl font-serif font-medium text-[#141413]"
+              >
+                {brief.buyingSignals.length} observed account triggers ranked by score
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {brief.buyingSignals.map((sig, idx) => {
+                const safeSigUrl = sanitizeHttpsUrl(sig.sourceUrl);
+                return (
+                  <div
+                    key={`${sig.accountId}_${idx}`}
+                    className="bg-white border border-black/10 rounded-2xl p-5 shadow-[0_2px_10px_rgba(20,20,19,0.03)] flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#ecfdf5] border border-[#a7f3d0] text-[11px] font-medium text-[#065f46] capitalize">
+                          {sig.signalTag}
+                        </span>
+                        <span className="text-xs font-mono text-[#5c5852]">
+                          Score {sig.priorityScore} · {sig.detectedAt}
+                        </span>
+                      </div>
+                      <div className="font-medium text-[#141413] text-sm">
+                        {sig.parentCompany}{" "}
+                        <span className="text-xs font-normal text-[#5c5852]">· {sig.hq}</span>
+                      </div>
+                      <p className="text-xs text-[#5c5852] leading-relaxed">{sig.observedFact}</p>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-black/8 text-xs">
+                      <span className="font-mono text-[#2e6f40]">{sig.domain || "Domain pending"}</span>
+                      {safeSigUrl ? (
+                        <a
+                          href={safeSigUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-[#2e6f40] hover:text-[#141413] underline underline-offset-4"
+                        >
+                          <span>{sig.sourceLabel}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : (
+                        <span className="text-[#6b665e]">Pending public filing link</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* 4C. Three Deep-Dive Account Briefs */}
+        {brief.accountBriefs && brief.accountBriefs.length > 0 && (
+          <section aria-labelledby="deep-dives-heading">
+            <div className="mb-5">
+              <p className="text-xs font-medium text-[#2e6f40] mb-1">
+                05 · Top Account Deep-Dive Briefs
+              </p>
+              <h2
+                id="deep-dives-heading"
+                className="text-2xl sm:text-3xl font-serif font-medium text-[#141413]"
+              >
+                Ready-to-work outreach briefs for your top {brief.accountBriefs.length} accounts
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {brief.accountBriefs.map((item) => {
+                const safeSource = sanitizeHttpsUrl(item.sourceUrl);
+                const safeTeam = sanitizeHttpsUrl(item.teamPageUrl);
+                return (
+                  <div
+                    key={`${item.rank}_${item.parentCompany}`}
+                    className="bg-white border border-black/10 rounded-2xl p-6 shadow-[0_2px_12px_rgba(20,20,19,0.03)] flex flex-col justify-between gap-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-mono font-semibold text-[#2e6f40]">
+                          Brief #{item.rank}
+                        </span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#ecfdf5] border border-[#a7f3d0] text-xs font-mono font-medium text-[#065f46]">
+                          Score {item.priorityScore}
+                        </span>
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-serif font-medium text-[#141413] leading-snug">
+                          {item.parentCompany}
+                        </h3>
+                        <p className="text-xs text-[#5c5852] mt-0.5">
+                          {item.hq} · {item.locationCount}{" "}
+                          {item.locationCount === 1 ? "site" : "sites"} ·{" "}
+                          <span className="font-mono text-[#2e6f40]">
+                            {item.domain || "Domain pending"}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl bg-[#faf9f5] border border-black/8 p-3 text-xs space-y-1">
+                        <div className="font-semibold text-[#141413]">Why now</div>
+                        <p className="text-[#5c5852] leading-relaxed">{item.whyNow}</p>
+                      </div>
+
+                      {item.verifiedAttributes.length > 0 && (
+                        <ul className="space-y-1.5 text-xs">
+                          {item.verifiedAttributes.map((attr) => (
+                            <li
+                              key={`${attr.label}_${attr.value}`}
+                              className="flex items-start justify-between gap-2 border-b border-black/6 pb-1.5"
+                            >
+                              <span className="text-[#5c5852] capitalize">{attr.label}</span>
+                              <span className="text-right font-medium text-[#141413]">
+                                {attr.proofUrl ? (
+                                  <a
+                                    href={attr.proofUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-[#2e6f40] underline underline-offset-2"
+                                  >
+                                    {attr.value}
+                                  </a>
+                                ) : (
+                                  attr.value
+                                )}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {item.recommendedBuyers.length > 0 && (
+                        <div className="text-xs">
+                          <span className="font-semibold text-[#141413]">Target titles: </span>
+                          <span className="text-[#5c5852]">
+                            {item.recommendedBuyers.join(", ")}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="text-xs text-[#141413] leading-relaxed">
+                        <span className="font-semibold">First-touch angle: </span>
+                        {item.outreachAngle}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-black/8 text-xs">
+                      {safeSource && (
+                        <a
+                          href={safeSource}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-[#2e6f40] underline underline-offset-4"
+                        >
+                          <span>Source filing</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                      {safeTeam && (
+                        <a
+                          href={safeTeam}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-[#141413] underline underline-offset-4"
+                        >
+                          <span>Leadership page</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* 4D. 90-Day Pilot Blueprint */}
+        {brief.pilotBlueprint && brief.pilotBlueprint.length > 0 && (
+          <section aria-labelledby="blueprint-heading">
+            <div className="mb-5">
+              <p className="text-xs font-medium text-[#2e6f40] mb-1">
+                06 · 90-Day Rollout Blueprint
+              </p>
+              <h2
+                id="blueprint-heading"
+                className="text-2xl sm:text-3xl font-serif font-medium text-[#141413]"
+              >
+                How your weekly signal sync launches across 90 days
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {brief.pilotBlueprint.map((step) => (
+                <div
+                  key={step.phase}
+                  className="bg-white border border-black/10 rounded-2xl p-5 shadow-[0_2px_10px_rgba(20,20,19,0.03)] space-y-2"
+                >
+                  <div className="text-xs font-semibold text-[#2e6f40]">{step.phase}</div>
+                  <p className="text-xs text-[#5c5852] leading-relaxed">{step.detail}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* 5. 90-Day Pilot Proposal Box ($20,000 - $2,500 Credit = $17,500 Net) */}
         <section
           aria-labelledby="pilot-proposal-heading"
@@ -397,7 +643,7 @@ export default async function BriefReadoutPage({
             <div className="lg:col-span-7 space-y-5">
               <div>
                 <p className="text-xs font-medium text-[#2e6f40] mb-1.5">
-                  04 · Integrated Services SOW Proposal
+                  07 · Integrated Services SOW Proposal
                 </p>
                 <h2
                   id="pilot-proposal-heading"

@@ -45,7 +45,7 @@ When Monday sync fires `account.disqualified`, suppress that domain instead of e
 
 Use this waterfall with zero Clay data credits.
 
-1. Seed your table via **Monitor Webhook** (`flat_record`) or add an **HTTP API** column calling `GET https://salesautonomy.com/api/v1/accounts/lookup?domain={{Domain}}` (see [clay_http_lookup_template.json](../clay_http_lookup_template.json)).
+1. Seed your table via **Monitor Webhook** (`flat_record`) or add an **HTTP API** column calling `GET https://www.salesautonomy.com/api/v1/accounts/lookup?domain={{Domain}}` (see [clay_http_lookup_template.json](../clay_http_lookup_template.json)).
 2. Add your own **Apollo**, **Prospeo**, and **Findymail** keys under **Clay Settings -> Connections**.
 3. Add **Find People (Apollo BYOK)** using `account.enrichment_ready.domain` and `account.enrichment_ready.target_buyer_titles`.
 4. Set **Only run if** on that column:

@@ -16,7 +16,7 @@ const GAO_OIG_AUDIT_TABLE = [
     whatRots:
       "Self-reported mailing addresses, disconnected call-center phones, and outsourced billing firms listed on raw forms.",
     whatWeTrust:
-      "Official organization clinic filings, FDA clearances, and state clinic licenses cross-checked against each group's live website today.",
+      "Official CMS NPPES Type-2 organization filings and opening dates cross-checked against each group's live website today.",
   },
   {
     agency: "DOL Form 5500 Benefit Filings",
@@ -34,7 +34,7 @@ const GAO_OIG_AUDIT_TABLE = [
     whatRots:
       "Self-reported truck guesses, permit-runner Gmail addresses, and inactive 1-truck operators.",
     whatWeTrust:
-      "Active insurer-filed commercial coverage records and weigh-station inspections on 15–500+ truck fleets.",
+      "Official DOT FMCSA carrier census filings filtered by active power units, cargo focus, and live company websites.",
   },
   {
     agency: "SAM.gov & Federal Contract Awards",
@@ -46,13 +46,13 @@ const GAO_OIG_AUDIT_TABLE = [
       "Active federal contractor IDs (UEIs), verified company domains, and renewal dates paired with live contract awards.",
   },
   {
-    agency: "OSHA, EPA, SBA & City Permits",
+    agency: "City Commercial Permits & NCES Directories",
     auditFinding:
-      "City permits and commercial loans routinely list single-purpose real estate LLCs ('1200 Main St LLC') or outside architects.",
+      "City permits routinely list single-purpose real estate LLCs ('1200 Main St LLC') or outside architects, while school lists miss live career portals.",
     whatRots:
-      "Raw permit shell LLC names and third-party expediter or engineering firm addresses.",
+      "Raw permit shell LLC names, unissued applications, and third-party expediter or engineering firm addresses.",
     whatWeTrust:
-      "Federal OSHA inspection dates, bank-underwritten SBA 504 approvals, and state-licensed contractors matched back to the operating company.",
+      "Issued $250K+ municipal commercial permits and official NCES district records verified against live operating websites.",
   },
 ];
 
@@ -152,8 +152,8 @@ export default function AccuracyPage() {
               </h3>
               <p className="text-sm text-[#5c5852] leading-relaxed">
                 We rank every source from Tier 1 (federal filings) through Tier 5 (open web). Once
-                an official filing or state license confirms a fact, a lower-trust web source can
-                never overwrite it.
+                an official federal or municipal filing confirms a fact, a lower-trust web source
+                can never overwrite it.
               </p>
             </div>
 
@@ -271,8 +271,9 @@ export default function AccuracyPage() {
             <p className="text-sm text-[#5c5852] leading-relaxed">
               Inspect 50&ndash;100 verified proof accounts, live buying signals, and clickable source
               links yourself. Pick Diagnostic Lite ($999) or our Executive Diagnostic ($2,500, 100%
-              credited toward a $20,000 90-day pilot). We back every diagnostic with our Day-7
-              Deliverable Guarantee. Check live security controls in our{" "}
+              credited toward a $20,000 90-day pilot). Ready catalog verticals (Healthcare and
+              Commercial Fleets) carry our Day-7 Deliverable Guarantee. Check live security controls
+              in our{" "}
               <Link
                 href="/trust"
                 className="text-[#2e6f40] underline underline-offset-4 font-medium"

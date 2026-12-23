@@ -26,6 +26,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { loadProjectEnv } from './lib/http_client.mjs';
+import { sendOpsAlert } from './lib/ops_alert.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -224,6 +225,55 @@ async function discoverActiveWorkspaces() {
   return discovered;
 }
 
+async function downloadStorageSnapshot(tenantId, localTargetPath) {
+  if (!hasSupabaseEnv()) return false;
+  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, '');
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const objectPath = `${encodeURIComponent(tenantId)}/snapshots/nppes_rollup_snapshot.json`;
+  try {
+    const res = await fetch(`${baseUrl}/storage/v1/object/client-deliverables/${objectPath}`, {
+      method: 'GET',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+      },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) return false;
+    const text = await res.text();
+    JSON.parse(text); // validate JSON
+    fs.mkdirSync(path.dirname(localTargetPath), { recursive: true });
+    fs.writeFileSync(localTargetPath, text, 'utf8');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function uploadStorageSnapshot(tenantId, localSnapshotPath) {
+  if (!hasSupabaseEnv() || !fs.existsSync(localSnapshotPath)) return false;
+  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, '');
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const objectPath = `${encodeURIComponent(tenantId)}/snapshots/nppes_rollup_snapshot.json`;
+  try {
+    const buf = fs.readFileSync(localSnapshotPath);
+    const res = await fetch(`${baseUrl}/storage/v1/object/client-deliverables/${objectPath}`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        'x-upsert': 'true',
+      },
+      body: buf,
+      signal: AbortSignal.timeout(20_000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function runSingleClientPipeline(cfg, args, { perTenantOutDir = null } = {}) {
   const tenantId = String(cfg.tenant_id || 'sample_client').trim();
   const vertical = String(cfg.vertical || 'CUSTOM_VERTICAL').toUpperCase();
@@ -263,8 +313,31 @@ async function runSingleClientPipeline(cfg, args, { perTenantOutDir = null } = {
     const ingestArgs = ['--out', seedCsvPath];
     const params = { ...(cfg.ingestor.args || {}) };
     if (effectiveLimit && !params.limit) {
-      params.limit = String(Math.min(200, Math.ceil(effectiveLimit * 1.5)));
+      // P1 fix: remove silent 200-row cap so 500-2,000+ account pilots ingest full headroom
+      params.limit = String(Math.ceil(effectiveLimit * 1.5));
     }
+
+    // P1 fix: wire --prior-snapshot & --save-snapshot for healthcare_nppes (backed by Supabase Storage + local fallback)
+    let savedNppesSnapshotPath = null;
+    if (ingestorName === 'healthcare_nppes') {
+      const localSnapDir = path.join(tenantOutRoot, 'snapshots');
+      const localLatestSnap = path.join(localSnapDir, 'nppes_rollup_snapshot.json');
+      const runPriorSnap = path.join(runDir, 'nppes_prior_snapshot.json');
+      savedNppesSnapshotPath = path.join(runDir, 'nppes_curr_snapshot.json');
+
+      if (!params['prior-snapshot']) {
+        const downloaded = await downloadStorageSnapshot(tenantId, runPriorSnap);
+        if (downloaded) {
+          params['prior-snapshot'] = runPriorSnap;
+        } else if (fs.existsSync(localLatestSnap)) {
+          params['prior-snapshot'] = localLatestSnap;
+        }
+      }
+      if (!params['save-snapshot']) {
+        params['save-snapshot'] = savedNppesSnapshotPath;
+      }
+    }
+
     for (const [k, v] of Object.entries(params)) {
       if (v === false || v === null || v === undefined) continue;
       ingestArgs.push(`--${k}`);
@@ -272,6 +345,18 @@ async function runSingleClientPipeline(cfg, args, { perTenantOutDir = null } = {
     }
     const ingRes = await runNodeScript(ingestorScript, ingestArgs);
     summary.steps.ingest = JSON.parse(ingRes.stdout);
+
+    if (savedNppesSnapshotPath && fs.existsSync(savedNppesSnapshotPath)) {
+      const localLatestSnap = path.join(tenantOutRoot, 'snapshots', 'nppes_rollup_snapshot.json');
+      fs.mkdirSync(path.dirname(localLatestSnap), { recursive: true });
+      fs.copyFileSync(savedNppesSnapshotPath, localLatestSnap);
+      if (args.deliver && !args['dry-run']) {
+        summary.steps.ingest.snapshot_uploaded_to_storage = await uploadStorageSnapshot(
+          tenantId,
+          savedNppesSnapshotPath,
+        );
+      }
+    }
   }
 
   // STEP 1b: Resolve prior snapshot (live Supabase first, then local disk)
@@ -297,11 +382,19 @@ async function runSingleClientPipeline(cfg, args, { perTenantOutDir = null } = {
     seedCsvPath,
     '--out-dir',
     runDir,
+    '--tenant',
+    tenantId,
     '--vertical',
     vertical,
     '--fit-rules',
     String(cfg.fit_rules || 'Active commercial fit account'),
   ];
+  if (args['allow-row-drop'] || cfg.allow_row_drop) {
+    factoryArgs.push('--allow-row-drop');
+  }
+  if (args['no-cache'] || cfg.no_cache) {
+    factoryArgs.push('--no-cache');
+  }
   if (Array.isArray(cfg.target_buyer_titles) && cfg.target_buyer_titles.length > 0) {
     factoryArgs.push('--titles', cfg.target_buyer_titles.join(','));
   }
@@ -347,7 +440,7 @@ async function runSingleClientPipeline(cfg, args, { perTenantOutDir = null } = {
   const qaReportPath = path.join(runDir, 'qa_report.json');
   const qaArgs = ['--input', accountsJsonPath, '--out-dir', runDir];
   if (cfg.qa_check_live_domains) {
-    qaArgs.push('--check-live-domains');
+    qaArgs.push('--check-live-domains', '--live-concurrency', String(cfg.qa_live_concurrency || 10));
   }
   const qaRes = await runNodeScript('pipelines/qa_audit.mjs', qaArgs);
   summary.steps.qa = JSON.parse(qaRes.stdout);
@@ -452,6 +545,9 @@ async function runSingleClientPipeline(cfg, args, { perTenantOutDir = null } = {
       path.join(runDir, 'hubspot_dry_run_diff.json'),
     ];
     if (cfg.delivery.hubspot_provision_fields !== false) hsArgs.push('--provision-fields');
+    if (Array.isArray(cfg.requested_columns) && cfg.requested_columns.length > 0) {
+      hsArgs.push('--requested-columns', cfg.requested_columns.join(','));
+    }
     if (isIncremental) hsArgs.push('--deltas-only', '--deltas', deltasJsonPath);
     if (whiteLabel.hubspot_prefix) hsArgs.push('--prefix', whiteLabel.hubspot_prefix);
     if (whiteLabel.hubspot_group_label) hsArgs.push('--group-label', whiteLabel.hubspot_group_label);
@@ -475,6 +571,9 @@ async function runSingleClientPipeline(cfg, args, { perTenantOutDir = null } = {
       '--diff-out',
       path.join(runDir, 'salesforce_dry_run_diff.json'),
     ];
+    if (Array.isArray(cfg.requested_columns) && cfg.requested_columns.length > 0) {
+      sfArgs.push('--requested-columns', cfg.requested_columns.join(','));
+    }
     if (isIncremental) sfArgs.push('--deltas-only', '--deltas', deltasJsonPath);
     if (whiteLabel.salesforce_prefix) sfArgs.push('--prefix', whiteLabel.salesforce_prefix);
     if (whiteLabel.salesforce_external_id_field) {
@@ -530,6 +629,45 @@ async function main() {
   loadProjectEnv();
   const args = parseArgs(process.argv.slice(2));
 
+  // Matrix discovery helper for GitHub Actions per-tenant fan-out (P2)
+  if (args['list-workspaces-json']) {
+    const workspaces = await discoverActiveWorkspaces();
+    const list = workspaces.map((ws) => ({
+      tenant_id: ws.tenant_id,
+      vertical: String(ws.config.vertical || 'CUSTOM_VERTICAL'),
+      source: ws.source,
+    }));
+    console.log(JSON.stringify(list));
+    return;
+  }
+
+  // Single-tenant execution by discovered workspace slug (for CI matrix jobs)
+  if (args.tenant && !args.config) {
+    const targetTenant = String(args.tenant).trim();
+    const workspaces = await discoverActiveWorkspaces();
+    const match = workspaces.find((ws) => ws.tenant_id === targetTenant);
+    if (!match) {
+      throw new Error(`Active workspace "${targetTenant}" not found in Supabase or clients/*.json.`);
+    }
+    const baseOutDir = args['out-dir'] ? path.resolve(args['out-dir']) : null;
+    const tenantOutDir = baseOutDir ? path.join(baseOutDir, match.tenant_id) : null;
+    try {
+      const summary = await runSingleClientPipeline(match.config, args, {
+        perTenantOutDir: tenantOutDir,
+      });
+      console.log(JSON.stringify(summary, null, 2));
+      return;
+    } catch (err) {
+      await sendOpsAlert({
+        severity: 'error',
+        title: `Weekly Sync Failed for ${targetTenant}`,
+        tenantId: targetTenant,
+        summary: (err.stderr || err.message || 'Pipeline failed').slice(0, 400),
+      }).catch(() => {});
+      throw err;
+    }
+  }
+
   // Multi-tenant Monday cron mode: isolate each workspace in try/catch
   if (args['all-active']) {
     const workspaces = await discoverActiveWorkspaces();
@@ -557,11 +695,18 @@ async function main() {
         });
       } catch (err) {
         failed += 1;
+        const errMsg = (err.stderr || err.message || 'Pipeline failed').slice(0, 400);
+        await sendOpsAlert({
+          severity: 'error',
+          title: `Weekly Sync Failed for ${ws.tenant_id}`,
+          tenantId: ws.tenant_id,
+          summary: errMsg,
+        }).catch(() => {});
         results.push({
           tenant_id: ws.tenant_id,
           source: ws.source,
           status: 'failed',
-          error: (err.stderr || err.message || 'Pipeline failed').slice(0, 400),
+          error: errMsg,
         });
       }
     }

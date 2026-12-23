@@ -56,7 +56,7 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "=https://salesautonomy.com/api/v1/sync/changes?after_cursor={{ $json.last_cursor }}&limit=100",
+        "url": "=https://www.salesautonomy.com/api/v1/sync/changes?after_cursor={{ $json.last_cursor }}&limit=100",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
